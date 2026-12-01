@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Babuche Storee · Babuches personalizadas em Hortolândia</title>
+  <meta name="description" content="Babuches personalizadas no Jardim Amanda, Hortolândia. Escolha a cor, os pins e a inicial do nome. Babuche a partir de R$ 55, para adultos e crianças.">
+  <meta property="og:title" content="Babuche Storee · Babuches personalizadas em Hortolândia">
+  <meta property="og:description" content="Monte a sua: cor, pins 3D, emborrachados e dourados, e a inicial de quem vai usar.">
+  <meta property="og:image" content="img/b03.jpg">
+  <meta name="theme-color" content="#FFF4E8">
+  <link rel="icon" href="img/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#monte">Pular para o montador</a>
+
+<!-- ====== Biblioteca de desenhos ====== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="fuzz" x="-30%" y="-30%" width="160%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="2" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="4"/>
+    </filter>
+    <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE98A"/><stop offset="1" stop-color="#F0B429"/></linearGradient>
+
+    <symbol id="pin-coracao" viewBox="-20 -20 40 40"><path d="M0 15C-10 8-17 2-17-5.5c0-5.2 4-9.5 9-9.5 3.3 0 6 1.9 8 4.8 2-2.9 4.7-4.8 8-4.8 5 0 9 4.3 9 9.5C17 2 10 8 0 15z" fill="#FF5A6E" stroke="#3A1D2C" stroke-width="2.4" stroke-linejoin="round"/><path d="M-11-6c0-3 2-5 4.5-5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="pin-estrela" viewBox="-20 -20 40 40"><path d="M0-17l5.2 10.6 11.6 1.7-8.4 8.2 2 11.6L0 9.6l-10.4 5.5 2-11.6-8.4-8.2 11.6-1.7z" fill="#FFD84D" stroke="#3A1D2C" stroke-width="2.4" stroke-linejoin="round"/><path d="M-4-6l2-4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="pin-flor" viewBox="-20 -20 40 40"><g fill="#FFA8CC" stroke="#3A1D2C" stroke-width="2.2"><circle cx="0" cy="-9" r="7"/><circle cx="8.6" cy="-2.8" r="7"/><circle cx="5.3" cy="7.3" r="7"/><circle cx="-5.3" cy="7.3" r="7"/><circle cx="-8.6" cy="-2.8" r="7"/></g><circle r="6" fill="#FFD84D" stroke="#3A1D2C" stroke-width="2.2"/><circle cx="-2" cy="-2" r="1.6" fill="#fff"/></symbol>
+    <symbol id="pin-laco" viewBox="-20 -20 40 40"><path d="M-2-1C-9-13-18-11-17-2s10 8 15 3zM2-1C9-13 18-11 17-2S7 6 2 2z" fill="#FF8DBB" stroke="#3A1D2C" stroke-width="2.2" stroke-linejoin="round"/><path d="M-3 2l-6 12 5-1 2 4 4-13zM3 2l6 12-5-1-2 4-4-13z" fill="#FF8DBB" stroke="#3A1D2C" stroke-width="2" stroke-linejoin="round"/><rect x="-4.5" y="-5" width="9" height="9" rx="3.5" fill="#FFB3D1" stroke="#3A1D2C" stroke-width="2"/><path d="M-13-5c1-2 3-3 5-3" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="pin-bola" viewBox="-20 -20 40 40"><circle r="15.5" fill="#fff" stroke="#3A1D2C" stroke-width="2.4"/><path d="M0-6l5.7 4.1-2.2 6.7h-7l-2.2-6.7z" fill="#3A1D2C"/><path d="M0-6v-8.5M5.7-1.9l8-2.6M3.5 4.8l5 6.8M-3.5 4.8l-5 6.8M-5.7-1.9l-8-2.6" stroke="#3A1D2C" stroke-width="2"/></symbol>
+    <symbol id="pin-raio" viewBox="-20 -20 40 40"><path d="M4-17L-12 3h9.5l-4 14L14-4.5H4.5z" fill="#FFD84D" stroke="#3A1D2C" stroke-width="2.4" stroke-linejoin="round"/></symbol>
+    <symbol id="pin-sorriso" viewBox="-20 -20 40 40"><circle r="15.5" fill="#FFD84D" stroke="#3A1D2C" stroke-width="2.4"/><ellipse cx="-5.5" cy="-3" rx="2" ry="2.8" fill="#3A1D2C"/><ellipse cx="5.5" cy="-3" rx="2" ry="2.8" fill="#3A1D2C"/><path d="M-7 4c3.5 5 10.5 5 14 0" fill="none" stroke="#3A1D2C" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="-10" cy="3" rx="3" ry="2" fill="#FF8DBB"/><ellipse cx="10" cy="3" rx="3" ry="2" fill="#FF8DBB"/></symbol>
+    <symbol id="pin-borboleta" viewBox="-20 -20 40 40"><g stroke="#3A1D2C" stroke-width="2.2" stroke-linejoin="round"><path d="M0-2C-6-15-17-14-15-4-14 2-6 2 0 0z" fill="#7EC8FF"/><path d="M0-2C6-15 17-14 15-4 14 2 6 2 0 0z" fill="#7EC8FF"/><path d="M0 0C-6 2-13 6-10 12-7 16-2 8 0 2z" fill="#B5E0FF"/><path d="M0 0C6 2 13 6 10 12 7 16 2 8 0 2z" fill="#B5E0FF"/></g><rect x="-2" y="-8" width="4" height="18" rx="2" fill="#3A1D2C"/></symbol>
+    <symbol id="pin-pompom" viewBox="-20 -20 40 40"><g filter="url(#fuzz)"><circle r="16.5" fill="#3A1D2C"/><circle r="14.5" fill="#FF4B5C"/></g><circle cx="-5" cy="-6" r="4" fill="#fff" opacity=".55"/></symbol>
+    <symbol id="pin-pompom-azul" viewBox="-20 -20 40 40"><g filter="url(#fuzz)"><circle r="16.5" fill="#3A1D2C"/><circle r="14.5" fill="#6CC0FF"/></g><circle cx="-5" cy="-6" r="4" fill="#fff" opacity=".6"/></symbol>
+    <symbol id="pin-laco3d" viewBox="-20 -20 40 40"><path d="M-2-1C-10-16-19-13-18-2c1 9 10 8 16 3zM2-1C10-16 19-13 18-2c-1 9-10 8-16 3z" fill="#FF4B5C" stroke="#3A1D2C" stroke-width="2.4" stroke-linejoin="round"/><path d="M-3 2l-7 14 6-2 2 4 5-15zM3 2l7 14-6-2-2 4-5-15z" fill="#E8344A" stroke="#3A1D2C" stroke-width="2.2" stroke-linejoin="round"/><ellipse rx="5.5" ry="6.5" fill="#FF6B7A" stroke="#3A1D2C" stroke-width="2.2"/><path d="M-14-5c1-3 4-5 6-4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="pin-ursinho" viewBox="-20 -20 40 40"><g stroke="#3A1D2C" stroke-width="2.2"><circle cx="-10" cy="-10" r="6" fill="#D99A5B"/><circle cx="10" cy="-10" r="6" fill="#D99A5B"/><circle r="14" fill="#E8AE6E"/></g><circle cx="-10" cy="-10" r="2.6" fill="#F7CFA0"/><circle cx="10" cy="-10" r="2.6" fill="#F7CFA0"/><ellipse cy="5" rx="7" ry="5.5" fill="#F7D9B5" stroke="#3A1D2C" stroke-width="1.8"/><ellipse cx="-5" cy="-3" rx="1.8" ry="2.4" fill="#3A1D2C"/><ellipse cx="5" cy="-3" rx="1.8" ry="2.4" fill="#3A1D2C"/><ellipse cy="2.8" rx="2.6" ry="1.9" fill="#3A1D2C"/></symbol>
+    <symbol id="pin-cereja" viewBox="-20 -20 40 40"><path d="M-6 5C-5-4-1-11 6-15M7 5C6-3 5-9 6-15" stroke="#3A1D2C" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M6-15c4-1.5 9.5.5 10.5 5-5 1.2-9.5-.8-10.5-5z" fill="#6FD08C" stroke="#3A1D2C" stroke-width="2"/><circle cx="-7" cy="8" r="7.8" fill="#FF4B5C" stroke="#3A1D2C" stroke-width="2.2"/><circle cx="8" cy="8" r="7.8" fill="#FF6B7A" stroke="#3A1D2C" stroke-width="2.2"/><circle cx="-9.5" cy="5.5" r="2" fill="#fff"/><circle cx="5.5" cy="5.5" r="2" fill="#fff"/></symbol>
+    <symbol id="pin-brilho" viewBox="-20 -20 40 40"><path d="M0-17C1.6-6 6-1.6 17 0 6 1.6 1.6 6 0 17-1.6 6-6 1.6-17 0-6-1.6-1.6-6 0-17z" fill="url(#gGold)" stroke="#3A1D2C" stroke-width="2.2" stroke-linejoin="round"/><circle r="3.4" fill="#fff" stroke="#3A1D2C" stroke-width="1.4"/></symbol>
+    <symbol id="pin-coroa" viewBox="-20 -20 40 40"><path d="M-15 9l-2.5-16.5 9 7.5 8.5-12.5 8.5 12.5 9-7.5L15 9z" fill="url(#gGold)" stroke="#3A1D2C" stroke-width="2.3" stroke-linejoin="round"/><rect x="-15.5" y="8" width="31" height="6" rx="2" fill="url(#gGold)" stroke="#3A1D2C" stroke-width="2.1"/><circle cy="-1" r="2.6" fill="#FF4B5C" stroke="#3A1D2C" stroke-width="1.2"/></symbol>
+    <symbol id="pin-coracao-ouro" viewBox="-20 -20 40 40"><path d="M0 15C-10 8-17 2-17-5.5c0-5.2 4-9.5 9-9.5 3.3 0 6 1.9 8 4.8 2-2.9 4.7-4.8 8-4.8 5 0 9 4.3 9 9.5C17 2 10 8 0 15z" fill="url(#gGold)" stroke="#3A1D2C" stroke-width="2.4" stroke-linejoin="round"/><circle cy="-1" r="3.4" fill="#FF8DBB" stroke="#3A1D2C" stroke-width="1.4"/></symbol>
+    <symbol id="pin-borboleta-ouro" viewBox="-20 -20 40 40"><g fill="url(#gGold)" stroke="#3A1D2C" stroke-width="2.1" stroke-linejoin="round"><path d="M0-2C-6-15-17-14-15-4-14 2-6 2 0 0z"/><path d="M0-2C6-15 17-14 15-4 14 2 6 2 0 0z"/><path d="M0 0C-6 2-13 6-10 12-7 16-2 8 0 2z"/><path d="M0 0C6 2 13 6 10 12 7 16 2 8 0 2z"/></g><rect x="-2" y="-8" width="4" height="18" rx="2" fill="#3A1D2C"/></symbol>
+    <symbol id="pin-letra" viewBox="-20 -20 40 40"><circle r="16" fill="url(#gGold)" stroke="#3A1D2C" stroke-width="2.4"/></symbol>
+
+    <symbol id="nuvem" viewBox="0 0 120 64"><path d="M24 58C10 58 4 48 8 39c3-7 10-9 15-8 1-13 12-22 25-20 7-9 22-11 31-3 8-3 19 1 22 10 11 1 17 10 15 20-2 9-10 13-18 12z" fill="#fff" stroke="#3A1D2C" stroke-width="3.5" stroke-linejoin="round"/></symbol>
+    <symbol id="spark" viewBox="-10 -10 20 20"><path d="M0-9C.8-3 3-.8 9 0 3 .8.8 3 0 9-.8 3-3 .8-9 0-3-.8-.8-3 0-9z" fill="#FFD84D" stroke="#3A1D2C" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="mini-babuche" viewBox="20 60 400 210"><path d="M34 210C26 238 44 254 80 254H356C394 254 408 234 398 208Z" fill="var(--sole, #FF8DBB)" stroke="#3A1D2C" stroke-width="14" stroke-linejoin="round"/><path d="M40 214C33 180 40 150 58 136 70 127 84 126 100 128L168 132C186 133 196 120 212 104 246 72 330 70 372 118 392 142 400 178 398 212Z" fill="var(--upper, #FFB3D1)" stroke="#3A1D2C" stroke-width="14" stroke-linejoin="round"/><g fill="#3A1D2C"><ellipse cx="260" cy="110" rx="13" ry="9"/><ellipse cx="300" cy="104" rx="13" ry="9"/><ellipse cx="338" cy="122" rx="13" ry="9"/><ellipse cx="240" cy="142" rx="13" ry="9"/><ellipse cx="280" cy="140" rx="13" ry="9"/><ellipse cx="320" cy="146" rx="13" ry="9"/><ellipse cx="360" cy="158" rx="13" ry="9"/></g><path d="M190 160C140 166 82 172 44 198" stroke="#3A1D2C" stroke-width="30" stroke-linecap="round" fill="none"/><path d="M190 160C140 166 82 172 44 198" stroke="var(--upper, #FFB3D1)" stroke-width="14" stroke-linecap="round" fill="none"/></symbol>
+  </defs>
+</svg>
+
+<header class="nav" id="top">
+  <div class="wrap nav__in">
+    <a class="brand" href="#top" aria-label="Babuche Storee, início">
+      <img src="img/logo.jpg" alt="" width="52" height="52">
+      <span class="brand__name">Babuche<br>Storee</span>
+    </a>
+    <nav class="nav__links" aria-label="Seções">
+      <a href="#monte">Monte a sua</a>
+      <a href="#vitrine">Vitrine</a>
+      <a href="#precos">Preços</a>
+      <a href="#festas">Festas</a>
+      <a href="#visite">Visite</a>
+    </nav>
+    <a class="btn btn--green nav__cta" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">WhatsApp</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mmenu" aria-label="Abrir menu"><span></span><span></span><span></span></button>
+  </div>
+  <nav class="mmenu" id="mmenu" aria-label="Menu">
+    <a href="#monte">Monte a sua</a>
+    <a href="#vitrine">Vitrine</a>
+    <a href="#precos">Preços</a>
+    <a href="#festas">Festas</a>
+    <a href="#visite">Visite</a>
+    <a class="btn btn--green" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+  </nav>
+</header>
+
+<main>
+  <!-- ====== HERO ====== -->
+  <section class="hero" aria-labelledby="h1" style="--next: var(--pink)">
+    <svg class="cloud c1" viewBox="0 0 120 64" aria-hidden="true"><use href="#nuvem"/></svg>
+    <svg class="cloud c2" viewBox="0 0 120 64" aria-hidden="true"><use href="#nuvem"/></svg>
+    <svg class="cloud c3" viewBox="0 0 120 64" aria-hidden="true"><use href="#nuvem"/></svg>
+    <div class="wrap hero__grid">
+      <div class="hero__text">
+        <p class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="#FF5A6E" stroke="#3A1D2C" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="#fff" stroke="#3A1D2C" stroke-width="1.6"/></svg>Jardim Amanda · Hortolândia</p>
+        <h1 id="h1" class="toon">
+          <span class="w">Babuches</span>
+          <span class="w w--pink">personalizadas</span>
+        </h1>
+        <p class="hero__sub">Escolha a cor, os pins e até a inicial de quem vai ganhar. Babuche a partir de <b>R$&nbsp;55</b>, para adultos e crianças.</p>
+        <div class="hero__actions">
+          <a class="btn btn--pink btn--big" href="#monte">Montar a minha</a>
+          <a class="btn btn--white btn--big" href="#vitrine">Ver as prontas</a>
+        </div>
+      </div>
+
+      <div class="hero__art">
+        <div class="bubble" aria-hidden="true">Clica em mim!</div>
+        <button class="babu" id="babu" type="button" aria-label="Babu, a babuche mascote. Clique para colocar um pin nela">
+          <svg viewBox="0 0 420 290" aria-hidden="true">
+            <ellipse class="babu__shadow" cx="216" cy="270" rx="176" ry="13" fill="#3A1D2C" opacity=".14"/>
+            <g class="babu__body">
+              <path class="babu__sole" d="M34 210C26 238 44 254 80 254H356C394 254 408 234 398 208Z" stroke="#3A1D2C" stroke-width="5" stroke-linejoin="round"/>
+              <path d="M58 238H380" stroke="#3A1D2C" stroke-width="3" stroke-linecap="round" opacity=".2"/>
+              <path class="babu__upper" d="M40 214C33 180 40 150 58 136 70 127 84 126 100 128L168 132C186 133 196 120 212 104 246 72 330 70 372 118 392 142 400 178 398 212Z" stroke="#3A1D2C" stroke-width="5" stroke-linejoin="round"/>
+              <ellipse class="babu__in" cx="134" cy="130" rx="46" ry="9" stroke="#3A1D2C" stroke-width="4"/>
+              <path d="M232 96C258 78 300 76 334 90" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none" opacity=".75"/>
+              <path d="M60 168C58 156 62 147 70 142" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".6"/>
+              <path d="M190 160C140 166 82 172 44 198" stroke="#3A1D2C" stroke-width="27" stroke-linecap="round" fill="none"/>
+              <path class="babu__strap" d="M190 160C140 166 82 172 44 198" stroke-width="18" stroke-linecap="round" fill="none"/>
+              <circle class="babu__rivet" cx="190" cy="160" r="14" stroke="#3A1D2C" stroke-width="4"/>
+              <circle cx="190" cy="160" r="5" fill="#3A1D2C" opacity=".35"/>
+              <g id="babuHoles"></g>
+              <g class="babu__face">
+                <g class="babu__eyes">
+                  <ellipse cx="318" cy="186" rx="7.5" ry="10" fill="#3A1D2C"/>
+                  <ellipse cx="354" cy="184" rx="7.5" ry="10" fill="#3A1D2C"/>
+                  <circle cx="320.5" cy="182" r="2.8" fill="#fff"/>
+                  <circle cx="356.5" cy="180" r="2.8" fill="#fff"/>
+                </g>
+                <ellipse cx="300" cy="201" rx="10" ry="5.5" fill="#FF5A8A" opacity=".6"/>
+                <ellipse cx="374" cy="198" rx="10" ry="5.5" fill="#FF5A8A" opacity=".6"/>
+                <path d="M327 199Q336 209 345 199" stroke="#3A1D2C" stroke-width="4" stroke-linecap="round" fill="none"/>
+              </g>
+              <g id="babuPins"></g>
+            </g>
+          </svg>
+        </button>
+        <svg class="spark s1" viewBox="-10 -10 20 20" aria-hidden="true"><use x="-10" y="-10" width="20" height="20" href="#spark"/></svg>
+        <svg class="spark s2" viewBox="-10 -10 20 20" aria-hidden="true"><use x="-10" y="-10" width="20" height="20" href="#spark"/></svg>
+        <svg class="spark s3" viewBox="-10 -10 20 20" aria-hidden="true"><use x="-10" y="-10" width="20" height="20" href="#spark"/></svg>
+        <div class="price-sticker" aria-hidden="true"><small>a partir de</small>R$ 55</div>
+      </div>
+    </div>
+    <svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46C120 16 240 16 360 46S600 76 720 46 960 16 1080 46 1320 76 1440 46V90H0Z" fill="var(--next)"/><path d="M0 46C120 16 240 16 360 46S600 76 720 46 960 16 1080 46 1320 76 1440 46" fill="none" stroke="#3A1D2C" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>
+  </section>
+
+  <!-- ====== MONTADOR ====== -->
+  <section class="builder" id="monte" aria-labelledby="monte-h" style="--next: var(--butter)">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Montador</p>
+        <h2 id="monte-h" class="toon toon--white">Monte a sua babuche</h2>
+        <p>Escolha a cor e coloque os pins nos furinhos. O preço vai somando na hora, e o pedido sai pronto pro WhatsApp.</p>
+      </div>
+
+      <div class="builder__grid">
+        <div class="stage">
+          <div class="stage__top">
+            <span class="chip" id="stageBadge">Rosa</span>
+            <span class="chip chip--ink" id="stageCount">6 pins</span>
+          </div>
+          <svg id="pair" viewBox="0 0 460 440" role="img" aria-label="Prévia do par de babuches"><g id="shoes"></g></svg>
+          <p class="stage__hint">Toque num pin pra colocar. Toque no pin da babuche pra tirar.</p>
+        </div>
+
+        <div class="panel">
+          <fieldset class="box">
+            <legend><span class="n">1</span>Cor</legend>
+            <div class="swatches" id="swatches"></div>
+          </fieldset>
+
+          <fieldset class="box">
+            <legend><span class="n">2</span>Pins</legend>
+            <div class="tabs" role="tablist" aria-label="Tipos de pin">
+              <button type="button" role="tab" aria-selected="true" data-tab="emb">Emborrachado<b>R$ 5</b></button>
+              <button type="button" role="tab" aria-selected="false" data-tab="3d">3D<b>R$ 20</b></button>
+              <button type="button" role="tab" aria-selected="false" data-tab="ouro">Dourado<b>R$ 5</b></button>
+            </div>
+            <div class="tray" id="tray"></div>
+            <form class="letters" id="letters" autocomplete="off">
+              <label for="letterInput">Iniciais douradas <small>R$ 5 cada letra</small></label>
+              <div class="letters__row">
+                <input id="letterInput" maxlength="6" placeholder="Ex.: ML">
+                <button class="btn btn--ink" type="submit">Colocar</button>
+              </div>
+            </form>
+          </fieldset>
+
+          <fieldset class="box">
+            <legend><span class="n">3</span>Numeração</legend>
+            <select id="size" aria-label="Numeração">
+              <option value="">Escolher depois no WhatsApp</option>
+              <optgroup label="Infantil"><option>21/22</option><option>23/24</option><option>25/26</option><option>27/28</option><option>29/30</option><option>31/32</option><option>33/34</option></optgroup>
+              <optgroup label="Adulto"><option>35/36</option><option>37/38</option><option>39/40</option><option>41/42</option><option>43/44</option></optgroup>
+            </select>
+          </fieldset>
+
+          <div class="total">
+            <div class="total__info">
+              <span class="total__label">Total estimado</span>
+              <output id="total" class="total__value">R$ 55,00</output>
+              <span class="total__detail" id="detail">Babuche sem personalização</span>
+            </div>
+            <div class="total__actions">
+              <button class="btn btn--white" id="clear" type="button">Limpar</button>
+              <a class="btn btn--green" id="order" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">Pedir no WhatsApp</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40C180 80 360 80 540 50S900 10 1080 40 1320 70 1440 50V90H0Z" fill="var(--next)"/><path d="M0 40C180 80 360 80 540 50S900 10 1080 40 1320 70 1440 50" fill="none" stroke="#3A1D2C" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>
+  </section>
+
+  <!-- ====== VARAL / VITRINE ====== -->
+  <section class="line" id="vitrine" aria-labelledby="vit-h" style="--next: var(--cream)">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Vitrine</p>
+        <h2 id="vit-h" class="toon toon--white">Saíram da loja esta semana</h2>
+        <p>Cada par é montado na mão, aqui no Jardim Amanda. Escolha um tema e veja como fica.</p>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="sheet">
+        <div class="filters" role="group" aria-label="Filtrar por tema">
+          <button type="button" class="fchip" aria-pressed="true" data-f="all">Todas</button>
+          <button type="button" class="fchip" aria-pressed="false" data-f="personagens">Personagens</button>
+          <button type="button" class="fchip" aria-pressed="false" data-f="nomes">Nomes e letras</button>
+          <button type="button" class="fchip" aria-pressed="false" data-f="pompons">Pompons</button>
+          <button type="button" class="fchip" aria-pressed="false" data-f="lacos">Laços e flores</button>
+        </div>
+        <ul class="stickers">
+        <li class="stk" data-tags="pompons nomes lacos"><a href="https://www.instagram.com/babuche_storee/p/DgaiGZZJSkB/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b03.jpg" alt="Babuche rosa com pompom vermelho, laços e a letra L" loading="lazy"></span><span class="stk__name">Pompom + inicial</span></a></li>
+        <li class="stk" data-tags="nomes"><a href="https://www.instagram.com/babuche_storee/p/DgaqlANJaB8/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b01.jpg" alt="Babuche verde com bolas de futebol e o nome LUCAS" loading="lazy"></span><span class="stk__name">Nome + futebol</span></a></li>
+        <li class="stk" data-tags="lacos personagens"><a href="https://www.instagram.com/babuche_storee/p/Dgae4-JJVAY/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b04.jpg" alt="Babuche branca com laços rosa, flores e estrelinhas" loading="lazy"></span><span class="stk__name">Laços e flores</span></a></li>
+        <li class="stk" data-tags="personagens"><a href="https://www.instagram.com/babuche_storee/p/DgX-_tCJQe_/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b07.jpg" alt="Babuche rosa com personagens em 3D de ursinho e tigre" loading="lazy"></span><span class="stk__name">Botons 3D</span></a></li>
+        <li class="stk" data-tags="personagens nomes"><a href="https://www.instagram.com/babuche_storee/p/DgX4pcmpTvA/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b10.jpg" alt="Babuche preta com pins de herói e estrelas azuis" loading="lazy"></span><span class="stk__name">Heróis</span></a></li>
+        <li class="stk" data-tags="lacos personagens"><a href="https://www.instagram.com/babuche_storee/p/DgX-w2nJUST/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b08.jpg" alt="Babuche cinza com laços verdes e estrelas" loading="lazy"></span><span class="stk__name">Cinza + verde</span></a></li>
+        <li class="stk" data-tags="personagens"><a href="https://www.instagram.com/babuche_storee/p/DgYAH-PJU5q/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b06.jpg" alt="Babuche rosa com alça branca e pins rosa" loading="lazy"></span><span class="stk__name">Tudo rosa</span></a></li>
+        <li class="stk" data-tags="pompons"><a href="https://www.instagram.com/babuche_storee/p/DgX-n0mJYtC/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b09.jpg" alt="Babuche rosa clara com pins de academia e pompom" loading="lazy"></span><span class="stk__name">Fitness</span></a></li>
+        <li class="stk" data-tags="nomes pompons"><a href="https://www.instagram.com/babuche_storee/p/DgX2levpa0Q/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b11.jpg" alt="Babuche cinza com pompons azuis e letras formando HELLO" loading="lazy"></span><span class="stk__name">Nome em letras</span></a></li>
+        </ul>
+        <div class="sheet__foot">
+          <p>Tem mais modelos novos toda semana no Instagram.</p>
+          <a class="btn btn--white" href="https://www.instagram.com/babuche_storee/" target="_blank" rel="noopener">Ver no Instagram</a>
+        </div>
+      </div>
+    </div>
+    <svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50C160 20 320 20 480 50S800 80 960 50 1280 20 1440 50V90H0Z" fill="var(--next)"/><path d="M0 50C160 20 320 20 480 50S800 80 960 50 1280 20 1440 50" fill="none" stroke="#3A1D2C" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>
+  </section>
+
+  <!-- ====== PRESENTE ====== -->
+  <section class="gift" aria-labelledby="gift-h">
+    <div class="wrap gift__grid">
+      <div class="giftbox">
+        <svg class="giftbox__bow" viewBox="0 0 160 90" aria-hidden="true"><path d="M80 60C60 20 18 6 14 34 10 60 54 64 80 60zM80 60C100 20 142 6 146 34 150 60 106 64 80 60z" fill="#FF4B5C" stroke="#3A1D2C" stroke-width="5" stroke-linejoin="round"/><path d="M30 30c4-8 12-10 18-8" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/><ellipse cx="80" cy="60" rx="15" ry="13" fill="#FF6B7A" stroke="#3A1D2C" stroke-width="5"/></svg>
+        <figure class="giftbox__photo"><img src="img/b02.jpg" alt="Dois pares de babuches cinza iguais, um adulto e um infantil, com pompons vermelhos e iniciais" loading="lazy"></figure>
+      </div>
+      <div class="gift__text">
+        <p class="label label--red">Presente de Natal</p>
+        <h2 id="gift-h" class="toon toon--pink">Mãe e filha combinando até no pé</h2>
+        <p>Dois pares iguais, um adulto e um infantil, cada um com a inicial de quem vai usar. A gente monta a dupla com os pins que vocês escolherem.</p>
+        <a class="btn btn--pink btn--big" href="#monte">Montar a minha</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== PREÇOS ====== -->
+  <section class="prices" id="precos" aria-labelledby="pre-h" style="--next: var(--mint)">
+    <div class="wrap">
+      <div class="head head--center">
+        <p class="label">Preços</p>
+        <h2 id="pre-h" class="toon toon--yellow">Quanto custa cada coisa</h2>
+        <p>A babuche lisa sai por R$ 55. Cada pin soma o valor dele, e você coloca quantos quiser.</p>
+      </div>
+      <div class="hooks">
+        <div class="hooks__bar" aria-hidden="true"></div>
+        <ul class="tags">
+          <li class="ptag" style="--c: var(--pink-l)">
+            <span class="ptag__icon"><svg viewBox="20 60 400 210" aria-hidden="true"><use x="20" y="60" width="400" height="210" href="#mini-babuche"/></svg></span>
+            <span class="ptag__name">Babuche lisa</span>
+            <span class="ptag__price">R$ 55</span>
+            <span class="ptag__desc">Adulto e infantil, várias cores</span>
+          </li>
+          <li class="ptag" style="--c: #FFC2C8">
+            <span class="ptag__icon"><svg viewBox="-20 -20 40 40" aria-hidden="true"><use x="-20" y="-20" width="40" height="40" href="#pin-laco3d"/></svg></span>
+            <span class="ptag__name">Boton 3D</span>
+            <span class="ptag__price">R$ 20</span>
+            <span class="ptag__desc">Pompons, laços e personagens em relevo</span>
+          </li>
+          <li class="ptag" style="--c: var(--sky-l)">
+            <span class="ptag__icon"><svg viewBox="-20 -20 40 40" aria-hidden="true"><use x="-20" y="-20" width="40" height="40" href="#pin-flor"/></svg></span>
+            <span class="ptag__name">Emborrachado</span>
+            <span class="ptag__price">R$ 5</span>
+            <span class="ptag__desc">Corações, flores, estrelas, bolas</span>
+          </li>
+          <li class="ptag" style="--c: var(--butter)">
+            <span class="ptag__icon"><svg viewBox="-20 -20 40 40" aria-hidden="true"><use x="-20" y="-20" width="40" height="40" href="#pin-coroa"/></svg></span>
+            <span class="ptag__name">Dourado</span>
+            <span class="ptag__price">R$ 5</span>
+            <span class="ptag__desc">Letras, coroas e brilhos</span>
+          </li>
+        </ul>
+      </div>
+      <p class="prices__note">Modelos plataforma e marca Costa: consulte no WhatsApp.</p>
+    </div>
+    <svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44C200 74 400 74 600 44S1000 14 1200 44 1380 64 1440 54V90H0Z" fill="var(--next)"/><path d="M0 44C200 74 400 74 600 44S1000 14 1200 44 1380 64 1440 54" fill="none" stroke="#3A1D2C" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>
+  </section>
+
+  <!-- ====== FESTAS ====== -->
+  <section class="party" id="festas" aria-labelledby="fes-h" style="--next: var(--sky)">
+    <svg class="bunting" id="bunting" viewBox="0 0 1440 110" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg>
+    <div class="wrap party__grid">
+      <div class="party__text">
+        <p class="label label--ink">Festas e eventos</p>
+        <h2 id="fes-h" class="toon toon--white">Leve o stand da Babuche pra sua festa</h2>
+        <p>Aniversário, chá, evento da escola ou da empresa: a gente leva babuches, pins e acessórios pra montar no local. Chame no WhatsApp com a data e o número de convidados.</p>
+        <a class="btn btn--white btn--big" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">Pedir orçamento do stand</a>
+      </div>
+      <div class="party__art" aria-hidden="true">
+        <svg viewBox="0 0 360 330">
+          <g class="balloon b1"><path d="M92 160C88 130 98 114 92 92" stroke="#3A1D2C" stroke-width="3" fill="none"/><ellipse cx="92" cy="62" rx="30" ry="36" fill="#FFD84D" stroke="#3A1D2C" stroke-width="5"/><path d="M78 44c4-8 10-10 16-9" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+          <g class="balloon b2"><path d="M268 160C272 126 262 110 268 86" stroke="#3A1D2C" stroke-width="3" fill="none"/><ellipse cx="268" cy="56" rx="30" ry="36" fill="#7EC8FF" stroke="#3A1D2C" stroke-width="5"/><path d="M254 38c4-8 10-10 16-9" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+          <g class="balloon b3"><path d="M180 160C176 134 186 120 180 104" stroke="#3A1D2C" stroke-width="3" fill="none"/><ellipse cx="180" cy="72" rx="30" ry="36" fill="#FF5A6E" stroke="#3A1D2C" stroke-width="5"/><path d="M166 54c4-8 10-10 16-9" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+          <ellipse cx="180" cy="318" rx="150" ry="10" fill="#3A1D2C" opacity=".15"/>
+          <path d="M70 290V318M290 290V318" stroke="#3A1D2C" stroke-width="6" stroke-linecap="round"/>
+          <rect x="40" y="160" width="280" height="134" rx="16" fill="#FFF4E8" stroke="#3A1D2C" stroke-width="5"/>
+          <path d="M40 176a16 16 0 0 1 16-16h248a16 16 0 0 1 16 16v14H40z" fill="#FF8DBB" stroke="#3A1D2C" stroke-width="5"/>
+          <g transform="translate(92 238)"><use href="#pin-coracao" x="-24" y="-24" width="48" height="48"/></g>
+          <g transform="translate(152 252)"><use href="#pin-estrela" x="-24" y="-24" width="48" height="48"/></g>
+          <g transform="translate(212 238)"><use href="#pin-pompom" x="-24" y="-24" width="48" height="48"/></g>
+          <g transform="translate(270 254)"><use href="#pin-flor" x="-24" y="-24" width="48" height="48"/></g>
+        </svg>
+      </div>
+    </div>
+    <svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50C160 20 320 20 480 50S800 80 960 50 1280 20 1440 50V90H0Z" fill="var(--next)"/><path d="M0 50C160 20 320 20 480 50S800 80 960 50 1280 20 1440 50" fill="none" stroke="#3A1D2C" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>
+  </section>
+
+  <!-- ====== VISITE ====== -->
+  <section class="visit" id="visite" aria-labelledby="vis-h">
+    <div class="wrap visit__grid">
+      <div class="visit__text">
+        <p class="label">Visite a loja</p>
+        <h2 id="vis-h" class="toon toon--white">Venha escolher pessoalmente</h2>
+        <a class="address" href="https://www.google.com/maps/search/?api=1&query=Av.+Cora+Coralina,+207,+Jardim+Amanda,+Hortol%C3%A2ndia+SP" target="_blank" rel="noopener">
+          <b>Av. Cora Coralina, 207</b>
+          <span>Jardim Amanda 2 · Hortolândia/SP</span>
+        </a>
+        <p>Dá pra ver as cores, provar a numeração e escolher os pins com calma. Pra confirmar o horário, chame antes no WhatsApp.</p>
+        <div class="visit__actions">
+          <a class="btn btn--pink btn--big" href="https://www.google.com/maps/search/?api=1&query=Av.+Cora+Coralina,+207,+Jardim+Amanda,+Hortol%C3%A2ndia+SP" target="_blank" rel="noopener">Abrir no mapa</a>
+          <a class="btn btn--white btn--big" href="https://www.instagram.com/babuche_storee/" target="_blank" rel="noopener">Instagram</a>
+        </div>
+      </div>
+      <div class="shop" aria-hidden="true">
+        <svg viewBox="0 0 400 360">
+          <ellipse cx="200" cy="344" rx="180" ry="12" fill="#3A1D2C" opacity=".15"/>
+          <rect x="42" y="96" width="316" height="242" rx="16" fill="#FFF4E8" stroke="#3A1D2C" stroke-width="5"/>
+          <rect x="66" y="30" width="268" height="62" rx="18" fill="#FF5A8A" stroke="#3A1D2C" stroke-width="5"/>
+          <text x="200" y="72" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="30" fill="#fff" stroke="#3A1D2C" stroke-width="6" paint-order="stroke" letter-spacing="1">BABUCHE STOREE</text>
+          <g class="awning">
+            <rect x="30" y="110" width="340" height="36" fill="#fff"/>
+            <path d="M30 110H72V146H30ZM114 110H156V146H114ZM198 110H240V146H198ZM282 110H324V146H282Z" fill="#FF8DBB"/>
+            <path d="M30 146a21 21 0 0 0 42 0a21 21 0 0 0 42 0a21 21 0 0 0 42 0a21 21 0 0 0 42 0a21 21 0 0 0 42 0a21 21 0 0 0 42 0a21 21 0 0 0 42 0a21 21 0 0 0 42 0Z" fill="#fff"/>
+            <path d="M72 146a21 21 0 0 1-42 0M156 146a21 21 0 0 1-42 0M240 146a21 21 0 0 1-42 0M324 146a21 21 0 0 1-42 0" fill="#FF8DBB"/>
+            <path d="M30 110H370V146a21 21 0 0 1-42 0a21 21 0 0 1-42 0a21 21 0 0 1-42 0a21 21 0 0 1-42 0a21 21 0 0 1-42 0a21 21 0 0 1-42 0a21 21 0 0 1-42 0a21 21 0 0 1-42 0Z" fill="none" stroke="#3A1D2C" stroke-width="5" stroke-linejoin="round"/>
+          </g>
+          <rect x="70" y="190" width="150" height="100" rx="12" fill="#BFE6FF" stroke="#3A1D2C" stroke-width="5"/>
+          <path d="M86 208L106 198" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+          <path d="M70 264H220" stroke="#3A1D2C" stroke-width="5"/>
+          <svg x="80" y="226" width="62" height="34" viewBox="20 60 400 210" style="--sole:#FF5A6E;--upper:#FF8DBB"><use x="20" y="60" width="400" height="210" href="#mini-babuche"/></svg>
+          <svg x="148" y="226" width="62" height="34" viewBox="20 60 400 210" style="--sole:#3FAE7C;--upper:#7FD8B0"><use x="20" y="60" width="400" height="210" href="#mini-babuche"/></svg>
+          <rect x="248" y="186" width="84" height="152" rx="12" fill="#7FD8B0" stroke="#3A1D2C" stroke-width="5"/>
+          <rect x="264" y="202" width="52" height="44" rx="8" fill="#BFE6FF" stroke="#3A1D2C" stroke-width="4"/>
+          <svg x="276" y="210" width="28" height="28" viewBox="-20 -20 40 40"><use x="-20" y="-20" width="40" height="40" href="#pin-coracao"/></svg>
+          <circle cx="318" cy="272" r="6" fill="#FFD84D" stroke="#3A1D2C" stroke-width="3"/>
+          <g transform="translate(366 304)"><path d="M-14 0H14L10 34H-10Z" fill="#E8AE6E" stroke="#3A1D2C" stroke-width="4" stroke-linejoin="round"/><path d="M0 0C-4-16-16-22-22-20-18-10-8-4 0 0ZM0 0C4-18 14-26 22-24 18-12 8-4 0 0ZM0 0C0-14 2-26 0-34-6-24-4-10 0 0Z" fill="#6FD08C" stroke="#3A1D2C" stroke-width="3.5" stroke-linejoin="round"/></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__in">
+    <div class="footer__brand">
+      <img src="img/logo.jpg" alt="" width="72" height="72">
+      <p><b>Babuche Storee</b><br>Babuches personalizadas, pins e acessórios. Jardim Amanda, Hortolândia/SP.</p>
+    </div>
+    <nav class="footer__nav" aria-label="Rodapé">
+      <a href="#monte">Monte a sua</a>
+      <a href="#vitrine">Vitrine</a>
+      <a href="#precos">Preços</a>
+      <a href="#festas">Festas</a>
+      <a href="#visite">Visite</a>
+    </nav>
+    <div class="footer__social">
+      <a href="https://www.instagram.com/babuche_storee/" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+  </div>
+  <p class="footer__legal wrap">© <span id="year">2026</span> Babuche Storee</p>
+</footer>
+
+<a class="phonebar btn btn--green" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="ghost" id="ghost" aria-hidden="true"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,453 @@
+(() => {
+  const BASE = 55;
+  const INK = '#3A1D2C';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const G = typeof window.gsap !== 'undefined' && !reduce ? window.gsap : null;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const NS = 'http://www.w3.org/2000/svg';
+  const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const el = (tag, attrs = {}, parent) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+  const mix = (hex, target, amt) => {
+    const a = hex.match(/\w\w/g).map(h => parseInt(h, 16));
+    const b = target.match(/\w\w/g).map(h => parseInt(h, 16));
+    return '#' + a.map((v, k) => Math.round(v + (b[k] - v) * amt).toString(16).padStart(2, '0')).join('');
+  };
+
+  /* ================= Dados ================= */
+  const COLORS = [
+    { name: 'Rosa', hex: '#FF9EC6' },
+    { name: 'Rosa bebê', hex: '#FFD6CF' },
+    { name: 'Branco', hex: '#FBF8F4' },
+    { name: 'Cinza', hex: '#A3A7AF' },
+    { name: 'Preto', hex: '#45434D' },
+    { name: 'Verde', hex: '#33C172' },
+    { name: 'Azul bebê', hex: '#A8D8FF' },
+    { name: 'Lilás', hex: '#D2B8F5' },
+  ];
+  const PINS = {
+    emb: [['coracao', 'Coração'], ['estrela', 'Estrela'], ['flor', 'Flor'], ['laco', 'Laço'], ['bola', 'Bola'], ['raio', 'Raio'], ['sorriso', 'Carinha'], ['borboleta', 'Borboleta']],
+    '3d': [['pompom', 'Pompom'], ['pompom-azul', 'Pompom azul'], ['laco3d', 'Laço 3D'], ['ursinho', 'Ursinho'], ['cereja', 'Cereja']],
+    ouro: [['brilho', 'Brilho'], ['coroa', 'Coroa'], ['coracao-ouro', 'Coração'], ['borboleta-ouro', 'Borboleta']],
+  };
+  const TYPE = { emb: { label: 'emborrachado', price: 5 }, '3d': { label: '3D', price: 20 }, ouro: { label: 'dourado', price: 5 } };
+  const INFO = {};
+  for (const t in PINS) PINS[t].forEach(([id, name]) => (INFO[id] = { id, name, type: t }));
+  const ALL_PINS = Object.keys(INFO);
+
+  const state = { color: COLORS[0], placed: new Map() };
+
+  /* ================= Babu, a mascote ================= */
+  const babu = $('#babu');
+  const BABU_HOLES = [[248, 101], [282, 95], [316, 101], [346, 116], [228, 130], [261, 126], [294, 128], [327, 136], [358, 150], [244, 157], [276, 157], [308, 160]];
+  const babuHoles = $('#babuHoles');
+  const babuPins = $('#babuPins');
+  const babuFill = new Map();
+  BABU_HOLES.forEach(([x, y]) => el('ellipse', { cx: x, cy: y, rx: 10.5, ry: 7.5, stroke: INK, 'stroke-width': 3, class: 'bh' }, babuHoles));
+
+  function paintBabu() {
+    const c = state.color.hex;
+    const set = (sel, prop, v) => $$(sel, babu).forEach(n => n.style[prop] = v);
+    set('.babu__upper', 'fill', c);
+    set('.babu__sole', 'fill', mix(c, INK, .14));
+    set('.babu__strap', 'stroke', mix(c, '#ffffff', .2));
+    set('.babu__rivet', 'fill', mix(c, '#ffffff', .4));
+    set('.babu__in', 'fill', mix(c, INK, .55));
+    set('.bh', 'fill', mix(c, INK, .5));
+  }
+
+  const LINES = ['Mais um!', 'Que chique!', 'Tô um luxo!', 'Amei esse!', 'Põe mais!', 'Tô brilhando!', 'Que fofo!'];
+  const bubble = $('.bubble');
+  function say(t) {
+    if (!bubble) return;
+    bubble.textContent = t;
+    if (G) G.fromTo(bubble, { scale: .6, rotation: -8 }, { scale: 1, rotation: 0, duration: .5, ease: 'back.out(3)' });
+  }
+
+  function babuPin(i, id, from) {
+    const [x, y] = BABU_HOLES[i];
+    const g = el('g', { transform: `translate(${x} ${y})` }, babuPins);
+    const inner = el('g', {}, g);
+    el('use', { href: `#pin-${id}`, x: -19, y: -19, width: 38, height: 38 }, inner);
+    babuFill.set(i, g);
+    if (G) {
+      if (from === 'rain') G.fromTo(inner, { y: -420, rotation: -120 }, { y: 0, rotation: 0, duration: .9, ease: 'bounce.out', delay: Math.random() * .2 });
+      else G.fromTo(inner, { scale: 0, rotation: -60, transformOrigin: '50% 50%' }, { scale: 1, rotation: 0, duration: .55, ease: 'back.out(3)' });
+    }
+  }
+  function squash() {
+    if (!G) return;
+    G.timeline()
+      .to('.babu__body', { scaleY: .9, scaleX: 1.06, duration: .1, ease: 'power2.out' })
+      .to('.babu__body', { scaleY: 1, scaleX: 1, duration: .6, ease: 'elastic.out(1.1, .35)' });
+  }
+  function babuClick() {
+    const free = BABU_HOLES.map((_, i) => i).filter(i => !babuFill.has(i));
+    if (!free.length) {
+      say('Ufa! De novo?');
+      const nodes = [...babuFill.values()];
+      babuFill.clear();
+      if (G) G.to(nodes.map(n => n.firstChild), { y: 'random(-160,-60)', x: 'random(-80,80)', rotation: 'random(-200,200)', opacity: 0, duration: .6, ease: 'power2.out', stagger: .02, onComplete: () => nodes.forEach(n => n.remove()) });
+      else nodes.forEach(n => n.remove());
+      squash();
+      return;
+    }
+    const i = free[Math.floor(Math.random() * free.length)];
+    babuPin(i, ALL_PINS[Math.floor(Math.random() * ALL_PINS.length)]);
+    squash();
+    say(LINES[Math.floor(Math.random() * LINES.length)]);
+  }
+  babu?.addEventListener('click', babuClick);
+
+  /* ================= Montador (vista de cima) ================= */
+  const OUTLINE = 'M100 10C150 10 186 48 189 108C193 188 176 248 171 300C166 360 151 410 100 412C49 410 34 360 29 300C24 248 7 188 11 108C14 48 50 10 100 10Z';
+  const OPENING = 'M100 214C140 214 153 258 151 310C149 368 131 398 100 398C69 398 51 368 49 310C47 258 60 214 100 214Z';
+  const FOOTBED = 'M100 228C131 228 141 263 140 308C139 358 125 384 100 384C75 384 61 358 60 308C59 263 69 228 100 228Z';
+  const HOLES = [];
+  [[60, [78, 100, 122]], [94, [52, 76, 100, 124, 148]], [130, [38, 62, 88, 112, 138, 162]], [166, [46, 72, 100, 128, 154]], [200, [30, 170]]]
+    .forEach(([y, xs]) => xs.forEach(x => HOLES.push([x, y])));
+  const SHOES = [
+    { toPair: ([x, y]) => [220 - x, 12 + y], transform: 'translate(220 12) scale(-1 1)' },
+    { toPair: ([x, y]) => [240 + x, 12 + y], transform: 'translate(240 12)' },
+  ];
+  const ORDER = HOLES.map((p, i) => ({ i, d: Math.hypot(p[0] - 100, (p[1] - 118) * 1.15) })).sort((a, b) => a.d - b.d).map(o => o.i);
+  const AUTO = [];
+  ORDER.forEach(i => { AUTO.push([0, i]); AUTO.push([1, i]); });
+
+  const svg = $('#pair');
+  const shoesG = $('#shoes');
+  const pinsG = el('g', { id: 'pins' }, svg);
+  const parts = [];
+
+  SHOES.forEach((s, si) => {
+    const g = el('g', { class: 'shoe', transform: s.transform }, shoesG);
+    el('path', { d: OUTLINE, fill: INK, opacity: .14, transform: 'translate(0 9)' }, g);
+    const body = el('path', { d: OUTLINE, stroke: INK, 'stroke-width': 5, 'stroke-linejoin': 'round' }, g);
+    el('path', { d: OUTLINE, fill: 'none', stroke: '#fff', 'stroke-opacity': .5, 'stroke-width': 4, transform: 'translate(100 210) scale(.92) translate(-100 -210)' }, g);
+    el('path', { d: 'M58 40C80 22 120 22 142 40', fill: 'none', stroke: '#fff', 'stroke-width': 7, 'stroke-linecap': 'round', opacity: .75 }, g);
+    const opening = el('path', { d: OPENING, stroke: INK, 'stroke-width': 4 }, g);
+    const bed = el('path', { d: FOOTBED }, g);
+    const nubs = el('g', {}, g);
+    for (let y = 252; y < 372; y += 18) for (let x = 76; x <= 124; x += 16) el('circle', { cx: x, cy: y, r: 2.4, fill: INK, opacity: .14 }, nubs);
+    el('path', { d: 'M24 318C52 374 148 374 176 318', fill: 'none', stroke: INK, 'stroke-width': 24, 'stroke-linecap': 'round' }, g);
+    const strap = el('path', { d: 'M24 318C52 374 148 374 176 318', fill: 'none', 'stroke-width': 15, 'stroke-linecap': 'round' }, g);
+    const rivets = [el('circle', { cx: 24, cy: 316, r: 11, stroke: INK, 'stroke-width': 4 }, g), el('circle', { cx: 176, cy: 316, r: 11, stroke: INK, 'stroke-width': 4 }, g)];
+    const holes = HOLES.map(([x, y], i) => el('circle', { cx: x, cy: y, r: 7.5, stroke: INK, 'stroke-width': 2.6, class: 'hole', 'data-s': si, 'data-i': i }, g));
+    parts.push({ body, opening, bed, strap, rivets, holes });
+  });
+
+  function paintPair() {
+    const c = state.color.hex;
+    const deep = mix(c, INK, .55);
+    parts.forEach(p => {
+      p.body.style.fill = c;
+      p.opening.style.fill = deep;
+      p.bed.style.fill = mix(c, INK, .2);
+      p.strap.style.stroke = mix(c, '#ffffff', .18);
+      p.rivets.forEach(r => (r.style.fill = mix(c, '#ffffff', .4)));
+      p.holes.forEach(h => (h.style.fill = deep));
+    });
+    $('#stageBadge').textContent = state.color.name;
+  }
+
+  /* cores */
+  const sw = $('#swatches');
+  COLORS.forEach((c, k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'swatch'; b.style.background = c.hex;
+    b.setAttribute('aria-label', c.name); b.setAttribute('aria-pressed', String(k === 0)); b.title = c.name;
+    b.addEventListener('click', () => {
+      state.color = c;
+      $$('.swatch', sw).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      paintPair(); paintBabu(); update();
+      if (G) G.fromTo('.shoe', { y: 0 }, { y: -18, duration: .16, yoyo: true, repeat: 1, ease: 'power2.out', stagger: .06 });
+    });
+    sw.appendChild(b);
+  });
+
+  /* bandeja */
+  const tray = $('#tray');
+  function renderTray(tab) {
+    tray.innerHTML = '';
+    PINS[tab].forEach(([id, name]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pinbtn'; b.dataset.pin = id;
+      b.setAttribute('aria-label', `Colocar ${name}, ${TYPE[tab].label}, ${brl(TYPE[tab].price)}`);
+      b.innerHTML = `<svg viewBox="-20 -20 40 40" aria-hidden="true"><use x="-20" y="-20" width="40" height="40" href="#pin-${id}"/></svg><span>${name}</span>`;
+      bindDrag(b, { kind: 'pin', id });
+      tray.appendChild(b);
+    });
+  }
+  $$('.tabs [role=tab]').forEach(t => t.addEventListener('click', () => {
+    $$('.tabs [role=tab]').forEach(x => x.setAttribute('aria-selected', String(x === t)));
+    renderTray(t.dataset.tab);
+  }));
+
+  /* colocar e tirar */
+  const holePair = (s, i) => SHOES[s].toPair(HOLES[i]);
+  function drawPlaced(key, item, animate = true) {
+    const [s, i] = key.split('-').map(Number);
+    const [x, y] = holePair(s, i);
+    $(`[data-key="${key}"]`, pinsG)?.remove();
+    const g = el('g', { class: 'placed', 'data-key': key, transform: `translate(${x} ${y})`, role: 'button', tabindex: 0 }, pinsG);
+    const inner = el('g', {}, g);
+    const size = item.kind === 'letter' ? 30 : 36;
+    el('use', { href: item.kind === 'letter' ? '#pin-letra' : `#pin-${item.id}`, x: -size / 2, y: -size / 2, width: size, height: size }, inner);
+    if (item.kind === 'letter') {
+      const t = el('text', { x: 0, y: 5.5, 'text-anchor': 'middle', 'font-family': 'Lilita One, sans-serif', 'font-size': 16, fill: INK }, inner);
+      t.textContent = item.char;
+    }
+    g.setAttribute('aria-label', `Tirar ${item.kind === 'letter' ? 'letra ' + item.char : INFO[item.id].name}`);
+    const rm = () => removeAt(key);
+    g.addEventListener('click', rm);
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rm(); } });
+    if (G && animate) G.fromTo(inner, { y: -60, scale: .4, rotation: -50 }, { y: 0, scale: 1, rotation: 0, duration: .6, ease: 'back.out(2.4)' });
+  }
+  function placeAt(key, item) { state.placed.set(key, item); drawPlaced(key, item); update(); }
+  function removeAt(key) {
+    const g = $(`[data-key="${key}"]`, pinsG);
+    state.placed.delete(key); update();
+    if (!g) return;
+    if (G) G.to(g.firstChild, { y: -40, rotation: 90, scale: 0, duration: .35, ease: 'power2.in', onComplete: () => g.remove() });
+    else g.remove();
+  }
+  function autoPlace(item) {
+    for (const [s, i] of AUTO) { const k = `${s}-${i}`; if (!state.placed.has(k)) return placeAt(k, item); }
+    toast('As duas estão cheias! Toque num pin pra tirar.');
+  }
+
+  /* arrastar (mouse e dedo) */
+  const ghost = $('#ghost');
+  let target = null;
+  function nearest(cx, cy) {
+    const m = svg.getScreenCTM(); if (!m) return null;
+    const pt = svg.createSVGPoint(); let best = null, bd = 1e9;
+    SHOES.forEach((_, si) => HOLES.forEach((__, i) => {
+      [pt.x, pt.y] = holePair(si, i);
+      const p = pt.matrixTransform(m); const d = Math.hypot(p.x - cx, p.y - cy);
+      if (d < bd) { bd = d; best = `${si}-${i}`; }
+    }));
+    return bd <= Math.max(24, 22 * m.a) ? best : null;
+  }
+  function setTarget(k) {
+    if (target === k) return;
+    if (target) { const [s, i] = target.split('-'); parts[s].holes[i].classList.remove('is-target'); }
+    target = k;
+    if (k) { const [s, i] = k.split('-'); parts[s].holes[i].classList.add('is-target'); }
+  }
+  function bindDrag(btn, item) {
+    let start = null, dragging = false;
+    btn.addEventListener('pointerdown', e => { if (e.button === 0) start = { x: e.clientX, y: e.clientY, id: e.pointerId, type: e.pointerType }; dragging = false; });
+    btn.addEventListener('pointermove', e => {
+      if (!start || e.pointerId !== start.id || start.type === 'touch') return; // no celular, toque coloca
+      if (!dragging && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) {
+        dragging = true; btn.setPointerCapture(e.pointerId);
+        ghost.innerHTML = btn.querySelector('svg').outerHTML; ghost.style.display = 'block';
+      }
+      if (dragging) { ghost.style.transform = `translate(${e.clientX - 32}px, ${e.clientY - 32}px) rotate(-10deg)`; setTarget(nearest(e.clientX, e.clientY)); }
+    });
+    const end = e => {
+      if (!start) return;
+      if (dragging) { ghost.style.display = 'none'; if (target) placeAt(target, { ...item }); setTarget(null); }
+      else if (e.type === 'pointerup') autoPlace({ ...item });
+      start = null; dragging = false;
+    };
+    btn.addEventListener('pointerup', end);
+    btn.addEventListener('pointercancel', () => { ghost.style.display = 'none'; setTarget(null); start = null; dragging = false; });
+    btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); autoPlace({ ...item }); } });
+    btn.addEventListener('click', e => { if (e.detail === 0) return; e.preventDefault(); });
+  }
+
+  /* letras */
+  $('#letters').addEventListener('submit', e => {
+    e.preventDefault();
+    const inp = $('#letterInput');
+    const chars = inp.value.toUpperCase().replace(/[^A-ZÀ-Ú0-9]/g, '').split('');
+    if (!chars.length) { inp.focus(); toast('Escreva a inicial ou o nome.'); return; }
+    chars.forEach(ch => autoPlace({ kind: 'letter', char: ch }));
+    inp.value = ''; inp.blur();
+  });
+
+  /* total e pedido */
+  function summary() {
+    const counts = new Map(); const letters = [];
+    for (const it of state.placed.values()) {
+      if (it.kind === 'letter') letters.push(it.char);
+      else counts.set(it.id, (counts.get(it.id) || 0) + 1);
+    }
+    let total = BASE; const lines = [];
+    counts.forEach((n, id) => { const t = TYPE[INFO[id].type]; total += n * t.price; lines.push(`${n}x ${INFO[id].name} (${t.label}, ${brl(t.price)} cada)`); });
+    if (letters.length) { total += letters.length * 5; lines.push(`Letras douradas: ${letters.join(' ')} (${brl(5)} cada)`); }
+    return { total, lines, count: state.placed.size };
+  }
+  let shown = BASE;
+  function update() {
+    const { total, count } = summary();
+    const out = $('#total');
+    if (G) {
+      const o = { v: shown };
+      G.to(o, { v: total, duration: .45, ease: 'power2.out', onUpdate: () => (out.textContent = brl(Math.round(o.v))) });
+      if (total !== shown) G.fromTo(out, { scale: 1.15, rotation: -3 }, { scale: 1, rotation: 0, duration: .5, ease: 'back.out(3)' });
+    } else out.textContent = brl(total);
+    shown = total;
+    $('#detail').textContent = count ? `Babuche ${state.color.name.toLowerCase()} + ${count} ${count === 1 ? 'pin' : 'pins'}` : 'Babuche sem personalização';
+    $('#stageCount').textContent = `${count} ${count === 1 ? 'pin' : 'pins'}`;
+  }
+  $('#clear').addEventListener('click', () => [...state.placed.keys()].forEach(removeAt));
+  $('#order').addEventListener('click', () => {
+    const { total, lines } = summary();
+    const size = $('#size').value;
+    const msg = [
+      'Oi! Montei minha babuche no site da Babuche Storee:',
+      `• Cor: ${state.color.name}`,
+      ...(lines.length ? lines.map(l => `• ${l}`) : ['• Sem pins por enquanto']),
+      `• Numeração: ${size || 'quero ajuda pra escolher'}`,
+      `Total estimado: ${brl(total)}`,
+    ].join('\n');
+    // a cópia começa dentro do clique; o link abre o WhatsApp na mesma hora
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(msg).then(() => toast('Pedido copiado! Cole na conversa do WhatsApp.'), () => toast('Abrindo o WhatsApp…'));
+    else toast('Abrindo o WhatsApp…');
+  });
+
+  let tt;
+  function toast(t) { const n = $('#toast'); n.textContent = t; n.classList.add('is-on'); clearTimeout(tt); tt = setTimeout(() => n.classList.remove('is-on'), 3400); }
+
+  /* exemplo inicial no par */
+  paintPair(); paintBabu(); renderTray('emb');
+  [[`0-${ORDER[0]}`, { kind: 'pin', id: 'laco3d' }], [`1-${ORDER[0]}`, { kind: 'pin', id: 'laco3d' }], [`0-${ORDER[3]}`, { kind: 'pin', id: 'coracao' }],
+   [`1-${ORDER[4]}`, { kind: 'pin', id: 'estrela' }], [`0-${ORDER[7]}`, { kind: 'pin', id: 'flor' }], [`1-${ORDER[6]}`, { kind: 'letter', char: 'M' }]]
+    .forEach(([k, it]) => { state.placed.set(k, it); drawPlaced(k, it, false); });
+  update();
+
+  /* ================= Cartela de adesivos ================= */
+  const stks = $$('.stk');
+  const sheetList = $('.stickers');
+  let filtering = null;
+  function applyFilter(f) {
+    const match = s => f === 'all' || s.dataset.tags.split(' ').includes(f);
+    if (!G) { stks.forEach(s => (s.hidden = !match(s))); return; }
+    let guard = 0; while (filtering && guard++ < 5) filtering.progress(1);
+    const leaving = stks.filter(s => !s.hidden && !match(s));
+    const entering = stks.filter(s => s.hidden && match(s));
+    const staying = stks.filter(s => !s.hidden && match(s));
+    const relayout = () => {
+      // posição antes, troca, e anima a diferença (sem tirar do fluxo)
+      const before = new Map(staying.map(s => [s, s.getBoundingClientRect()]));
+      const h0 = sheetList.offsetHeight;
+      leaving.forEach(s => { s.hidden = true; G.set(s, { clearProps: 'all' }); });
+      entering.forEach(s => (s.hidden = false));
+      const h1 = sheetList.offsetHeight;
+      const tl = G.timeline({ onComplete: () => { G.set([...staying, ...entering, sheetList], { clearProps: 'all' }); filtering = null; window.ScrollTrigger?.refresh(); } });
+      if (h1 < h0) tl.fromTo(sheetList, { height: h0 }, { height: h1, duration: .7, ease: 'power2.inOut' }, 0);
+      staying.forEach(s => {
+        const a = before.get(s), b = s.getBoundingClientRect();
+        tl.from(s, { x: a.left - b.left, y: a.top - b.top, duration: .55, ease: 'back.out(1.3)' }, 0);
+      });
+      tl.fromTo(entering, { scale: 0, rotation: -15, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: .5, ease: 'back.out(2.2)', stagger: .05 }, .1);
+      filtering = tl;
+    };
+    if (leaving.length) {
+      filtering = G.to(leaving, { scale: 0, rotation: 15, opacity: 0, duration: .22, ease: 'power2.in', stagger: .02, onComplete: () => { filtering = null; relayout(); } });
+    } else relayout();
+  }
+  $$('.fchip').forEach(chip => chip.addEventListener('click', () => {
+    $$('.fchip').forEach(c => c.setAttribute('aria-pressed', String(c === chip)));
+    applyFilter(chip.dataset.f);
+  }));
+
+  /* ================= Bandeirinhas ================= */
+  const bunt = $('#bunting');
+  if (bunt) {
+    const cols = ['#FF5A6E', '#FFD84D', '#7EC8FF', '#FF8DBB', '#FFFFFF', '#6FD08C'];
+    const N = 22, W = 1440;
+    const yAt = x => 14 + 42 * Math.sin(Math.PI * x / W);
+    el('path', { d: `M0 ${yAt(0)} Q ${W / 2} ${14 + 84} ${W} ${yAt(W)}`, fill: 'none', stroke: INK, 'stroke-width': 4 }, bunt);
+    for (let k = 0; k < N; k++) {
+      const x = (k + .5) * W / N; const y = yAt(x);
+      el('path', { class: 'flag', d: `M${x - 24} ${y - 2}L${x + 24} ${y + 1}L${x} ${y + 50}Z`, fill: cols[k % cols.length], stroke: INK, 'stroke-width': 4, 'stroke-linejoin': 'round' }, bunt);
+    }
+  }
+
+  /* ================= Nav, menu, barra ================= */
+  const nav = $('.nav');
+  addEventListener('scroll', () => nav.classList.toggle('is-scrolled', scrollY > 8), { passive: true });
+  const mb = $('.menu-btn'), mm = $('#mmenu');
+  const setMenu = open => { mb.setAttribute('aria-expanded', String(open)); mb.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu'); mm.classList.toggle('is-open', open); };
+  mb.addEventListener('click', () => setMenu(mb.getAttribute('aria-expanded') !== 'true'));
+  $$('a', mm).forEach(a => a.addEventListener('click', () => setMenu(false)));
+  addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+  const links = $$('.nav__links a');
+  const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) links.forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + en.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
+  $$('main section[id]').forEach(s => io.observe(s));
+  const bar = $('.phonebar');
+  new IntersectionObserver(([en]) => bar.classList.toggle('is-on', !en.isIntersecting)).observe($('.hero'));
+  $('#year').textContent = new Date().getFullYear();
+
+  /* ================= Movimento ================= */
+  if (!G) {
+    [[0, 'coracao'], [5, 'estrela'], [7, 'flor'], [2, 'laco3d']].forEach(([i, id]) => babuPin(i, id));
+    return;
+  }
+  G.registerPlugin(ScrollTrigger);
+
+  // entrada: a Babu cai, amassa e os pins chovem
+  const tl = G.timeline({ defaults: { ease: 'power3.out', clearProps: 'transform,opacity' } });
+  tl.from('.pill', { y: -30, opacity: 0, duration: .5, ease: 'back.out(2)' })
+    .from('.hero h1 .w', { y: 60, scale: .6, rotation: () => G.utils.random(-8, 8), opacity: 0, duration: .7, stagger: .12, ease: 'back.out(2.2)' }, '<.1')
+    .from('.hero__sub', { y: 20, opacity: 0, duration: .5 }, '-=.3')
+    .from('.hero__actions .btn', { y: 30, scale: .8, opacity: 0, duration: .5, stagger: .08, ease: 'back.out(2.5)' }, '-=.3')
+    .from('.babu', { y: -420, duration: .7, ease: 'power2.in' }, .2)
+    .to('.babu__body', { scaleY: .8, scaleX: 1.12, duration: .12, ease: 'power2.out' }, .9)
+    .to('.babu__body', { scaleY: 1, scaleX: 1, duration: .8, ease: 'elastic.out(1.2, .3)' }, 1.02)
+    .from('.babu__shadow', { scale: .3, opacity: 0, transformOrigin: '50% 50%', duration: .7, ease: 'power2.in' }, .2)
+    .call(() => [[0, 'coracao'], [5, 'estrela'], [7, 'flor'], [2, 'laco3d'], [10, 'pompom']].forEach(([i, id], k) => setTimeout(() => babuPin(i, id, 'rain'), k * 140)), null, 1.1)
+    .from('.bubble', { scale: 0, rotation: -20, duration: .5, ease: 'back.out(3)' }, 1.9)
+    .from('.price-sticker', { scale: 0, rotation: -90, duration: .6, ease: 'back.out(2.5)' }, 1.6)
+    .from('.spark', { scale: 0, duration: .5, stagger: .1, ease: 'back.out(3)' }, 1.4)
+    .from('.cloud', { x: i => (i % 2 ? 120 : -120), opacity: 0, duration: 1.2, stagger: .1 }, 0);
+
+  // vida própria: respira, pisca, nuvens e brilhos
+  G.to('.babu__body', { scaleY: 1.025, duration: 1.4, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 2.2 });
+  const blink = () => { G.to('.babu__eyes', { scaleY: .1, duration: .07, yoyo: true, repeat: 1, ease: 'power1.inOut' }); G.delayedCall(G.utils.random(2, 4.5), blink); };
+  G.delayedCall(2.6, blink);
+  G.to('.bubble', { y: -8, duration: 1.1, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 2.4 });
+  $$('.cloud').forEach((c, k) => G.to(c, { x: k % 2 ? -40 : 40, duration: 6 + k * 2, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
+  $$('.spark').forEach((s, k) => G.to(s, { rotation: 180, scale: 1.2, duration: 1.6 + k * .4, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
+  G.to('.price-sticker', { rotation: 18, duration: 1.8, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 2.4 });
+
+  // olhos seguem o mouse
+  if (matchMedia('(pointer: fine)').matches) {
+    const ex = G.quickTo('.babu__eyes', 'x', { duration: .4 }), ey = G.quickTo('.babu__eyes', 'y', { duration: .4 });
+    addEventListener('pointermove', e => {
+      const r = babu.getBoundingClientRect();
+      const cx = r.left + r.width * .8, cy = r.top + r.height * .64;
+      const a = Math.atan2(e.clientY - cy, e.clientX - cx);
+      ex(Math.cos(a) * 4); ey(Math.sin(a) * 3);
+    });
+  }
+
+  // rolagem: cada coisa chega pulando
+  const pop = (targets, trigger, extra = {}) => G.from(targets, { y: 50, scale: .85, opacity: 0, duration: .7, ease: 'back.out(1.8)', stagger: .08, clearProps: 'transform,opacity', ...extra, scrollTrigger: { trigger, start: 'top 82%' } });
+  $$('section .head').forEach(h => pop(h.children, h));
+  pop('.stage', '.builder__grid');
+  pop('.panel > *', '.panel');
+  pop('.stk', '.stickers', { y: 40, scale: .5, rotation: () => G.utils.random(-18, 18), ease: 'back.out(2)', duration: .7, stagger: .07 });
+  pop('.filters .fchip', '.filters', { y: 20, stagger: .05 });
+  pop('.giftbox', '.gift');
+  G.from('.giftbox__bow', { scale: 0, rotation: -40, duration: .8, ease: 'elastic.out(1, .4)', scrollTrigger: { trigger: '.gift', start: 'top 70%' } });
+  pop('.gift__text > *', '.gift__text');
+  pop('.ptag', '.tags', { y: -60, rotation: () => G.utils.random(-25, 25), ease: 'elastic.out(1, .5)', duration: 1.2, stagger: .1 });
+  pop('.party__text > *', '.party__text');
+  G.from('.balloon', { y: 200, opacity: 0, duration: 1.4, stagger: .15, ease: 'power2.out', scrollTrigger: { trigger: '.party__art', start: 'top 85%' } });
+  $$('.balloon').forEach((b, k) => G.to(b, { rotation: k % 2 ? 5 : -5, y: -8, duration: 2 + k * .3, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
+  G.from('#bunting .flag', { scaleY: 0, duration: .6, stagger: .03, ease: 'back.out(3)', scrollTrigger: { trigger: '.party', start: 'top 75%' } });
+  $$('#bunting .flag').forEach((f, k) => G.to(f, { rotation: k % 2 ? 6 : -6, duration: 1.2 + (k % 4) * .2, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: k * .05 }));
+  pop('.visit__text > *', '.visit__text');
+  G.from('.shop svg', { y: 80, scale: .7, opacity: 0, duration: 1, ease: 'back.out(1.7)', scrollTrigger: { trigger: '.shop', start: 'top 85%' } });
+  G.from('.awning', { scaleY: 0, transformOrigin: '50% 0%', duration: .7, ease: 'back.out(3)', scrollTrigger: { trigger: '.shop', start: 'top 70%' } });
+})();
