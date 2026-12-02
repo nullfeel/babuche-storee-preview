@@ -8,7 +8,9 @@ const assert = require('assert/strict');
   for (const cor of ['Preto', 'Rosa']) {
     await p.goto(`http://localhost:8765/tests/palco.html?cor=${encodeURIComponent(cor)}`);
     const r = await p.waitForFunction(() => window.resultado).then(h => h.jsonValue());
-    assert.equal(r.filtro, 'url(#tinta)');
+    assert.match(r.filtro, /^url\(#tinta/);
+    assert.equal(r.cor1, r.hex1, 'palco 1 na cor dele');
+    assert.equal(r.cor2, r.hex2, 'palco 2 na cor dele');
     assert.equal(r.n, r.esperado);
     for (const f of r.furos) assert.ok(f.x >= r.box.x && f.x <= r.box.x + r.box.w && f.y >= r.box.y && f.y <= r.box.y + r.box.h, 'furo fora da foto');
     assert.ok(r.furos.every(f => f.r > 0 && (f.lado === 0 || f.lado === 1)));

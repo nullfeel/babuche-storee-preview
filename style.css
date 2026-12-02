@@ -512,7 +512,10 @@ section { position: relative; }
 .modelos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
 .modelo { display: grid; justify-items: center; gap: 4px; padding: 10px 6px 12px; background: #fff; border: 3px solid var(--ink); border-radius: 20px; cursor: pointer; font: 900 14px/1.1 var(--text); color: var(--ink); text-align: center; box-shadow: 0 4px 0 var(--ink); transition: transform .25s var(--pop), background .15s; -webkit-tap-highlight-color: transparent; }
 .modelo img { width: 100%; aspect-ratio: 1.6; object-fit: contain; filter: grayscale(1) brightness(1.1); }
-.modelo small { font-weight: 800; font-size: 12px; color: var(--ink-2); }
+.modelo b { min-height: 2.2em; display: grid; place-items: center; line-height: 1.1; }
+.modelo__preco { font: 400 22px/1 var(--display); color: var(--pink-d); white-space: nowrap; }
+.modelo__preco small { font: 800 11px/1 var(--text); color: var(--ink-2); vertical-align: middle; }
+.modelo[aria-pressed="true"] .modelo__preco { color: var(--ink); }
 .modelo:hover { transform: translateY(-2px); }
 .modelo[aria-pressed="true"] { background: var(--butter); transform: translateY(-2px); }
 .modelo[aria-pressed="true"] img { filter: none; }

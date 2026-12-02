@@ -64,8 +64,26 @@ import { montarPalco } from './palco-foto.js';
   const babuPins = $('#babuPins');
   const babuFill = new Map();
   BABU_HOLES.forEach(([x, y]) => el('ellipse', { cx: x, cy: y, rx: 10.5, ry: 7.5, stroke: INK, 'stroke-width': 3, class: 'bh' }, babuHoles));
+  let BABU_PIN = BABU_HOLES.map(() => 38);
+  let BABU_IDX = [0, 5, 7, 2, 10];
+
+  // com a foto de um modelo cadastrada, o topo mostra a babuche de verdade no lugar do desenho
+  const HERO = MODELOS.find(m => m.foto && m.furos?.length >= 5);
+  let heroPalco = null;
+  if (babu && HERO) {
+    const body = $('.babu__body', babu);
+    [...body.children].forEach(n => { if (n !== babuPins) n.remove(); });
+    heroPalco = montarPalco($('svg', babu), HERO, { hex: corAtual().hex });
+    body.insertBefore(heroPalco.g, babuPins);
+    BABU_HOLES.splice(0, Infinity, ...heroPalco.furos.map(f => [f.x, f.y]));
+    BABU_PIN = heroPalco.furos.map(f => f.r * 2.1);
+    BABU_IDX = ordemFuros(HERO.furos, HERO.divisa ?? .5).slice(0, 5);
+    babu.classList.add('babu--foto');
+    babu.setAttribute('aria-label', 'Babuche de exemplo. Toque para colocar um boton nela');
+  }
 
   function paintBabu() {
+    if (heroPalco) { heroPalco.setCor({ hex: corAtual().hex }); return; }
     const c = corAtual().hex;
     const set = (sel, prop, v) => $$(sel, babu).forEach(n => n.style[prop] = v);
     set('.babu__upper', 'fill', c);
@@ -89,7 +107,7 @@ import { montarPalco } from './palco-foto.js';
     const [x, y] = BABU_HOLES[i];
     const g = el('g', { transform: `translate(${x} ${y})` }, babuPins);
     const inner = el('g', {}, g);
-    pinImage(id, 38, inner);
+    pinImage(id, BABU_PIN[i], inner);
     babuFill.set(i, g);
     if (G) {
       if (from === 'rain') G.fromTo(inner, { y: -420, rotation: -120 }, { y: 0, rotation: 0, duration: .9, ease: 'bounce.out', delay: Math.random() * .2 });
@@ -208,7 +226,7 @@ import { montarPalco } from './palco-foto.js';
   function renderModelos() {
     const box = $('#modelos');
     box.hidden = MODELOS.length < 2;
-    box.innerHTML = MODELOS.map(m => `<button type="button" class="modelo" data-modelo="${esc(m.id)}" aria-pressed="${m.id === modeloAtual().id}">${m.mini || m.foto ? `<img src="${esc(fotoUrl(m.mini || m.foto))}" alt="" loading="lazy">` : ''}<b>${esc(m.nome)}</b><small>a partir de ${brlS(precoMin(m))}</small></button>`).join('');
+    box.innerHTML = MODELOS.map(m => `<button type="button" class="modelo" data-modelo="${esc(m.id)}" aria-pressed="${m.id === modeloAtual().id}">${m.mini || m.foto ? `<img src="${esc(fotoUrl(m.mini || m.foto))}" alt="" loading="lazy">` : ''}<b>${esc(m.nome)}</b><span class="modelo__preco">${precoMin(m) < m.preco ? '<small>desde</small> ' : ''}${brlS(precoMin(m))}</span></button>`).join('');
     $$('[data-modelo]', box).forEach(b => b.addEventListener('click', () => trocarModelo(b.dataset.modelo)));
   }
   function renderSwatches() {
@@ -668,7 +686,7 @@ import { montarPalco } from './palco-foto.js';
   $('#year').textContent = new Date().getFullYear();
 
   /* ================= Movimento ================= */
-  const BABU_START = [[0, pick('emb', 0)], [5, pick('ouro', 0)], [7, pick('emb', 6)], [2, pick('3d', 0)], [10, pick('3d', 2)]];
+  const BABU_START = [pick('emb', 0), pick('ouro', 0), pick('emb', 6), pick('3d', 0), pick('3d', 2)].map((id, k) => [BABU_IDX[k], id]);
   if (!G) {
     unwait();
     BABU_START.slice(0, 4).forEach(([i, id]) => babuPin(i, id));
@@ -696,14 +714,14 @@ import { montarPalco } from './palco-foto.js';
   // vida própria: respira, pisca, nuvens e brilhos
   G.to('.babu__body', { scaleY: 1.025, duration: 1.4, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 2.2 });
   const blink = () => { G.to('.babu__eyes', { scaleY: .1, duration: .07, yoyo: true, repeat: 1, ease: 'power1.inOut' }); G.delayedCall(G.utils.random(2, 4.5), blink); };
-  G.delayedCall(2.6, blink);
+  if ($('.babu__eyes')) G.delayedCall(2.6, blink);
   G.to('.bubble', { y: -8, duration: 1.1, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 2.4 });
   $$('.cloud').forEach((c, k) => G.to(c, { x: k % 2 ? -40 : 40, duration: 6 + k * 2, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
   $$('.spark').forEach((s, k) => G.to(s, { rotation: 180, scale: 1.2, duration: 1.6 + k * .4, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
   G.to('.price-sticker', { rotation: 18, duration: 1.8, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 2.4 });
 
   // olhos seguem o mouse
-  if (matchMedia('(pointer: fine)').matches) {
+  if ($('.babu__eyes') && matchMedia('(pointer: fine)').matches) {
     const ex = G.quickTo('.babu__eyes', 'x', { duration: .4 }), ey = G.quickTo('.babu__eyes', 'y', { duration: .4 });
     addEventListener('pointermove', e => {
       const r = babu.getBoundingClientRect();

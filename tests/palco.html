@@ -1,5 +1,6 @@
 <!doctype html><meta charset="utf-8"><title>teste palco</title>
 <svg id="pair" viewBox="0 0 460 440" width="460" height="440"><g id="shoes"></g></svg>
+<svg id="outro" viewBox="0 0 420 290" width="420" height="290"></svg>
 <script type="module">
 import { montarPalco } from '../palco-foto.js';
 const q = new URLSearchParams(location.search);
@@ -10,5 +11,10 @@ const cor = modelo.cores.find(c => c.nome === (q.get('cor') || 'Rosa'));
 const p = montarPalco(document.querySelector('#pair'), modelo, cor);
 const img = document.querySelector('#pair image');
 const box = { x: +img.getAttribute('x'), y: +img.getAttribute('y'), w: +img.getAttribute('width'), h: +img.getAttribute('height') };
-window.resultado = { n: p.furos.length, esperado: modelo.furos.length, furos: p.furos, box, filtro: img.getAttribute('filter') };
+// segundo palco na mesma página (o topo do site): cada um com a sua cor
+const verde = modelo.cores.find(c => c.nome === 'Verde');
+montarPalco(document.querySelector('#outro'), modelo, verde);
+const img2 = document.querySelector('#outro image');
+const flood = i => document.querySelector(i.getAttribute('filter').slice(4, -1) + ' feFlood')?.getAttribute('flood-color');
+window.resultado = { n: p.furos.length, esperado: modelo.furos.length, furos: p.furos, box, filtro: img.getAttribute('filter'), cor1: flood(img), cor2: flood(img2), hex1: cor.hex, hex2: verde.hex };
 </script>

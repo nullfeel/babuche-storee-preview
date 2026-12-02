@@ -7,11 +7,13 @@ const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag)
 export const RAIO = 0.042; // raio do boton = 4,2% da largura da foto × escala do furo
 
 // filtro de tinta: tons de cinza da foto × cor; o piso de 0.34 evita que cores escuras virem silhueta
+// um filtro por svg: com dois palcos na página (topo e montador) cada um guarda a sua cor
+let conta = 0;
 function filtroTinta(svg) {
-  let f = svg.querySelector('#tinta');
+  let f = svg.querySelector('filter[data-tinta]');
   if (f) return f;
   const defs = svg.querySelector('defs') || el('defs', {}, svg);
-  f = el('filter', { id: 'tinta', 'color-interpolation-filters': 'sRGB', x: '0', y: '0', width: '100%', height: '100%' }, defs);
+  f = el('filter', { id: conta++ ? `tinta-${conta}` : 'tinta', 'data-tinta': '', 'color-interpolation-filters': 'sRGB', x: '0', y: '0', width: '100%', height: '100%' }, defs);
   el('feColorMatrix', { in: 'SourceGraphic', type: 'saturate', values: '0', result: 'cinza' }, f);
   const t = el('feComponentTransfer', { in: 'cinza', result: 'luz' }, f);
   for (const c of ['R', 'G', 'B']) el(`feFunc${c}`, { type: 'linear', slope: '.7', intercept: '.34' }, t);
@@ -35,7 +37,7 @@ export function montarPalco(svg, modelo, cor) {
   function setCor(c) {
     if (c?.foto) { img.setAttribute('href', fotoUrl(c.foto)); img.removeAttribute('filter'); return; }
     img.setAttribute('href', fotoUrl(modelo.foto));
-    if (modelo.tingir !== false && c?.hex) { filtro.querySelector('feFlood').setAttribute('flood-color', c.hex); img.setAttribute('filter', 'url(#tinta)'); }
+    if (modelo.tingir !== false && c?.hex) { filtro.querySelector('feFlood').setAttribute('flood-color', c.hex); img.setAttribute('filter', `url(#${filtro.id})`); }
     else img.removeAttribute('filter');
   }
   setCor(cor);
