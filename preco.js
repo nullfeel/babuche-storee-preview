@@ -53,3 +53,13 @@ export function calcularPedido(pares, ctx) {
   for (const o of ordens) { const r = aplicar(o, itens); if (r.desconto > melhor.desconto) melhor = r; }
   return { linhas, combos: melhor.usados, economia: melhor.desconto, subtotal, total: subtotal - melhor.desconto };
 }
+
+// frase do combo pra mostrar no site e no painel: "3 pares de Tradicional por R$ 100"
+export const ALVO_BOTON = { todos: 'Qualquer boton', emb: 'Emborrachados', '3d': 'Botons 3D', ouro: 'Dourados e strass', letra: 'Letras' };
+export const reais = v => 'R$ ' + (Number(v) % 1 ? Number(v).toFixed(2).replace('.', ',') : String(Number(v || 0)));
+export function descreverCombo(c, modelos = []) {
+  const oque = c.tipo === 'pares'
+    ? (c.alvo === 'todos' ? 'pares de qualquer modelo' : `pares de ${modelos.find(m => m.id === c.alvo)?.nome || c.alvo}`)
+    : (ALVO_BOTON[c.alvo] || c.alvo).toLowerCase();
+  return `${c.qtd} ${oque} por ${reais(c.preco)}`;
+}

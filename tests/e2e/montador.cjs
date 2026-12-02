@@ -88,6 +88,24 @@ async function semFuros(p) {
   assert.equal(await p.locator('#pedido .pedido__par').count(), 1);
 }
 
+async function precos(p, tag) {
+  await prepara(p, []);
+  await p.goto(URL0 + '?r=' + Date.now() + '#precos'); await p.waitForSelector('#precoModelos .ptag');
+  const nomes = await p.$$eval('#precoModelos .ptag__name', ns => ns.map(n => n.textContent.trim()));
+  assert.deepEqual(nomes, ['Tradicional', 'Plataforma', 'Marca Costa']);
+  assert.match(await p.textContent('#precoModelos'), /R\$ 55[\s\S]*R\$ 70/);
+  assert.equal(await p.locator('text=consulte no WhatsApp').count(), 0, 'aviso velho saiu');
+  assert.equal(await p.isVisible('#promos'), false, 'sem combo ligado, sem promoções');
+  await prepara(p, ['c-trad3', 'c-emb3']);
+  await p.goto(URL0 + '?r=' + Date.now() + '#precos'); await p.waitForSelector('#promos li');
+  assert.equal(await p.locator('#promos li').count(), 2);
+  assert.match(await p.textContent('#promos'), /3 pares de Tradicional por R\$ 100/);
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sem rolagem lateral');
+  for (const sel of ['#precoModelos', '.tags--3', '#promos']) { await p.locator(sel).scrollIntoViewIfNeeded(); await p.waitForTimeout(1400); }
+  assert.ok(await p.$$eval('#precos .ptag', ts => ts.every(t => getComputedStyle(t).opacity === '1')), 'cartões aparecem ao rolar');
+  await p.locator('#precos').screenshot({ path: `${SHOTS}/precos-${tag}.png` });
+}
+
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   for (const [tag, vp] of [['m', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }], ['d', { viewport: { width: 1440, height: 900 } }]]) {
@@ -97,6 +115,7 @@ async function semFuros(p) {
     await linkV1(p);
     await variosPares(p);
     await semFuros(p);
+    await precos(p, tag);
     assert.deepEqual(errs, []);
     console.log(tag, 'ok');
     await ctx.close();

@@ -1,6 +1,6 @@
 import * as S from '../store.js';
 import { autoMask, wandErase, circleMask, applyMask, bbox } from '../recorte-core.js';
-import { calcularPedido } from '../preco.js';
+import { calcularPedido, descreverCombo, ALVO_BOTON } from '../preco.js';
 import { abrirFuros } from './furos.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -574,8 +574,7 @@ $$('[data-mmove]').forEach(b => b.addEventListener('click', async () => {
 }));
 
 /* ================= combos ================= */
-const ALVO_BOTON = { todos: 'Qualquer boton', emb: 'Emborrachados', '3d': 'Botons 3D', ouro: 'Dourados e strass', letra: 'Letras' };
-const comboDesc = c => `${c.qtd} ${c.tipo === 'pares' ? (c.alvo === 'todos' ? 'pares de qualquer modelo' : `pares de ${data.modelos.find(m => m.id === c.alvo)?.nome || c.alvo}`) : (ALVO_BOTON[c.alvo] || c.alvo).toLowerCase()} por ${brl(c.preco)}`;
+const comboDesc = c => descreverCombo(c, data.modelos || []);
 function renderCombos() {
   const list = data.combos || [];
   $('#comboList').innerHTML = list.length ? list.map(c => `

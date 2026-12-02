@@ -305,17 +305,24 @@
       <div class="head head--center">
         <p class="label">Preços</p>
         <h2 id="pre-h" class="toon toon--yellow">Quanto custa cada coisa</h2>
-        <p>A babuche lisa sai por R$ 55. Cada pin soma o valor dele, e você coloca quantos quiser.</p>
+        <p>A babuche lisa sai a partir de <b data-preco="babuche">R$ 55</b>. Cada boton soma o valor dele, e você coloca quantos quiser.</p>
       </div>
       <div class="hooks">
+        <h3 class="hooks__t">Babuches</h3>
         <div class="hooks__bar" aria-hidden="true"></div>
-        <ul class="tags">
+        <ul class="tags" id="precoModelos">
           <li class="ptag" style="--c: var(--pink-l)">
             <span class="ptag__icon"><svg viewBox="20 60 400 210" aria-hidden="true"><use x="20" y="60" width="400" height="210" href="#mini-babuche"/></svg></span>
             <span class="ptag__name">Babuche lisa</span>
             <span class="ptag__price" data-preco="babuche">R$ 55</span>
             <span class="ptag__desc">Adulto e infantil, várias cores</span>
           </li>
+        </ul>
+      </div>
+      <div class="hooks">
+        <h3 class="hooks__t">Botons</h3>
+        <div class="hooks__bar" aria-hidden="true"></div>
+        <ul class="tags tags--3">
           <li class="ptag" style="--c: #FFC2C8">
             <span class="ptag__icon" data-icon="3d"><svg viewBox="-20 -20 40 40" aria-hidden="true"><use x="-20" y="-20" width="40" height="40" href="#pin-laco3d"/></svg></span>
             <span class="ptag__name">Boton 3D</span>
@@ -336,7 +343,10 @@
           </li>
         </ul>
       </div>
-      <p class="prices__note">Modelos plataforma e marca Costa: consulte no WhatsApp.</p>
+      <div class="promos" id="promos" hidden>
+        <h3 class="promos__t">Promoções</h3>
+        <ul class="promos__list"></ul>
+      </div>
     </div>
     <svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44C200 74 400 74 600 44S1000 14 1200 44 1380 64 1440 54V90H0Z" fill="var(--next)"/><path d="M0 44C200 74 400 74 600 44S1000 14 1200 44 1380 64 1440 54" fill="none" stroke="#3A1D2C" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>
   </section>

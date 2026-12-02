@@ -1,5 +1,5 @@
 import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
-import { calcularPedido, GRADES } from './preco.js';
+import { calcularPedido, GRADES, descreverCombo } from './preco.js';
 import { ordemFuros, ladoDe, novoPar, codificar, decodificar, limpar, LEGADO_ORDEM } from './carrinho.js';
 import { montarPalco } from './palco-foto.js';
 
@@ -576,7 +576,23 @@ import { montarPalco } from './palco-foto.js';
   $('#sharedX').addEventListener('click', () => { $('#shared').hidden = true; history.replaceState(null, '', location.pathname + '#monte'); });
 
   /* preços em todo o site */
-  $$('[data-preco]').forEach(n => { const v = PRECOS[n.dataset.preco]; if (v != null) n.textContent = brlS(v); });
+  $$('[data-preco]').forEach(n => { const v = n.dataset.preco === 'babuche' ? Math.min(...MODELOS.map(precoMin)) : PRECOS[n.dataset.preco]; if (v != null && isFinite(v)) n.textContent = brlS(v); });
+  // tabela de preços: um cartão por modelo e as promoções ligadas no painel
+  const TONS = ['var(--pink-l)', 'var(--sky-l)', 'var(--butter)', '#FFC2C8', '#CDEFD9'];
+  if (CAT.modelos?.length) {
+    const box = $('#precoModelos');
+    box.style.setProperty('--n', Math.min(4, MODELOS.length));
+    box.innerHTML = MODELOS.map((m, k) => {
+      const gr = m.grades || [];
+      const quem = gr.includes('Infantil') && gr.includes('Adulto') ? 'Adulto e infantil' : gr.includes('Infantil') ? 'Só infantil' : 'Adulto';
+      const inf = typeof m.precoInfantil === 'number' && m.precoInfantil !== m.preco && gr.includes('Infantil') ? ` · infantil ${brlS(m.precoInfantil)}` : '';
+      return `<li class="ptag ptag--modelo" style="--c: ${TONS[k % TONS.length]}"><span class="ptag__icon">${m.mini || m.foto ? `<img src="${esc(fotoUrl(m.mini || m.foto))}" alt="" loading="lazy">` : ''}</span><span class="ptag__name">${esc(m.nome)}</span><span class="ptag__price">${brlS(m.preco)}</span><span class="ptag__desc">${quem}${inf}, ${(m.cores || []).length} cores</span></li>`;
+    }).join('');
+  }
+  if (CAT.combos?.length) {
+    $('#promos').hidden = false;
+    $('#promos .promos__list').innerHTML = CAT.combos.map(c => { const f = descreverCombo(c, MODELOS); return `<li class="promo"><b>${esc(f)}</b>${c.nome && !c.nome.includes(String(c.preco)) ? `<small>${esc(c.nome)}</small>` : ''}</li>`; }).join('');
+  }
   $$('[data-icon]').forEach(n => { const id = pick(n.dataset.icon); if (id) n.innerHTML = `<img src="${esc(INFO[id].url)}" alt="">`; });
   update();
 
@@ -707,7 +723,8 @@ import { montarPalco } from './palco-foto.js';
   pop('.giftbox', '.gift');
   G.from('.giftbox__bow', { scale: 0, rotation: -40, duration: .8, ease: 'elastic.out(1, .4)', scrollTrigger: { trigger: '.gift', start: 'top 70%' } });
   pop('.gift__text > *', '.gift__text');
-  pop('.ptag', '.tags', { y: -60, rotation: () => G.utils.random(-25, 25), ease: 'elastic.out(1, .5)', duration: 1.2, stagger: .1 });
+  $$('.tags').forEach(t => pop($$('.ptag', t), t, { y: -60, rotation: () => G.utils.random(-25, 25), ease: 'elastic.out(1, .5)', duration: 1.2, stagger: .1 }));
+  if (!$('#promos').hidden) pop('.promo', '.promos', { y: 30, stagger: .1 });
   pop('.party__text > *', '.party__text');
   G.from('.balloon', { y: 200, opacity: 0, duration: 1.4, stagger: .15, ease: 'power2.out', scrollTrigger: { trigger: '.party__art', start: 'top 85%' } });
   $$('.balloon').forEach((b, k) => G.to(b, { rotation: k % 2 ? 5 : -5, y: -8, duration: 2 + k * .3, yoyo: true, repeat: -1, ease: 'sine.inOut' }));

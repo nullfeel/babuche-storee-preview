@@ -116,3 +116,12 @@ test('acha a combinação de combos mais barata (conferido contra força bruta)'
     assert.equal(calcularPedido(pares, c).economia, melhorDescontoExato(pares, c), `caso ${caso}: ${JSON.stringify({ pares, combos })}`);
   }
 });
+
+test('descreve o combo em uma frase', async () => {
+  const { descreverCombo } = await import('../preco.js');
+  const mods = [{ id: 'tradicional', nome: 'Tradicional' }];
+  assert.equal(descreverCombo({ tipo: 'pares', alvo: 'tradicional', qtd: 3, preco: 100 }, mods), '3 pares de Tradicional por R$ 100');
+  assert.equal(descreverCombo({ tipo: 'pares', alvo: 'todos', qtd: 2, preco: 99.9 }, mods), '2 pares de qualquer modelo por R$ 99,90');
+  assert.equal(descreverCombo({ tipo: 'botons', alvo: 'emb', qtd: 3, preco: 10 }, mods), '3 emborrachados por R$ 10');
+  assert.equal(descreverCombo({ tipo: 'botons', alvo: 'letra', qtd: 4, preco: 15 }, mods), '4 letras por R$ 15');
+});

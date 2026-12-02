@@ -547,3 +547,25 @@ section { position: relative; }
 .stage:has(#pair.is-foto) #pair { margin-top: 46px; }
 .footer__credit { margin-top: 6px; font-size: 12px; opacity: .7; }
 .footer__credit a { color: inherit; }
+
+/* preços vindos do painel: modelos, botons e promoções */
+.hooks + .hooks { margin-top: clamp(36px, 5vw, 64px); }
+.hooks__t { margin: 0 0 12px; text-align: center; font: 400 clamp(26px, 3vw, 34px)/1 var(--display); color: var(--ink); }
+#precoModelos { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); max-width: calc(var(--n, 3) * 300px); margin-inline: auto; }
+.tags--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 900px; margin-inline: auto; }
+.ptag--modelo .ptag__icon img { width: 150px; height: 76px; object-fit: contain; filter: drop-shadow(0 3px 0 rgba(58, 29, 44, .35)); }
+.promos { max-width: 900px; margin: clamp(40px, 5vw, 64px) auto 0; text-align: center; }
+.promos__t { margin: 0 0 14px; font: 400 clamp(26px, 3vw, 34px)/1 var(--display); }
+.promos__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.promo { display: grid; gap: 2px; min-width: 0; padding: 14px 22px; background: var(--pink); color: #fff; border: var(--line) solid var(--ink); border-radius: 20px; box-shadow: 0 5px 0 var(--ink); rotate: -1deg; overflow-wrap: anywhere; }
+.promo:nth-child(even) { rotate: 1.2deg; background: var(--pink-d); }
+.promo b { font: 900 clamp(17px, 1.6vw, 20px)/1.25 var(--text); }
+.promo small { font-weight: 700; font-size: 14px; opacity: .9; }
+@media (max-width: 860px) {
+  #precoModelos, .tags--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #precoModelos > :last-child:nth-child(odd), .tags--3 > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 6px); }
+}
+@media (max-width: 560px) {
+  .ptag--modelo .ptag__icon img { width: 112px; height: 56px; }
+  .promo { width: 100%; }
+}
