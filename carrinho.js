@@ -1,0 +1,76 @@
+// Pares do pedido: ordem automática dos furos, link de compartilhar (v2, e o v1 antigo) e limpeza contra o catálogo.
+
+// ordem em que o desenho antigo (14 furos por pé) enchia os furos; serve para abrir links v1
+export const LEGADO_ORDEM = [3, 6, 7, 10, 2, 4, 5, 8, 9, 11, 0, 1, 12, 13];
+
+export const ladoDe = (furo, divisa) => (furo.x < divisa ? 0 : 1);
+
+// cada pé do centro para fora; depois intercala esquerdo, direito, esquerdo…
+export function ordemFuros(furos, divisa) {
+  const lados = [0, 1].map(l => {
+    const ids = furos.map((f, i) => i).filter(i => ladoDe(furos[i], divisa) === l);
+    if (!ids.length) return [];
+    const cx = ids.reduce((s, i) => s + furos[i].x, 0) / ids.length;
+    const cy = ids.reduce((s, i) => s + furos[i].y, 0) / ids.length;
+    const d = i => Math.hypot(furos[i].x - cx, (furos[i].y - cy) * 1.15);
+    return ids.sort((a, b) => d(a) - d(b));
+  });
+  const out = [];
+  for (let k = 0; k < Math.max(lados[0].length, lados[1].length); k++) for (const l of lados) if (k < l.length) out.push(l[k]);
+  return out;
+}
+
+export const novoPar = (modelo, cor) => ({ modelo, cor, tamanho: '', botons: {} });
+
+const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const dec = t => JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/')))));
+const itemDe = v => (String(v).startsWith('#') ? { kind: 'letter', char: String(v).slice(1, 2) } : { kind: 'pin', id: String(v) });
+const valorDe = b => (b.kind === 'letter' ? '#' + b.char : b.id);
+
+export function codificar(pedido) {
+  return enc({ v: 2, a: pedido.atual, i: pedido.pares.map(p => [p.modelo, p.cor, p.tamanho, Object.entries(p.botons).map(([f, b]) => [+f, valorDe(b)])]) });
+}
+
+// link antigo: um par repetido q vezes, no modelo Tradicional, cor pelo índice das 8 cores de antes
+function deV1(d, cat) {
+  const m = cat.modelos.find(x => x.id === 'tradicional') || cat.modelos.find(x => x.ativo) || cat.modelos[0];
+  if (!m) return null;
+  const ordem = ordemFuros(m.furos || [], m.divisa ?? 0.5);
+  const porLado = [0, 1].map(l => ordem.filter(i => ladoDe(m.furos[i], m.divisa ?? 0.5) === l));
+  const botons = {};
+  [0, 1].forEach(l => {
+    d.p.filter(([k]) => String(k).startsWith(l + '-'))
+      .sort((a, b) => LEGADO_ORDEM.indexOf(+String(a[0]).split('-')[1]) - LEGADO_ORDEM.indexOf(+String(b[0]).split('-')[1]))
+      .forEach(([, v], n) => { if (n < porLado[l].length) botons[porLado[l][n]] = itemDe(v); });
+  });
+  const cor = m.cores?.[d.c]?.nome ?? m.cores?.[0]?.nome ?? '';
+  const q = Math.max(1, Math.min(6, d.q || 1));
+  const s = Array.isArray(d.s) ? d.s : [];
+  return { pares: [...Array(q).keys()].map(i => ({ modelo: m.id, cor, tamanho: s[i] || '', botons: { ...botons } })), atual: 0 };
+}
+
+export function decodificar(texto, cat) {
+  let d;
+  try { d = dec(texto); } catch { return null; }
+  if (d && Array.isArray(d.p)) return deV1(d, cat);
+  if (!d || d.v !== 2 || !Array.isArray(d.i)) return null;
+  return {
+    pares: d.i.map(([modelo, cor, tamanho, bs]) => ({ modelo, cor, tamanho: tamanho || '', botons: Object.fromEntries((bs || []).map(([f, v]) => [f, itemDe(v)])) })),
+    atual: d.a || 0,
+  };
+}
+
+export function limpar(pedido, cat) {
+  const modelos = new Map(cat.modelos.filter(m => m.ativo).map(m => [m.id, m]));
+  const pares = (pedido?.pares || []).filter(p => modelos.has(p.modelo)).map(p => {
+    const m = modelos.get(p.modelo);
+    const cor = m.cores?.some(c => c.nome === p.cor) ? p.cor : (m.cores?.[0]?.nome ?? '');
+    const botons = Object.fromEntries(Object.entries(p.botons || {}).filter(([f, b]) => +f < (m.furos?.length || 0) && (b.kind === 'letter' || cat.pins[b.id])));
+    return { modelo: p.modelo, cor, tamanho: p.tamanho || '', botons };
+  });
+  if (!pares.length) {
+    const m = [...modelos.values()][0];
+    if (m) pares.push(novoPar(m.id, m.cores?.[0]?.nome ?? ''));
+  }
+  return { pares, atual: Math.max(0, Math.min(pares.length - 1, pedido?.atual || 0)) };
+}
