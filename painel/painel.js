@@ -147,7 +147,7 @@ function goStep(name) {
 }
 $('#sheetBack').addEventListener('click', () => { const i = ed.steps.indexOf(ed.step); if (i > 0) goStep(ed.steps[i - 1]); });
 $('#sheetClose').addEventListener('click', () => sheet.close());
-sheet.addEventListener('close', () => { if (ed.url) URL.revokeObjectURL(ed.url); ed.url = ''; ed.img = null; ed.src = null; });
+sheet.addEventListener('close', () => { if (ed.url) URL.revokeObjectURL(ed.url); ed.url = ''; ed.img = ed.base = null; ed.src = null; });
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
 
 /* ---------- passo 1: foto ---------- */
@@ -155,7 +155,7 @@ $$('[data-file]').forEach(inp => inp.addEventListener('change', async () => {
   const file = inp.files?.[0]; inp.value = '';
   if (!file) return;
   busy('Abrindo a foto…');
-  try { ed.img = await loadImage(file); busy(); goStep('crop'); }
+  try { ed.base = ed.img = await loadImage(file); ed.edge = ''; ed.rot = 0; quarter = 0; $('#rot').value = 0; busy(); goStep('crop'); }
   catch (e) { busy(); console.error(e); toast('Não consegui abrir essa foto. Tente outra.'); }
 }));
 
@@ -203,6 +203,37 @@ function zoomAt(px, py, f) {
   $('#zoom').value = (cs.s / cs.min).toFixed(2);
   drawCrop();
 }
+// cor média da borda da foto: preenche os cantos que aparecem ao girar, sem atrapalhar o "Tirar fundo"
+function edgeColor(img) {
+  const n = 64, c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, n, n);
+  const d = g.getImageData(0, 0, n, n).data; let r = 0, gg = 0, b = 0, k = 0;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (x < 3 || y < 3 || x >= n - 3 || y >= n - 3) { const i = (y * n + x) * 4; r += d[i]; gg += d[i + 1]; b += d[i + 2]; k++; }
+  return `rgb(${r / k | 0},${gg / k | 0},${b / k | 0})`;
+}
+// girar: refaz a imagem girada mantendo o mesmo ponto no centro do quadrado
+function setRot(deg) {
+  if (!ed.base) return;
+  const old = ed.img, fx = (cs.V / 2 - cs.ox) / (old.width * cs.s), fy = (cs.V / 2 - cs.oy) / (old.height * cs.s);
+  ed.rot = ((deg + 540) % 360) - 180;
+  const a = ed.rot * Math.PI / 180, { width: w, height: h } = ed.base;
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a)));
+  c.height = Math.ceil(Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)));
+  const g = c.getContext('2d');
+  g.fillStyle = ed.edge || (ed.edge = edgeColor(ed.base)); g.fillRect(0, 0, c.width, c.height);
+  g.imageSmoothingQuality = 'high';
+  g.translate(c.width / 2, c.height / 2); g.rotate(a); g.drawImage(ed.base, -w / 2, -h / 2);
+  ed.img = c;
+  cs.min = cs.V / Math.min(c.width, c.height); cs.s = Math.max(cs.min, cs.s);
+  cs.ox = cs.V / 2 - fx * c.width * cs.s; cs.oy = cs.V / 2 - fy * c.height * cs.s;
+  $('#zoom').value = (cs.s / cs.min).toFixed(2);
+  drawCrop();
+}
+// o controle fino vai de -45° a 45°; o 90° soma por fora
+let quarter = 0;
+$('#rot').addEventListener('input', e => setRot(quarter + Number(e.target.value)));
+$('#rot90').addEventListener('click', () => { quarter = (quarter + 90) % 360; setRot(quarter + Number($('#rot').value)); });
 $('#zoom').addEventListener('input', e => zoomAt(cs.V / 2, cs.V / 2, (cs.min * Number(e.target.value)) / cs.s));
 {
   const box = $('#crop'), pts = new Map(); let last = null;

@@ -160,6 +160,8 @@ input:focus { outline: none; box-shadow: 0 0 0 4px var(--pink-l); }
   linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,.35)) 0 66.66% / 100% 2px no-repeat; }
 .crop.is-round .crop__frame::after { content: ""; position: absolute; inset: 3%; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.35); border: 2px dashed #fff; }
 .zoom { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; font-weight: 900; }
+.turn { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+.turn .btn { min-height: 44px; padding: 0 14px; }
 input[type=range] { width: 100%; accent-color: var(--pink-d); height: 32px; }
 
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border: var(--line) solid var(--ink); border-radius: 18px; background: #fff; }
