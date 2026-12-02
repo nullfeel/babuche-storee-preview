@@ -15,6 +15,8 @@ export function abrirFuros(container, modelo, onChange, { amostras = [] } = {}) 
   }
   const VH = Math.round(VW / (modelo.aspecto || 1.6));
   modelo.furos ||= [];
+  const novoId = () => 'f' + Math.random().toString(36).slice(2, 8);
+  modelo.furos.forEach(f => (f.id ||= novoId())); // id fixo: pedidos salvos seguem o furo mesmo se outro for apagado
   modelo.divisa ??= 0.5;
   const wrap = document.createElement('div'); wrap.className = 'furos';
   const svg = el('svg', { viewBox: `0 0 ${VW} ${VH}`, role: 'img', 'aria-label': 'Foto do modelo com os furos marcados' }, wrap);
@@ -74,7 +76,7 @@ export function abrirFuros(container, modelo, onChange, { amostras = [] } = {}) 
     if (a.i >= 0) { sel = sel === a.i ? -1 : a.i; desenhar(); return; }
     if (a.alca) return;
     const p = ponto(e);
-    modelo.furos.push({ x: Math.round(p.x * 10000) / 10000, y: Math.round(p.y * 10000) / 10000, s: 0.9 });
+    modelo.furos.push({ id: novoId(), x: Math.round(p.x * 10000) / 10000, y: Math.round(p.y * 10000) / 10000, s: 0.9 });
     sel = modelo.furos.length - 1;
     mudou();
   });

@@ -58,6 +58,21 @@ async function linkV1(p) {
   assert.equal(await p.locator('#pins .placed').count(), 1);
 }
 
+async function variosPares(p) {
+  await prepara(p, []);
+  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]');
+  for (let k = 0; k < 2; k++) { await p.click('[data-go="3"]'); await p.click('#outroPar'); }
+  await p.click('[data-go="3"]');
+  assert.equal(await p.locator('#pedido .pedido__par').count(), 3);
+  assert.match(await p.evaluate(() => document.querySelector('#send')._msg), /Nº não escolhido/);
+  // editando o par 3, remove o par 1: continua no mesmo par (agora o 2º da lista)
+  await p.click('#pedido [data-remover] >> nth=0');
+  assert.equal(await p.evaluate(() => [...document.querySelectorAll('#pedido .pedido__par')].findIndex(li => li.classList.contains('is-atual'))), 1);
+  await p.click('#pedido [data-remover] >> nth=0');
+  await p.click('#pedido [data-remover] >> nth=0');
+  assert.equal(await p.locator('#pins .placed').count(), 0, 'botons do par removido ficaram no palco');
+}
+
 async function semFuros(p) {
   await p.goto(URL0);
   await p.evaluate(async () => {
@@ -80,6 +95,7 @@ async function semFuros(p) {
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     await fluxo(p, tag);
     await linkV1(p);
+    await variosPares(p);
     await semFuros(p);
     assert.deepEqual(errs, []);
     console.log(tag, 'ok');

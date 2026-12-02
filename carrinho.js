@@ -27,8 +27,13 @@ const dec = t => JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, '+').
 const itemDe = v => (String(v).startsWith('#') ? { kind: 'letter', char: String(v).slice(1, 2) } : { kind: 'pin', id: String(v) });
 const valorDe = b => (b.kind === 'letter' ? '#' + b.char : b.id);
 
-export function codificar(pedido) {
-  return enc({ v: 2, a: pedido.atual, i: pedido.pares.map(p => [p.modelo, p.cor, p.tamanho, Object.entries(p.botons).map(([f, b]) => [+f, valorDe(b)])]) });
+// furos com id fixo (marcados no painel) vão pelo id, assim apagar um furo não muda os outros de lugar
+const furosDe = (cat, modelo) => cat?.modelos?.find(m => m.id === modelo)?.furos || [];
+export function codificar(pedido, cat) {
+  return enc({ v: 2, a: pedido.atual, i: pedido.pares.map(p => {
+    const furos = furosDe(cat, p.modelo);
+    return [p.modelo, p.cor, p.tamanho, Object.entries(p.botons).map(([f, b]) => [furos[+f]?.id ?? +f, valorDe(b)])];
+  }) });
 }
 
 // link antigo: um par repetido q vezes, no modelo Tradicional, cor pelo índice das 8 cores de antes
@@ -55,7 +60,11 @@ export function decodificar(texto, cat) {
   if (d && Array.isArray(d.p)) return deV1(d, cat);
   if (!d || d.v !== 2 || !Array.isArray(d.i)) return null;
   return {
-    pares: d.i.map(([modelo, cor, tamanho, bs]) => ({ modelo, cor, tamanho: tamanho || '', botons: Object.fromEntries((bs || []).map(([f, v]) => [f, itemDe(v)])) })),
+    pares: d.i.map(([modelo, cor, tamanho, bs]) => {
+      const furos = furosDe(cat, modelo);
+      const idx = f => (typeof f === 'string' ? furos.findIndex(x => x.id === f) : f);
+      return { modelo, cor, tamanho: tamanho || '', botons: Object.fromEntries((bs || []).map(([f, v]) => [idx(f), itemDe(v)]).filter(([k]) => k >= 0)) };
+    }),
     atual: d.a || 0,
   };
 }

@@ -396,7 +396,7 @@ import { montarPalco } from './palco-foto.js';
       if (G) G.fromTo($(`#sizeGrid .szc[data-v="${b.dataset.v}"]`), { scale: .85 }, { scale: 1, duration: .35, ease: 'back.out(3)' });
     }));
   }
-  const sizeTxt = v => (!v || v === '?' ? 'não sei, quero ajuda' : v);
+  const sizeTxt = v => (v === '?' ? 'não sei, quero ajuda' : v || 'não escolhido');
 
   /* dados da pessoa */
   const syncReceber = () => { $('#bairroFld').hidden = who.receber.value !== 'entrega'; };
@@ -408,7 +408,7 @@ import { montarPalco } from './palco-foto.js';
   let restoring = false;
   function save() {
     if (restoring) return;
-    try { localStorage.setItem('babuche-pedido', JSON.stringify({ t: codificar(pedido), who: { nome: who.nome.value, receber: who.receber.value, bairro: who.bairro.value, obs: who.obs.value } })); } catch { /* modo privado */ }
+    try { localStorage.setItem('babuche-pedido', JSON.stringify({ t: codificar(pedido, CATC), who: { nome: who.nome.value, receber: who.receber.value, bairro: who.bairro.value, obs: who.obs.value } })); } catch { /* modo privado */ }
   }
   function restore(ped, w) {
     if (!ped) return false;
@@ -418,7 +418,7 @@ import { montarPalco } from './palco-foto.js';
     restoring = false;
     return pedido.pares.length > 0;
   }
-  const shareUrl = () => `${location.origin}${location.pathname}?par=${codificar(pedido)}#monte`;
+  const shareUrl = () => `${location.origin}${location.pathname}?par=${codificar(pedido, CATC)}#monte`;
 
   /* mensagem pro WhatsApp da loja */
   const WPP = String(CAT.loja?.whatsapp || '').replace(/\D/g, '');
@@ -460,7 +460,15 @@ import { montarPalco } from './palco-foto.js';
     }).join('') || '<li class="pedido__vazio">Nenhum par no pedido.</li>';
     $$('[data-editar]', lista).forEach(b => b.addEventListener('click', () => { pedido.atual = +b.dataset.editar; trocarPar(); go(0); }));
     $$('[data-repetir]', lista).forEach(b => b.addEventListener('click', () => { const o = pedido.pares[+b.dataset.repetir]; pedido.pares.push({ ...structuredClone(o), tamanho: '' }); pedido.atual = pedido.pares.length - 1; trocarPar(); go(2); }));
-    $$('[data-remover]', lista).forEach(b => b.addEventListener('click', () => { pedido.pares.splice(+b.dataset.remover, 1); pedido.atual = Math.max(0, Math.min(pedido.atual, pedido.pares.length - 1)); if (pedido.pares.length) trocarPar(); update(); }));
+    $$('[data-remover]', lista).forEach(b => b.addEventListener('click', () => {
+      const i = +b.dataset.remover;
+      pedido.pares.splice(i, 1);
+      // continua no mesmo par: se saiu um par antes dele, o índice anda uma casa
+      if (i < pedido.atual || pedido.atual >= pedido.pares.length) pedido.atual--;
+      pedido.atual = Math.max(0, pedido.atual);
+      if (pedido.pares.length) trocarPar();
+      else { pinsG.innerHTML = ''; alvosG.innerHTML = ''; update(); } // sem pares: o palco fica sem botons
+    }));
     $('#combosAplicados').innerHTML = c.combos.length
       ? c.combos.map(k => `<p class="combo"><span>${esc(k.nome)}${k.vezes > 1 ? ` (${k.vezes}x)` : ''}</span><b>−${brl(k.desconto)}</b></p>`).join('') + `<p class="combo combo--eco">Você economizou ${brl(c.economia)}</p>`
       : '';

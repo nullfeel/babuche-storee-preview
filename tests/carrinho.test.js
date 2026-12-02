@@ -70,3 +70,13 @@ test('decodificar lixo devolve null', () => {
   assert.equal(decodificar('%%%lixo', cat()), null);
   assert.equal(decodificar(b64({ v: 9 }), cat()), null);
 });
+
+test('furo apagado no painel não muda os outros botons de lugar', () => {
+  const furos = FUROS.map((f, i) => ({ ...f, id: 'f' + i }));
+  const c1 = { ...cat(), modelos: [{ id: 'tradicional', ativo: true, divisa: .5, furos, cores: CORES }] };
+  const ped = { pares: [{ ...novoPar('tradicional', 'Rosa'), botons: { 3: { kind: 'pin', id: 'pooh' }, 5: { kind: 'pin', id: 'hello-kitty' } } }], atual: 0 };
+  const t = codificar(ped, c1);
+  const c2 = { ...c1, modelos: [{ ...c1.modelos[0], furos: furos.filter(f => f.id !== 'f3') }] };
+  const r = limpar(decodificar(t, c2), c2);
+  assert.deepEqual(r.pares[0].botons, { 4: { kind: 'pin', id: 'hello-kitty' } });
+});
