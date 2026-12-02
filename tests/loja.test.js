@@ -31,7 +31,7 @@ test('frete: retirar, bairro com taxa, bairro de fora e grátis acima de', () =>
 test('todo texto editável existe na página com o mesmo padrão', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const t of TEXTOS) {
-    const m = html.match(new RegExp(`data-t="${t.k}"[^>]*>([\\s\\S]*?)</(?:p|span|h2|h1)>`));
+    const m = html.match(new RegExp(`data-t="${t.k}"[^>]*>([\\s\\S]*?)</(?:p|span|h2|h1|a)>`));
     assert.ok(m, 'falta data-t ' + t.k);
     const limpo = m[1].replace(/<b data-preco="babuche">.*?<\/b>/, '{preco}').replace(/&nbsp;/g, ' ').trim();
     assert.equal(limpo, t.padrao, t.k);

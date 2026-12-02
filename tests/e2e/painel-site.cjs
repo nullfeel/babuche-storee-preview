@@ -6,7 +6,8 @@ const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
   const b = await chromium.launch({ channel: 'chrome' });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
-  await p.goto(U + 'painel/'); await p.waitForSelector('#pinGrid .card');
+  await p.goto(U + 'painel/'); await p.waitForSelector('#iniPassos button');
+  assert.equal(await p.locator('#iniPassos .ok').count(), 0); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const abre = t => p.click(`.cfg__box summary:text-is("${t}")`);
   const cabe = pg => pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   // salvar sem mexer não muda nada

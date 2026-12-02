@@ -4,17 +4,32 @@ export const TEXTOS = [
   { k: 'titulo1', rotulo: 'Título, 1ª linha', grupo: 'Topo', padrao: 'Babuches' },
   { k: 'titulo2', rotulo: 'Título, 2ª linha', grupo: 'Topo', padrao: 'personalizadas' },
   { k: 'sub', rotulo: 'Frase do topo', dica: '{preco} vira o menor preço', grupo: 'Topo', longo: true, padrao: 'Escolha a cor, os pins e até a inicial de quem vai ganhar. Babuche a partir de {preco}, para adultos e crianças.' },
+  { k: 'botao1', rotulo: 'Botão rosa', grupo: 'Topo', padrao: 'Montar a minha' },
+  { k: 'botao2', rotulo: 'Botão branco', grupo: 'Topo', padrao: 'Ver as prontas' },
+  { k: 'monTitulo', rotulo: 'Título', grupo: 'Montador', padrao: 'Monte a sua babuche' },
+  { k: 'monTexto', rotulo: 'Texto', grupo: 'Montador', longo: true, padrao: 'Escolha o modelo e a cor, coloque os botons, diga o número e pronto. Dá pra montar vários pares no mesmo pedido, e ele vai direto pro WhatsApp da loja.' },
   { k: 'vitTitulo', rotulo: 'Título', grupo: 'Vitrine', padrao: 'Saíram da loja esta semana' },
   { k: 'vitTexto', rotulo: 'Texto', grupo: 'Vitrine', longo: true, padrao: 'Cada par é montado na mão, aqui no Jardim Amanda. Escolha um tema e veja como fica.' },
   { k: 'preEtiqueta', rotulo: 'Etiqueta', grupo: 'Presente', padrao: 'Presente de Natal' },
   { k: 'preTitulo', rotulo: 'Título', grupo: 'Presente', padrao: 'Mãe e filha combinando até no pé' },
   { k: 'preTexto', rotulo: 'Texto', grupo: 'Presente', longo: true, padrao: 'Dois pares iguais, um adulto e um infantil, cada um com a inicial de quem vai usar. A gente monta a dupla com os pins que vocês escolherem.' },
+  { k: 'pcoTitulo', rotulo: 'Título', grupo: 'Preços', padrao: 'Quanto custa cada coisa' },
+  { k: 'pcoTexto', rotulo: 'Texto', dica: '{preco} vira o menor preço', grupo: 'Preços', longo: true, padrao: 'A babuche lisa sai a partir de {preco}. Cada boton soma o valor dele, e você coloca quantos quiser.' },
   { k: 'fesTitulo', rotulo: 'Título', grupo: 'Festas', padrao: 'Leve o stand da Babuche pra sua festa' },
   { k: 'fesTexto', rotulo: 'Texto', grupo: 'Festas', longo: true, padrao: 'Aniversário, chá, evento da escola ou da empresa: a gente leva babuches, pins e acessórios pra montar no local. Chame no WhatsApp com a data e o número de convidados.' },
   { k: 'visTitulo', rotulo: 'Título', grupo: 'Visite a loja', padrao: 'Venha escolher pessoalmente' },
   { k: 'visTexto', rotulo: 'Texto', grupo: 'Visite a loja', longo: true, padrao: 'Dá pra ver as cores, provar a numeração e escolher os pins com calma. Pra confirmar o horário, chame antes no WhatsApp.' },
 ];
 export const PAGAMENTOS = ['Pix', 'Cartão de crédito', 'Cartão de débito', 'Dinheiro'];
+export const SAUDACAO = 'Olá, Babuche Storee! Montei meu pedido no site 💖';
+// paletas prontas: trocam as variáveis de cor do style.css
+export const PALETAS = {
+  rosa: { nome: 'Rosa da loja', cores: {} },
+  natal: { nome: 'Natal', cores: { pink: '#F0808A', 'pink-l': '#FFD3D3', 'pink-d': '#C9283A', butter: '#FFE08A', mint: '#7CCB98', sky: '#BFE3CF' } },
+  verao: { nome: 'Verão', cores: { pink: '#FFA477', 'pink-l': '#FFDCC2', 'pink-d': '#D44A20', butter: '#FFE566', mint: '#7FDCC8', sky: '#8FD6FF' } },
+  lilas: { nome: 'Lilás', cores: { pink: '#C3A2F2', 'pink-l': '#E6D8FF', 'pink-d': '#8A4FD0', butter: '#FFD3E8', mint: '#A9E3D0', sky: '#B5D0FF' } },
+  ceu: { nome: 'Azul', cores: { pink: '#8CC4FF', 'pink-l': '#D2E8FF', 'pink-d': '#2470C9', butter: '#FFE07A', mint: '#9BE0C0', sky: '#C5DFFF' } },
+};
 export const LINK_WPP = 'https://wa.me/message/SSOZRCM6Q7IFG1';
 
 const PADRAO = {
@@ -23,7 +38,7 @@ const PADRAO = {
   pagamentos: [],
   aviso: { ligado: false, texto: '' },
   secoes: { vitrine: true, presente: true, festas: true },
-  textos: {}, fotos: {},
+  textos: {}, fotos: {}, paleta: 'rosa', saudacao: '', pausa: { ligado: false, texto: '' },
   temas: [{ id: 'personagens', nome: 'Personagens' }, { id: 'nomes', nome: 'Nomes e letras' }, { id: 'pompons', nome: 'Pompons' }, { id: 'lacos', nome: 'Laços e flores' }],
   grades: {
     Infantil: ['21/22', '23/24', '25/26', '27/28', '29/30', '31/32', '33/34'],
@@ -32,7 +47,7 @@ const PADRAO = {
 };
 export function completarLoja(l = {}) {
   const p = structuredClone(PADRAO), out = { ...p, ...l };
-  for (const k of ['entrega', 'aviso', 'secoes', 'textos', 'fotos', 'grades']) out[k] = { ...p[k], ...(l?.[k] || {}) };
+  for (const k of ['entrega', 'aviso', 'pausa', 'secoes', 'textos', 'fotos', 'grades']) out[k] = { ...p[k], ...(l?.[k] || {}) };
   return out;
 }
 

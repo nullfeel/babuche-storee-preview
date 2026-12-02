@@ -171,21 +171,27 @@ async function nomesEBusca(p, tag) {
 async function fotoMontagem(ctx, tag) {
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   if (tag === 'm') await p.addInitScript(() => { navigator.canShare = () => true; navigator.share = async d => { window.__shared = { n: d.files.length, type: d.files[0].type, size: d.files[0].size, text: d.text }; }; });
-  else await p.addInitScript(() => { delete Navigator.prototype.share; delete Navigator.prototype.canShare; });
+  else await p.addInitScript(() => { delete Navigator.prototype.share; delete Navigator.prototype.canShare; delete window.ClipboardItem; });
   await prepara(p, []);
   await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]');
-  await next(p); await next(p); await next(p); await p.waitForTimeout(400);
+  await next(p); await next(p); await p.click('.szc[data-v="37/38"]'); await next(p); await p.fill('[name=nome]', 'Ana'); await p.waitForTimeout(700);
   assert.equal(await p.isVisible('#fotoPedido'), true);
   if (tag === 'm') {
     await p.click('#fotoPedido');
     const r = await p.waitForFunction(() => window.__shared, null, { timeout: 15000 }).then(h => h.jsonValue());
-    assert.equal(r.n, 1); assert.equal(r.type, 'image/png'); assert.ok(r.size > 40000, 'imagem de verdade: ' + r.size);
+    assert.equal(r.n, 1); assert.equal(r.type, 'image/png'); assert.ok(r.size > 40000, 'imagem de verdade: ' + r.size); assert.match(r.text, /Nome:\* Ana/, 'pedido vai junto da foto');
   } else {
     const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.click('#fotoPedido')]);
     assert.match(dl.suggestedFilename(), /\.png$/);
     const fs = require('fs'); const f = `${SHOTS}/montagem.png`; await dl.saveAs(f);
     const buf = fs.readFileSync(f); assert.equal(buf.readUInt32BE(16), 1080, 'largura 1080');
   }
+  // o link da mensagem abre direto na foto
+  const link = await p.evaluate(() => document.querySelector('#send')._msg.match(/https?:\S+foto=1\S*/)[0]);
+  await p.evaluate(() => localStorage.clear()); await p.goto(link);
+  await p.waitForFunction(() => document.querySelector('#verPedido').open && document.querySelector('#verFoto').naturalWidth === 1080, null, { timeout: 15000 });
+  await p.waitForTimeout(600); await p.screenshot({ path: `${SHOTS}/link-${tag}.png` });
+  await p.click('#verFechar'); assert.equal(await p.isVisible('#verPedido'), false);
   assert.deepEqual(errs, []);
   await p.close();
 }

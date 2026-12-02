@@ -622,3 +622,13 @@ section { position: relative; }
 .stk__compra b { font: 400 24px/1 var(--display); }
 .stk__quero { min-height: 44px; padding: 0 18px; font-size: 15px; }
 @media (max-width: 560px) { .pedido__par { gap: 6px 10px; padding: 12px 10px; } .pedido__par { grid-template-columns: auto minmax(0, 1fr); } .pedido__mini { width: 124px; } .pedido__foto { grid-row: span 2; } .pedido__valor { align-self: start; } .pedido__info { align-self: end; } .pedido__info b { line-height: 1.2; } .pedido__acoes { margin-top: 4px; } .stk__quero { padding: 0 14px; font-size: 14px; } }
+
+/* foto do pedido, aberta pelo link da mensagem */
+.verped { width: min(100% - 24px, 620px); max-height: calc(100dvh - 24px); padding: 0; border: var(--line) solid var(--ink); border-radius: 28px; background: var(--cream); color: var(--ink); overflow-y: auto; }
+.verped::backdrop { background: rgba(58, 29, 44, .6); }
+.verped__bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 16px; background: var(--cream); }
+.verped__bar h2 { font-size: 26px; }
+.verped img { width: 100%; }
+.verped img:not([src]) { display: none; }
+.verped p { padding: 40px 16px 60px; text-align: center; }
+.verped p[hidden] { display: none; }

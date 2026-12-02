@@ -1,5 +1,5 @@
 // Aba Site: textos, fotos, entrega, pagamento, aviso, seções, temas e numerações (tudo em ajustes.loja).
-import { TEXTOS, PAGAMENTOS, lerNumeros, usuarioInsta } from '../loja.js';
+import { TEXTOS, PAGAMENTOS, PALETAS, SAUDACAO, lerNumeros, usuarioInsta } from '../loja.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -8,7 +8,7 @@ const FOTOS = { logo: ['Logo', 'img/logo.jpg'], presente: ['Foto do presente', '
 const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
 const f = $('#siteForm');
-let ctx, data, sujo = false, bairros = [], temas = [], pag = [], fotos = {}, novas = {};
+let ctx, data, sujo = false, bairros = [], temas = [], pag = [], fotos = {}, novas = {}, paleta = 'rosa';
 const num = v => Number(String(v).replace(',', '.'));
 const marcar = () => { sujo = true; f.classList.add('is-sujo'); };
 
@@ -24,13 +24,19 @@ export function preencherSite(d) {
   for (const k of ['endereco', 'bairro', 'horario']) e[k].value = l[k];
   e.instagram.value = '@' + usuarioInsta(l.instagram);
   e.gradeInfantil.value = l.grades.Infantil.join(', '); e.gradeAdulto.value = l.grades.Adulto.join(', ');
-  bairros = structuredClone(l.entrega.bairros); temas = structuredClone(l.temas); pag = [...l.pagamentos]; fotos = { ...l.fotos }; novas = {};
+  bairros = structuredClone(l.entrega.bairros); temas = structuredClone(l.temas); pag = [...l.pagamentos]; fotos = { ...l.fotos }; novas = {}; paleta = l.paleta;
+  e.saudacao.value = l.saudacao || SAUDACAO;
   const grupos = [...new Set(TEXTOS.map(t => t.grupo))];
   $('#textoList').innerHTML = grupos.map(g => `<h3 class="cfg__g">${g}</h3>` + TEXTOS.filter(t => t.grupo === g).map(t => {
     const v = esc(l.textos[t.k] || t.padrao);
     return `<label class="field"><span>${t.rotulo}${t.dica ? ` <small>(${t.dica})</small>` : ''}</span>${t.longo ? `<textarea rows="3" maxlength="400" data-texto="${t.k}">${v}</textarea>` : `<input maxlength="60" data-texto="${t.k}" value="${v}">`}</label>`;
   }).join('')).join('') + '<p class="sub">Deixar um texto vazio volta ao original.</p>';
-  desenharBairros(); desenharTemas(); desenharPag(); desenharFotos();
+  desenharBairros(); desenharTemas(); desenharPag(); desenharFotos(); desenharPaletas();
+}
+function desenharPaletas() {
+  const base = { pink: '#FF8DBB', butter: '#FFE07A', mint: '#8EDDB9', sky: '#9ED6FF', 'pink-d': '#F0508A' };
+  $('#paletaList').innerHTML = Object.entries(PALETAS).map(([k, p]) => { const c = { ...base, ...p.cores }; return `<label class="paleta"><input type="radio" name="paleta" value="${k}"${k === paleta ? ' checked' : ''}><span class="paleta__cores" aria-hidden="true">${['pink', 'butter', 'pink-d', 'mint', 'sky'].map(x => `<i style="background:${c[x]}"></i>`).join('')}</span><b>${p.nome}</b></label>`; }).join('');
+  $$('#paletaList input').forEach(i => i.addEventListener('change', () => (paleta = i.value)));
 }
 
 function desenharBairros() {
@@ -103,7 +109,7 @@ export function iniciarSite(c) {
         entrega: { retirar: e.retirar.checked, entregar: e.entregar.checked, bairros: bs, gratisAcima: g }, pagamentos: pag,
         aviso: { ligado: e.avisoLigado.checked, texto: e.avisoTexto.value.trim() },
         secoes: Object.fromEntries(['vitrine', 'presente', 'festas'].map(k => [k, e['sec-' + k].checked])),
-        textos, fotos: fs, temas: temas.map(t => ({ ...t, nome: t.nome.trim() })).filter(t => t.nome), grades: { Infantil: inf, Adulto: ad },
+        textos, paleta, saudacao: e.saudacao.value.trim() === SAUDACAO ? '' : e.saudacao.value.trim(), fotos: fs, temas: temas.map(t => ({ ...t, nome: t.nome.trim() })).filter(t => t.nome), grades: { Infantil: inf, Adulto: ad },
       };
       await ctx.S.saveAjustes(data.precos, loja);
       sujo = false; f.classList.remove('is-sujo');

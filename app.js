@@ -1,6 +1,6 @@
 import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
 import { calcularPedido, GRADES, definirGrades, descreverCombo, faltaPraCombo } from './preco.js';
-import { completarLoja, frete, TEXTOS, linkInsta, linkMapa, linkWpp, numeroWpp } from './loja.js';
+import { completarLoja, frete, TEXTOS, linkInsta, linkMapa, linkWpp, numeroWpp, PALETAS, SAUDACAO } from './loja.js';
 import { ordemFuros, ladoDe, novoPar, codificar, decodificar, limpar, LEGADO_ORDEM } from './carrinho.js';
 import { montarPalco } from './palco-foto.js';
 import { fotoDoPedido } from './foto-pedido.js';
@@ -34,6 +34,7 @@ import { fotoDoPedido } from './foto-pedido.js';
   /* ================= Configurações da loja (painel, aba Site) ================= */
   const LOJA = completarLoja(CAT.loja);
   definirGrades(LOJA.grades);
+  for (const [k, v] of Object.entries(PALETAS[LOJA.paleta]?.cores || {})) document.documentElement.style.setProperty(`--${k}`, v);
   TEXTOS.forEach(({ k }) => {
     const t = String(LOJA.textos[k] || '').trim(), n = $(`[data-t="${k}"]`);
     if (t && n) n.innerHTML = esc(t).replace(/\{preco\}/g, '<b data-preco="babuche"></b>');
@@ -43,7 +44,9 @@ import { fotoDoPedido } from './foto-pedido.js';
   const LINKS = { wpp: linkWpp(LOJA), insta: linkInsta(LOJA), mapa: linkMapa(LOJA) };
   $$('[data-link]').forEach(n => (n.href = LINKS[n.dataset.link]));
   if (LOJA.horario) { $('#horario').textContent = LOJA.horario; $('#horario').hidden = false; }
-  if (LOJA.aviso.ligado && LOJA.aviso.texto.trim()) { $('#aviso').textContent = LOJA.aviso.texto; $('#aviso').hidden = false; }
+  const PAUSA = LOJA.pausa.ligado ? LOJA.pausa.texto.trim() || 'No momento a loja não está recebendo pedidos pelo site.' : '';
+  const AVISO = PAUSA || (LOJA.aviso.ligado ? LOJA.aviso.texto.trim() : '');
+  if (AVISO) { $('#aviso').textContent = AVISO; $('#aviso').hidden = false; }
   for (const [k, sel] of [['vitrine', '#vitrine'], ['presente', '.gift'], ['festas', '#festas']]) {
     if (LOJA.secoes[k]) continue;
     const sec = $(sel), antes = sec.previousElementSibling;
@@ -584,7 +587,7 @@ import { fotoDoPedido } from './foto-pedido.js';
     restoring = false;
     return pedido.pares.length > 0;
   }
-  const shareUrl = () => `${location.origin}${location.pathname}?par=${codificar(pedido, CATC)}#monte`;
+  const shareUrl = () => `${location.origin}${location.pathname}?par=${codificar(pedido, CATC)}&foto=1#monte`;
 
   /* mensagem pro WhatsApp da loja */
   const WPP_NUM = numeroWpp(LOJA.whatsapp);
@@ -593,7 +596,7 @@ import { fotoDoPedido } from './foto-pedido.js';
     const taxa = taxaEntrega(c.total), zona = zonaAtual();
     const lugar = zona && zona !== FORA ? zona : who.bairro.value.trim();
     const receber = who.receber.value === 'entrega' ? `Entrega${lugar ? ` em ${lugar}` : ''} (${taxa == null ? 'combinar valor' : taxa ? brl(taxa) : 'grátis'})` : 'Retirar na loja';
-    const L = ['Olá, Babuche Storee! Montei meu pedido no site 💖', '', `*Nome:* ${who.nome.value.trim()}`, ''];
+    const L = [LOJA.saudacao.trim() || SAUDACAO, '', `*Nome:* ${who.nome.value.trim()}`, ''];
     pedido.pares.forEach((p, i) => {
       const m = MOD[p.modelo], l = c.linhas[i], pes = porPe(p);
       L.push(`*Par ${i + 1}:* ${m?.nome} · ${p.cor} · Nº ${sizeTxt(p.tamanho)}`);
@@ -604,30 +607,64 @@ import { fotoDoPedido } from './foto-pedido.js';
     L.push(`*Total:* ${brl(c.total + (taxa || 0))}${taxa ? ' com a entrega' : ''}${c.economia ? ` (economia de ${brl(c.economia)})` : ''}`, `*Receber:* ${receber}`);
     if (pagarCom()) L.push(`*Pagamento:* ${pagarCom()}`);
     if (who.obs.value.trim()) L.push(`*Recado:* ${who.obs.value.trim()}`);
-    L.push('', `Ver meu pedido montado: ${shareUrl()}`);
+    L.push('', `Foto do pedido montado: ${shareUrl()}`);
     return L.join('\n');
   }
 
   /* passo 4: o pedido (lista de pares, combos e envio) */
-  // foto da montagem: compartilha no celular (WhatsApp) ou baixa no computador
+  // foto da montagem: fica pronta antes do toque (o celular só deixa compartilhar logo depois dele)
   const fotoBtn = $('#fotoPedido');
+  let fotoFeita = { chave: '', foto: null }, fotoT = 0;
+  function gerarFoto() {
+    const c = conta(), chave = `${codificar(pedido, CATC)}|${c.total}`;
+    if (fotoFeita.chave !== chave) {
+      const titulos = pedido.pares.map((p, i) => `${pedido.pares.length > 1 ? `Par ${i + 1}: ` : ''}${MOD[p.modelo]?.nome || ''} ${p.cor.toLowerCase()}${p.tamanho && p.tamanho !== '?' ? ` · nº ${p.tamanho}` : ''}`);
+      const foto = fotoDoPedido(pedido.pares, { modelos: MOD, info: INFO, titulos, rodape: `Total ${brl(c.total)}` });
+      foto.catch(() => { if (fotoFeita.chave === chave) fotoFeita = { chave: '', foto: null }; });
+      fotoFeita = { chave, foto };
+    }
+    return fotoFeita.foto;
+  }
+  const PODE_FOTO = (() => { try { return !!navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] }) && matchMedia('(pointer: coarse)').matches; } catch { return false; } })();
+  if (!PODE_FOTO) $('#fotoNote').textContent = 'No computador, a foto é copiada: na conversa da loja, cole com Ctrl+V.';
+  // confere o que falta antes de enviar; leva a pessoa até o campo
+  function conferir() {
+    if (PAUSA) { toast(PAUSA); return false; }
+    if (!pedido.pares.length) { toast('Monte um par pra enviar.'); return false; }
+    const sem = pedido.pares.findIndex(p => !p.tamanho);
+    if (sem >= 0) {
+      pedido.atual = sem; trocarPar(); go(2);
+      toast(pedido.pares.length > 1 ? `Escolha o número do par ${sem + 1}.` : 'Escolha o número da babuche.');
+      return false;
+    }
+    if (who.receber.value === 'entrega' && ENT.bairros.length && !zonaAtual()) { toast('Escolha o bairro da entrega.'); who.zona.focus(); return false; }
+    if (!who.nome.value.trim()) {
+      toast('Escreva seu nome pra loja saber de quem é o pedido.');
+      who.nome.focus();
+      if (G) G.fromTo(who.nome, { x: -8 }, { x: 0, duration: .5, ease: 'elastic.out(1.2, .3)' });
+      return false;
+    }
+    return true;
+  }
   fotoBtn.addEventListener('click', async () => {
-    if (!pedido.pares.length || fotoBtn.disabled) return;
+    if (fotoBtn.disabled || !conferir()) return;
     const txt = fotoBtn.lastChild.textContent;
     fotoBtn.disabled = true; fotoBtn.lastChild.textContent = ' Preparando a foto…';
     try {
-      const c = conta();
-      const titulos = pedido.pares.map((p, i) => `${pedido.pares.length > 1 ? `Par ${i + 1}: ` : ''}${MOD[p.modelo]?.nome || ''} ${p.cor.toLowerCase()}${p.tamanho && p.tamanho !== '?' ? ` · nº ${p.tamanho}` : ''}`);
-      const blob = await fotoDoPedido(pedido.pares, { modelos: MOD, info: INFO, titulos, rodape: `Total ${brl(c.total)}` });
-      const arq = new File([blob], 'minha-babuche.png', { type: 'image/png' });
-      if (navigator.canShare?.({ files: [arq] })) {
-        try { await navigator.share({ files: [arq], text: 'Minha babuche montada no site da Babuche Storee' }); } catch (e) { if (e.name !== 'AbortError') throw e; }
-      } else {
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = arq.name;
+      if (PODE_FOTO) {
+        const arq = new File([await gerarFoto()], 'minha-babuche.png', { type: 'image/png' });
+        try { await navigator.share({ files: [arq], text: message() }); } catch (e) { if (e.name !== 'AbortError') throw e; }
+        return;
+      }
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': gerarFoto() })]);
+        toast('Foto copiada! Envie o pedido e cole a foto na conversa.');
+      } catch {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(await gerarFoto()); a.download = 'minha-babuche.png';
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
         toast('Foto salva. Mande ela na conversa da loja.');
       }
-    } catch (e) { console.warn(e); toast('Não deu pra montar a foto agora. Pode mandar só o pedido.'); }
+    } catch (e) { console.warn(e); toast('A foto não abriu. Use o botão verde: o pedido leva o link da foto.'); }
     finally { fotoBtn.disabled = false; fotoBtn.lastChild.textContent = txt; }
   });
   // miniatura do par montado, com a cor e os botons no lugar
@@ -695,30 +732,17 @@ import { fotoDoPedido } from './foto-pedido.js';
     const msg = message();
     if (WPP_NUM) {
       sendBtn.href = `https://wa.me/${WPP_NUM}?text=${encodeURIComponent(msg)}`;
-      $('#sendNote').textContent = 'O pedido vai pronto pro WhatsApp da loja. Lá, é só tocar em enviar.';
+      $('#sendNote').textContent = 'O pedido vai pronto, com o link da foto. No WhatsApp, é só tocar em enviar.';
     } else {
       sendBtn.href = LINKS.wpp;
-      $('#sendNote').textContent = 'Ao tocar, o pedido é copiado. Na conversa da loja, é só colar e enviar.';
+      $('#sendNote').textContent = 'Ao tocar, o pedido é copiado com o link da foto. Na conversa da loja, é só colar e enviar.';
     }
     sendBtn._msg = msg;
+    clearTimeout(fotoT);
+    if (step === 3 && !vazio) fotoT = setTimeout(() => gerarFoto().catch(() => {}), 400);
   };
   sendBtn.addEventListener('click', e => {
-    if (!pedido.pares.length) { e.preventDefault(); toast('Monte um par pra enviar.'); return; }
-    const sem = pedido.pares.findIndex(p => !p.tamanho);
-    if (sem >= 0) {
-      e.preventDefault();
-      pedido.atual = sem; trocarPar(); go(2);
-      toast(pedido.pares.length > 1 ? `Escolha o número do par ${sem + 1}.` : 'Escolha o número da babuche.');
-      return;
-    }
-    if (who.receber.value === 'entrega' && ENT.bairros.length && !zonaAtual()) { e.preventDefault(); toast('Escolha o bairro da entrega.'); who.zona.focus(); return; }
-    if (!who.nome.value.trim()) {
-      e.preventDefault();
-      toast('Escreva seu nome pra loja saber de quem é o pedido.');
-      who.nome.focus();
-      if (G) G.fromTo(who.nome, { x: -8 }, { x: 0, duration: .5, ease: 'elastic.out(1.2, .3)' });
-      return;
-    }
+    if (!conferir()) { e.preventDefault(); return; }
     if (WPP_NUM) toast('Abrindo o WhatsApp da loja…');
     else navigator.clipboard?.writeText(sendBtn._msg).then(() => toast('Pedido copiado! Cole na conversa e envie.'), () => {});
   });
@@ -799,6 +823,13 @@ import { fotoDoPedido } from './foto-pedido.js';
     montar();
   }
   syncReceber(); refreshSend(); go(0, false);
+  // link que vai na mensagem: abre direto na foto da montagem
+  if (started && fromLink && new URLSearchParams(location.search).has('foto')) {
+    const d = $('#verPedido');
+    $('#verFechar').addEventListener('click', () => d.close());
+    d.showModal();
+    gerarFoto().then(b => { $('#verFoto').src = URL.createObjectURL(b); $('#verMsg').hidden = true; }, () => { $('#verMsg').textContent = 'A foto não carregou. Feche pra ver o pedido no montador.'; });
+  }
   $('#sharedX').addEventListener('click', () => { $('#shared').hidden = true; history.replaceState(null, '', location.pathname + '#monte'); });
 
   /* preços em todo o site */

@@ -2,6 +2,8 @@ import * as S from '../store.js';
 import { autoMask, wandErase, circleMask, applyMask, bbox } from '../recorte-core.js';
 import { calcularPedido, descreverCombo, ALVO_BOTON, GRADES, definirGrades } from '../preco.js';
 import { iniciarSite, preencherSite } from './site.js';
+import { renderInicio } from './inicio.js';
+import { iniciarLote, pintarLote, sairLote, tocou } from './lote.js';
 import { abrirFuros } from './furos.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -10,7 +12,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: Number(v) % 1 ? 2 : 0 });
 
 let data = { precos: {}, pins: [], posts: [], modelos: [], combos: [] };
-let pinFilter = 'all';
+let pinFilter = 'all', pinBusca = '';
+const semAcento = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /* ---------------- avisos ---------------- */
 let tt;
@@ -39,6 +42,7 @@ async function showApp() {
   $('#demoBar').hidden = S.live;
   $('#logout').hidden = !S.live;
   await load();
+  irPara(location.hash.slice(1) || 'inicio');
 }
 async function load() {
   busy('Carregando…');
@@ -51,14 +55,48 @@ $('#resetDemo').addEventListener('click', async () => {
 });
 
 /* ---------------- abas ---------------- */
-$$('.tabbar [data-go]').forEach(b => b.addEventListener('click', () => {
-  $$('.tabbar [data-go]').forEach(x => (x === b ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current')));
-  $$('.view').forEach(v => (v.hidden = v.dataset.view !== b.dataset.go));
+function irPara(go) {
+  if (!$(`.view[data-view="${go}"]`)) go = 'inicio';
+  $$('.tabbar [data-go]').forEach(x => (x.dataset.go === go ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current')));
+  $$('.view').forEach(v => (v.hidden = v.dataset.view !== go));
+  sairLote();
+  if (go === 'inicio') inicio();
+  if (go === 'site') atualizarFone();
   scrollTo({ top: 0 });
-}));
+}
+// a aba fica no endereço: recarregar e o voltar do celular funcionam
+$$('.tabbar [data-go]').forEach(b => b.addEventListener('click', () => { history.pushState(null, '', '#' + b.dataset.go); irPara(b.dataset.go); }));
+addEventListener('popstate', () => irPara(location.hash.slice(1) || 'inicio'));
+function ir({ go, abre, foco }) {
+  history.pushState(null, '', '#' + go); irPara(go);
+  const n = abre ? $(`[data-assunto="${abre}"]`) : foco && $(foco);
+  if (!n) return;
+  if (abre) n.open = true;
+  n.scrollIntoView({ block: abre ? 'start' : 'center' });
+  (abre ? $('summary', n) : n).focus({ preventScroll: true });
+}
+const fone = $('#foneSite'), largo = matchMedia('(min-width: 1240px)');
+function atualizarFone() { if (largo.matches && !$('[data-view=site]').hidden) fone.src = '../?painel=' + Date.now(); }
+function inicio() {
+  if (!data.loja) return;
+  data._url = S.fotoUrl;
+  renderInicio(data, { ir, salvarPausa: async pausa => {
+    const loja = { ...data.loja, pausa };
+    try { await S.saveAjustes(data.precos, loja); data.loja = loja; inicio(); toast(pausa.ligado ? 'Pedidos pausados.' : 'Recebendo pedidos.'); if (pausa.ligado && !pausa.texto) $('#pausaTexto').focus(); }
+    catch (e) { inicio(); fail(e, 'mudar isso'); }
+  } });
+}
+$$('[data-atalho]').forEach(b => b.addEventListener('click', () => ({ pin: () => openEditor('pins'), post: () => openEditor('posts'), aviso: () => ir({ go: 'site', abre: 'aviso' }), cores: () => ir({ go: 'site', abre: 'cores' }) })[b.dataset.atalho]()));
+$('#pinBusca').addEventListener('input', e => { pinBusca = semAcento(e.target.value.trim()); renderPins(); });
+$('#restaurarBox').hidden = S.live;
+$('#restaurar').addEventListener('change', async e => {
+  const f = e.target.files?.[0]; e.target.value = '';
+  if (!f || !confirm('Trocar tudo que está neste aparelho pela cópia?')) return;
+  try { await S.restaurar(await f.text()); await load(); toast('Cópia restaurada.'); } catch (err) { console.error(err); toast('Esse arquivo não é uma cópia do painel.'); }
+});
 
 /* ---------------- listas ---------------- */
-function render() { renderPins(); renderPosts(); renderModelos(); renderCombos(); }
+function render() { renderPins(); renderPosts(); renderModelos(); renderCombos(); inicio(); }
 
 function renderPins() {
   const counts = { all: data.pins.length };
@@ -66,7 +104,7 @@ function renderPins() {
   $('#pinFilter').innerHTML = [['all', 'Todos'], ...Object.entries(S.TIPOS).map(([k, t]) => [k, t.label])]
     .map(([k, l]) => `<button type="button" class="chip" data-f="${k}" aria-pressed="${pinFilter === k}">${l}<b>${counts[k] || 0}</b></button>`).join('');
   $$('#pinFilter .chip').forEach(c => c.addEventListener('click', () => { pinFilter = c.dataset.f; renderPins(); }));
-  const list = data.pins.filter(p => pinFilter === 'all' || p.tipo === pinFilter);
+  const list = data.pins.filter(p => (pinFilter === 'all' || p.tipo === pinFilter) && semAcento(p.nome).includes(pinBusca));
   $('#pinsSub').textContent = `${data.pins.filter(p => p.ativo).length} no site. Aparecem no “Monte a sua”.`;
   $('#pinGrid').innerHTML = list.length ? list.map(p => `
     <li><button type="button" class="card ${p.ativo ? '' : 'is-off'}" data-id="${esc(p.id)}">
@@ -74,8 +112,9 @@ function renderPins() {
       <span class="card__name">${esc(p.nome)}</span>
       <span class="card__meta"><span class="tag tag--${p.tipo}">${esc(S.TIPOS[p.tipo]?.curto || p.tipo)}</span>${brl(S.precoDe(p, data.precos))}${p.preco != null ? ' *' : ''}</span>
     </button></li>`).join('')
-    : `<li class="empty">Nenhum boton aqui ainda. Toque em “Novo boton”.</li>`;
-  $$('#pinGrid .card').forEach(c => c.addEventListener('click', () => openEditor('pins', data.pins.find(p => String(p.id) === c.dataset.id))));
+    : `<li class="empty">${pinBusca ? 'Nenhum boton com esse nome.' : 'Nenhum boton aqui ainda. Toque em “Novo boton”.'}</li>`;
+  $$('#pinGrid .card').forEach(c => c.addEventListener('click', () => tocou('pins', c.dataset.id) || openEditor('pins', data.pins.find(p => String(p.id) === c.dataset.id))));
+  pintarLote();
 }
 
 function renderPosts() {
@@ -86,7 +125,8 @@ function renderPosts() {
       <span class="card__meta">${p.preco != null ? `<b>${brl(p.preco)}</b>` : ''}${(p.tags || []).filter(t => data.loja.temas.some(x => x.id === t)).map(t => `<span class="tag">${esc(data.loja.temas.find(x => x.id === t)?.nome || t)}</span>`).join('')}</span>
     </button></li>`).join('')
     : `<li class="empty">Nenhuma foto ainda. Toque em “Nova foto”.</li>`;
-  $$('#postGrid .card').forEach(c => c.addEventListener('click', () => openEditor('posts', data.posts.find(p => String(p.id) === c.dataset.id))));
+  $$('#postGrid .card').forEach(c => c.addEventListener('click', () => tocou('posts', c.dataset.id) || openEditor('posts', data.posts.find(p => String(p.id) === c.dataset.id))));
+  pintarLote();
 }
 
 /* ---------------- preços ---------------- */
@@ -444,7 +484,7 @@ function renderModelos() {
 const msheet = $('#modeloSheet'), mform = $('#modeloForm');
 let em = null, furosUI = null;
 $$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
-[msheet, $('#comboSheet')].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+[msheet, $('#comboSheet'), $('#lotePrecoDlg')].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 function abrirModelo(m = null) {
   em = m ? structuredClone(m) : { id: 'm-' + uidM(), nome: '', preco: data.precos.babuche ?? 55, precoInfantil: null, grades: ['Adulto'], ativo: true, ordem: (data.modelos || []).length, foto: '', tingir: true, divisa: 0.5, furos: [], cores: [{ nome: 'Rosa', hex: '#FF9EC6' }] };
@@ -459,7 +499,7 @@ function abrirModelo(m = null) {
   mform.ativo.checked = em.ativo !== false;
   mform.tingir.checked = em.tingir !== false;
   $('#modeloOrder').hidden = !m;
-  $('#apagarModelo').hidden = !m;
+  $('#apagarModelo').hidden = $('#duplicarModelo').hidden = !m;
   $('#modeloFotoTxt').textContent = em.foto ? 'Trocar a foto do modelo' : 'Subir a foto do modelo';
   renderCores();
   montarFuros();
@@ -568,6 +608,13 @@ mform.addEventListener('submit', async e => {
     toast(S.live ? 'Modelo salvo! Já vale no site.' : 'Modelo salvo neste aparelho.');
   } catch (err) { fail(err, 'salvar o modelo'); }
 });
+$('#duplicarModelo').addEventListener('click', async () => {
+  const o = data.modelos.find(x => x.id === em.id);
+  const copia = { ...structuredClone(o), id: 'm-' + uidM(), nome: `${o.nome} (cópia)`.slice(0, 30), ativo: false, ordem: data.modelos.length };
+  busy('Duplicando…');
+  try { const list = [...data.modelos, copia]; await S.saveModelos(list); data.modelos = list; msheet.close(); renderModelos(); busy(); abrirModelo(copia); toast('Cópia criada, escondida do site.'); }
+  catch (err) { fail(err, 'duplicar o modelo'); }
+});
 $('#apagarModelo').addEventListener('click', async () => {
   if ((data.modelos || []).length < 2) { toast('O site precisa de pelo menos um modelo.'); return; }
   const orfaos = (data.combos || []).filter(c => c.tipo === 'pares' && c.alvo === em.id);
@@ -673,5 +720,6 @@ $('#apagarCombo').addEventListener('click', async () => {
 });
 
 
-iniciarSite({ S, toast, busy, fail, loadImage, toBlob, pronto: loja => { data.loja = loja; definirGrades(loja.grades); renderPosts(); } });
+iniciarSite({ S, toast, busy, fail, loadImage, toBlob, pronto: loja => { data.loja = loja; definirGrades(loja.grades); renderPosts(); atualizarFone(); } });
+iniciarLote({ S, toast, busy, fail, load, dados: () => data });
 boot();

@@ -8,9 +8,8 @@
   <meta name="theme-color" content="#FFF4E8">
   <link rel="icon" href="../img/logo.jpg">
   <link rel="apple-touch-icon" href="../img/logo.jpg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="preload" href="../lib/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../lib/fontes.css">
   <link rel="stylesheet" href="painel.css">
 </head>
 <body>
@@ -45,15 +44,49 @@
   </div>
 
   <main class="views">
+    <!-- Início -->
+    <section class="view" data-view="inicio">
+      <div class="ini">
+        <div class="ini__loja">
+          <svg id="iniBabuche" viewBox="0 0 460 290" aria-hidden="true"></svg>
+          <div class="ini__txt">
+            <h1>Sua loja</h1>
+            <p id="iniFrase"></p>
+          </div>
+          <ul class="ini__resumo" id="iniResumo"></ul>
+        </div>
+        <div class="ini__lado">
+          <div class="receb">
+            <label class="switch"><input type="checkbox" id="recebendo" aria-labelledby="recebT"><span></span></label>
+            <div><b id="recebT">Receber pedidos</b><p id="recebendoTxt" aria-live="polite"></p></div>
+            <div class="receb__pausa" id="pausaBox" hidden>
+              <label class="field">Aviso pra cliente<input id="pausaTexto" maxlength="120" placeholder="Ex.: Voltamos dia 5 de janeiro…"></label>
+              <button type="button" class="btn btn--white" id="pausaSalvar">Salvar aviso</button>
+            </div>
+          </div>
+          <h2>Fazer agora</h2>
+          <div class="atalhos">
+            <button type="button" class="btn btn--pink" data-atalho="pin">Novo boton</button>
+            <button type="button" class="btn btn--white" data-atalho="post">Nova foto</button>
+            <button type="button" class="btn btn--white" data-atalho="aviso">Aviso no topo</button>
+            <button type="button" class="btn btn--white" data-atalho="cores">Cores do site</button>
+          </div>
+          <h2>Configurar a loja</h2>
+          <ul class="passos" id="iniPassos"></ul>
+        </div>
+      </div>
+    </section>
+
     <!-- Botons -->
-    <section class="view" data-view="pins">
+    <section class="view" data-view="pins" hidden>
       <div class="view__head">
         <div>
           <h1>Botons</h1>
           <p class="sub" id="pinsSub">Aparecem no “Monte a sua” do site.</p>
         </div>
-        <button class="btn btn--pink" type="button" id="newPin"><span aria-hidden="true">+</span> Novo boton</button>
+        <div class="acoes"><button class="btn btn--white" type="button" data-selecionar="pins" aria-pressed="false">Selecionar</button><button class="btn btn--pink" type="button" id="newPin"><span aria-hidden="true">+</span> Novo boton</button></div>
       </div>
+      <input type="search" class="buscar" id="pinBusca" name="busca" autocomplete="off" aria-label="Buscar boton pelo nome" placeholder="Buscar boton…">
       <div class="chips" id="pinFilter" role="group" aria-label="Filtrar por tipo"></div>
       <ul class="grid grid--pins" id="pinGrid"></ul>
     </section>
@@ -65,7 +98,7 @@
           <h1>Vitrine</h1>
           <p class="sub">Fotos das babuches prontas. As primeiras aparecem primeiro no site.</p>
         </div>
-        <button class="btn btn--pink" type="button" id="newPost"><span aria-hidden="true">+</span> Nova foto</button>
+        <div class="acoes"><button class="btn btn--white" type="button" data-selecionar="posts" aria-pressed="false">Selecionar</button><button class="btn btn--pink" type="button" id="newPost"><span aria-hidden="true">+</span> Nova foto</button></div>
       </div>
       <ul class="grid grid--posts" id="postGrid"></ul>
     </section>
@@ -114,8 +147,13 @@
           <p class="sub">Textos, fotos, entrega e pagamento. Toque num assunto pra abrir.</p>
         </div>
       </div>
+      <div class="siteg">
       <form class="cfg" id="siteForm" novalidate>
-        <details class="cfg__box" open>
+        <details class="cfg__box" data-assunto="cores">
+          <summary>Cores do site</summary>
+          <div class="cfg__in"><div class="paletas" id="paletaList" role="radiogroup" aria-label="Cores do site"></div></div>
+        </details>
+        <details class="cfg__box" data-assunto="entrega" open>
           <summary>Entrega e pagamento</summary>
           <div class="cfg__in">
             <label class="check"><input type="checkbox" name="retirar"> Cliente pode retirar na loja</label>
@@ -132,7 +170,7 @@
             </fieldset>
           </div>
         </details>
-        <details class="cfg__box">
+        <details class="cfg__box" data-assunto="aviso">
           <summary>Aviso no topo</summary>
           <div class="cfg__in">
             <label class="check"><input type="checkbox" name="avisoLigado"> Mostrar o aviso</label>
@@ -148,6 +186,10 @@
           <div class="cfg__in" id="textoList"></div>
         </details>
         <details class="cfg__box">
+          <summary>Mensagem do pedido</summary>
+          <div class="cfg__in"><label class="field"><span>Primeira linha no WhatsApp <small>(o pedido vem logo abaixo)</small></span><textarea name="saudacao" rows="2" maxlength="160"></textarea></label></div>
+        </details>
+        <details class="cfg__box">
           <summary>Partes que aparecem</summary>
           <div class="cfg__in">
             <label class="check"><input type="checkbox" name="sec-vitrine"> Vitrine</label>
@@ -155,7 +197,7 @@
             <label class="check"><input type="checkbox" name="sec-festas"> Festas e eventos</label>
           </div>
         </details>
-        <details class="cfg__box">
+        <details class="cfg__box" data-assunto="endereco">
           <summary>Endereço, horário e Instagram</summary>
           <div class="cfg__in">
             <label class="field">Rua e número<input name="endereco" maxlength="80"></label>
@@ -182,16 +224,25 @@
         </details>
         <div class="cfg__salvar"><button class="btn btn--pink btn--wide" type="submit">Salvar o site</button></div>
       </form>
+      <aside class="fone" aria-label="Como está o site">
+        <iframe id="foneSite" title="Site da loja no celular" tabindex="-1"></iframe>
+        <p class="sub">Mostra o que já foi salvo.</p>
+      </aside>
+      </div>
       <div class="mgr">
         <h2>Cópia de segurança</h2>
         <p class="sub">Baixa um arquivo com tudo que está no painel.</p>
-        <button class="btn btn--white" type="button" id="exportar">Baixar cópia</button>
+        <div class="acoes"><button class="btn btn--white" type="button" id="exportar">Baixar cópia</button><label class="btn btn--white" id="restaurarBox">Restaurar cópia<input type="file" accept="application/json,.json" class="file" id="restaurar"></label></div>
       </div>
     </section>
   </main>
 
   <nav class="tabbar" aria-label="Seções">
-    <button type="button" data-go="pins" aria-current="page">
+    <div class="tabbar__marca" aria-hidden="true"><img src="../img/logo.jpg" alt="" width="64" height="64">Babuche Storee</div>
+    <button type="button" data-go="inicio" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8.5h-5.5V14h-5v5.5H4z"/></svg>Início
+    </button>
+    <button type="button" data-go="pins">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 10.5h.01M15.5 10.5h.01M8.5 14.5c2 2 5 2 7 0"/></svg>Botons
     </button>
     <button type="button" data-go="posts">
@@ -351,6 +402,7 @@
       <button type="button" class="btn btn--white" data-mmove="1">Depois →</button>
     </div>
     <button class="btn btn--pink btn--wide" type="submit">Salvar modelo</button>
+    <button class="btn btn--white btn--wide" type="button" id="duplicarModelo">Duplicar modelo</button>
     <button class="btn btn--danger btn--wide" type="button" id="apagarModelo">Apagar modelo</button>
   </form>
 </dialog>
@@ -380,6 +432,23 @@
     <label class="check"><input type="checkbox" name="ativo"> Combo ligado (vale no site)</label>
     <button class="btn btn--pink btn--wide" type="submit">Salvar combo</button>
     <button class="btn btn--danger btn--wide" type="button" id="apagarCombo">Apagar combo</button>
+  </form>
+</dialog>
+
+<div class="lote" id="lote" role="region" aria-label="Itens selecionados" hidden>
+  <b id="loteN" aria-live="polite"></b>
+  <button type="button" id="loteTudo">Todos</button>
+  <button type="button" data-lote="mostrar">Mostrar</button>
+  <button type="button" data-lote="esconder">Esconder</button>
+  <button type="button" data-lote="preco">Preço</button>
+  <button type="button" data-lote="apagar">Apagar</button>
+</div>
+<dialog class="sheet" id="lotePrecoDlg" aria-labelledby="lotePrecoT">
+  <div class="sheet__bar"><span></span><h2 id="lotePrecoT">Preço dos itens</h2><button type="button" class="iconbtn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <form class="step" id="lotePrecoForm">
+    <label class="field money-field">Novo preço<span class="money"><i>R$</i><input id="lotePreco" name="lotePreco" type="number" inputmode="decimal" min="0" step="0.5"></span></label>
+    <p class="hint">Deixe vazio pra tirar o preço próprio.</p>
+    <button class="btn btn--pink btn--wide" type="submit">Mudar o preço</button>
   </form>
 </dialog>
 

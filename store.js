@@ -188,6 +188,25 @@ export async function deleteItem(kind, item) {
   await IDB.set('catalogo', d);
 }
 
+// vários de uma vez (mostrar, esconder, mudar preço)
+export async function saveMany(kind, itens) {
+  if (live) {
+    const { error } = await (await client()).from(kind).upsert(itens);
+    if (error) throw error;
+    return;
+  }
+  const d = await listAll(), novo = new Map(itens.map(i => [i.id, i]));
+  d[kind] = d[kind].map(x => novo.get(x.id) || x);
+  await IDB.set('catalogo', d);
+}
+
+// volta uma cópia baixada no painel (só no modo demonstração)
+export async function restaurar(texto) {
+  const d = JSON.parse(texto);
+  if (!['pins', 'posts', 'modelos', 'combos'].every(k => Array.isArray(d?.[k])) || !d.precos) throw new Error('arquivo');
+  await IDB.set('catalogo', d);
+}
+
 // recebe os ids na nova ordem
 export async function reorder(kind, ids) {
   if (live) {
