@@ -52,6 +52,7 @@ const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
   assert.ok(await s.locator('.fchip:has-text("Heróis")').count());
   assert.match(await s.textContent('.stk >> nth=0'), /R\$ 90/);
   assert.equal(await s.locator('#swatches .swatch:has-text("Rosa bebê")').count(), 0, 'cor esgotada some');
+  await s.click('#verExemplo'); await s.waitForTimeout(500);
   await s.click('[data-go="2"]'); assert.ok(await s.isDisabled('.szc[data-v="37/38"]'));
   await s.click('[data-go="3"]');
   await s.click('#send'); await s.waitForTimeout(300);

@@ -196,6 +196,42 @@ async function fotoMontagem(ctx, tag) {
   await p.close();
 }
 
+async function comecoLiso(p, tag) {
+  await prepara(p, []);
+  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]'); await p.waitForTimeout(900);
+  const total = async () => (await p.textContent('#total')).replace(/\s/g, ' ');
+  assert.equal(await total(), 'R$ 55,00', 'começa no preço anunciado');
+  assert.equal(await p.locator('#pins .placed').count(), 0);
+  await p.click('#verExemplo'); await p.waitForTimeout(900);
+  assert.equal(await p.locator('#pins .placed').count(), 6, 'exemplo com 6 botons');
+  assert.match(await p.textContent('#verExemplo'), /Voltar/);
+  await p.click('#verExemplo'); await p.waitForTimeout(900);
+  assert.equal(await p.locator('#pins .placed').count(), 0, 'volta pra lisa');
+  assert.equal(await total(), 'R$ 55,00');
+  // boton da pessoa nunca é trocado pelo exemplo
+  await next(p); await p.waitForTimeout(500);
+  await tocaFuro(p, tag, 2); await p.click('#tray .pinbtn >> nth=0'); await p.waitForTimeout(500);
+  await p.click('[data-go="0"]'); await p.waitForTimeout(500);
+  assert.equal(await p.isVisible('#verExemplo'), false);
+}
+
+async function vitrineCurta(p, tag) {
+  await prepara(p, []);
+  await p.goto(URL0 + '?r=' + Date.now()); await p.waitForSelector('.stk', { state: 'attached' });
+  const vis = () => p.$$eval('.stk', l => l.filter(x => x.offsetParent).length);
+  const todas = await p.locator('.stk').count();
+  if (tag === 'd') { assert.equal(await vis(), todas); assert.equal(await p.isVisible('#maisVitrine'), false); return; }
+  assert.equal(await vis(), 4);
+  await p.locator('#maisVitrine').scrollIntoViewIfNeeded(); await p.waitForTimeout(900);
+  await p.click('#maisVitrine'); await p.waitForTimeout(400);
+  assert.equal(await vis(), todas); assert.equal(await p.isVisible('#maisVitrine'), false);
+  await p.goto(URL0 + '?r=' + Date.now()); await p.waitForSelector('.stk', { state: 'attached' });
+  await p.locator('.filters').scrollIntoViewIfNeeded(); await p.waitForTimeout(900);
+  const esperado = await p.locator('.stk[data-tags~="personagens"]').count();
+  await p.click('.fchip[data-f="personagens"]'); await p.waitForTimeout(1500);
+  assert.equal(await vis(), esperado, 'filtro mostra todas do tema');
+}
+
 async function precos(p, tag) {
   await prepara(p, []);
   await p.goto(URL0 + '?r=' + Date.now() + '#precos'); await p.waitForSelector('#precoModelos .ptag');
@@ -225,6 +261,8 @@ async function precos(p, tag) {
     await semFuros(p);
     await furoEscolhido(p, tag);
     await nomesEBusca(p, tag);
+    await comecoLiso(p, tag);
+    await vitrineCurta(p, tag);
     await precos(p, tag);
     await fotoMontagem(ctx, tag);
     await hero(p, tag);

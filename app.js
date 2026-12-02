@@ -526,9 +526,9 @@ import { fotoDoPedido } from './foto-pedido.js';
     $('#detail').textContent = n > 1 ? `${n} pares${eco}` : p ? (nBotons(p) ? `${modeloAtual().nome} ${corAtual().nome.toLowerCase()} + ${nBotons(p)} ${nBotons(p) === 1 ? 'boton' : 'botons'}${eco}` : `${modeloAtual().nome} sem personalização`) : 'Nenhum par ainda';
     if (p) {
       const per = porPe(p).map(f => f.length);
-      $('#stageCount').textContent = `${n > 1 ? `Par ${pedido.atual + 1} · ` : ''}${per[0]} + ${per[1]} botons`;
+      $('#stageCount').textContent = `${n > 1 ? `Par ${pedido.atual + 1} · ` : ''}${per[0] + per[1] ? `${per[0]} + ${per[1]} botons` : 'Sem botons'}`;
     }
-    save(); refreshSend();
+    save(); refreshSend(); syncExemplo();
   }
 
   /* passo 3: numeração (só deste par) */
@@ -788,7 +788,28 @@ import { fotoDoPedido } from './foto-pedido.js';
   let tt;
   function toast(t) { const n = $('#toast'); n.textContent = t; n.classList.add('is-on'); clearTimeout(tt); tt = setTimeout(() => n.classList.remove('is-on'), 3400); }
 
-  /* começo: pedido do link > pedido guardado > exemplo */
+  /* exemplo: só quando a pessoa pede, e só num par sem botons */
+  const exemploBtn = $('#verExemplo');
+  let exemplo = null; // { par, botons } do exemplo que está na babuche
+  const noExemplo = () => !!exemplo && exemplo.par === par() && exemplo.botons === JSON.stringify(par().botons);
+  function syncExemplo() {
+    const p = par(), ver = !!p && step === 0 && !!geo?.n && (!nBotons(p) || noExemplo());
+    exemploBtn.hidden = !ver;
+    if (ver) exemploBtn.textContent = noExemplo() ? 'Voltar pra babuche lisa' : 'Ver um exemplo com botons';
+  }
+  exemploBtn.addEventListener('click', () => {
+    if (noExemplo()) { exemplo = null; par().botons = {}; montar(); update(); return; }
+    // 3 em cada pé, como a maioria pede (a ordem dos furos já alterna os pés)
+    const ex = [pick('3d'), pick('3d'), pick('emb', 0), pick('emb', 7), pick('emb', 2), '#M'];
+    geo.ordem.slice(0, 6).forEach((k, j) => {
+      const item = ex[j] === '#M' ? { kind: 'letter', char: 'M' } : INFO[ex[j]] && { kind: 'pin', id: ex[j] };
+      if (item) { par().botons[k] = item; drawPlaced(k, item); }
+    });
+    exemplo = { par: par(), botons: JSON.stringify(par().botons) };
+    update();
+  });
+
+  /* começo: pedido do link > pedido guardado > babuche lisa */
   if (TABS.length) renderTray(TABS[0]);
   let started = false;
   const fromLink = new URLSearchParams(location.search).get('par');
@@ -812,16 +833,6 @@ import { fotoDoPedido } from './foto-pedido.js';
     pedido = { pares: [novoPar(m.id, m.cores?.[0]?.nome ?? '')], atual: 0 };
   }
   trocarPar();
-  if (!started) {
-    // exemplo inicial: 3 em cada pé, como a maioria pede (a ordem dos furos já alterna os pés)
-    const ex = [pick('3d'), pick('3d'), pick('emb', 0), pick('emb', 7), pick('emb', 2), '#M'];
-    geo.ordem.slice(0, 6).forEach((k, j) => {
-      const v = ex[j];
-      if (v === '#M') par().botons[k] = { kind: 'letter', char: 'M' };
-      else if (INFO[v]) par().botons[k] = { kind: 'pin', id: v };
-    });
-    montar();
-  }
   syncReceber(); refreshSend(); go(0, false);
   // link que vai na mensagem: abre direto na foto da montagem
   if (started && fromLink && new URLSearchParams(location.search).has('foto')) {
@@ -869,6 +880,11 @@ import { fotoDoPedido } from './foto-pedido.js';
   }
   const stks = $$('.stk');
   $$('.fchip').forEach(c => { if (c.dataset.f !== 'all' && !stks.some(s => s.dataset.tags.split(' ').includes(c.dataset.f))) c.hidden = true; });
+  // no celular a vitrine começa com 4 fotos; "ver mais" ou um tema abre todas
+  const maisBtn = $('#maisVitrine');
+  if (sheetList && stks.length > 4) { sheetList.classList.add('is-curta'); maisBtn.hidden = false; }
+  const abrirVitrine = () => { if (!sheetList?.classList.contains('is-curta')) return; sheetList.classList.remove('is-curta'); maisBtn.hidden = true; window.ScrollTrigger?.refresh(); };
+  maisBtn?.addEventListener('click', () => { abrirVitrine(); stks[4]?.querySelector('a')?.focus({ preventScroll: true }); });
   let filtering = null;
   function applyFilter(f) {
     const match = s => f === 'all' || s.dataset.tags.split(' ').includes(f);
@@ -899,6 +915,7 @@ import { fotoDoPedido } from './foto-pedido.js';
   }
   $$('.fchip').forEach(chip => chip.addEventListener('click', () => {
     $$('.fchip').forEach(c => c.setAttribute('aria-pressed', String(c === chip)));
+    abrirVitrine();
     applyFilter(chip.dataset.f);
   }));
 

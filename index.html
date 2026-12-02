@@ -4,10 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Babuche Storee · Babuches personalizadas em Hortolândia</title>
-  <meta name="description" content="Babuches personalizadas no Jardim Amanda, Hortolândia. Escolha a cor, os pins e a inicial do nome. Babuche a partir de R$ 55, para adultos e crianças.">
+  <meta name="description" content="Babuches personalizadas no Jardim Amanda, Hortolândia. Escolha a cor, os botons e a inicial do nome. Babuche a partir de R$ 55, para adultos e crianças.">
   <meta property="og:title" content="Babuche Storee · Babuches personalizadas em Hortolândia">
-  <meta property="og:description" content="Monte a sua: cor, pins 3D, emborrachados e dourados, e a inicial de quem vai usar.">
-  <meta property="og:image" content="img/b03.jpg">
+  <meta property="og:description" content="Monte a sua: cor, botons 3D, emborrachados e dourados, e a inicial de quem vai usar.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:url" content="https://nullfeel.github.io/babuche-storee-preview/">
+  <meta property="og:image" content="https://nullfeel.github.io/babuche-storee-preview/img/previa-link.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Babuche personalizada com pompom, laços e inicial">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#FFF4E8">
   <link rel="icon" href="img/logo.jpg">
   <link rel="preload" href="lib/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
@@ -101,7 +108,7 @@
           <span class="w" data-t="titulo1">Babuches</span>
           <span class="w w--pink" data-t="titulo2">personalizadas</span>
         </h1>
-        <p class="hero__sub" data-t="sub">Escolha a cor, os pins e até a inicial de quem vai ganhar. Babuche a partir de <b data-preco="babuche">R$&nbsp;55</b>, para adultos e crianças.</p>
+        <p class="hero__sub" data-t="sub">Escolha a cor, os botons e até a inicial de quem vai ganhar. Babuche a partir de <b data-preco="babuche">R$&nbsp;55</b>, para adultos e crianças.</p>
         <div class="hero__actions">
           <a class="btn btn--pink btn--big" data-t="botao1" href="#monte">Montar a minha</a>
           <a class="btn btn--white btn--big" data-t="botao2" href="#vitrine">Ver as prontas</a>
@@ -110,7 +117,7 @@
 
       <div class="hero__art">
         <div class="bubble" aria-hidden="true">Clica em mim!</div>
-        <button class="babu" id="babu" type="button" aria-label="Babu, a babuche mascote. Clique para colocar um pin nela">
+        <button class="babu" id="babu" type="button" aria-label="Babu, a babuche mascote. Clique para colocar um boton nela">
           <svg viewBox="0 0 420 290" aria-hidden="true">
             <ellipse class="babu__shadow" cx="216" cy="270" rx="176" ry="13" fill="#3A1D2C" opacity=".14"/>
             <g class="babu__body">
@@ -166,6 +173,7 @@
           </div>
           <svg id="pair" viewBox="0 0 460 440" role="img" aria-label="Prévia do par de babuches"><g id="shoes"></g></svg>
           <div class="stage__acao" id="stageAcao" hidden aria-live="polite"><span id="stageAcaoTxt"></span><button type="button" class="btn btn--white" id="stageTirar" hidden>Tirar</button><button type="button" class="stage__x" id="stageCancelar" aria-label="Cancelar">&times;</button></div>
+          <button type="button" class="stage__exemplo" id="verExemplo" hidden>Ver um exemplo com botons</button>
 
         </div>
 
@@ -281,12 +289,13 @@
         <li class="stk" data-tags="nomes"><a href="https://www.instagram.com/babuche_storee/p/DgaqlANJaB8/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b01.jpg" alt="Babuche verde com bolas de futebol e o nome LUCAS" loading="lazy"></span><span class="stk__name">Nome + futebol</span></a></li>
         <li class="stk" data-tags="lacos personagens"><a href="https://www.instagram.com/babuche_storee/p/Dgae4-JJVAY/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b04.jpg" alt="Babuche branca com laços rosa, flores e estrelinhas" loading="lazy"></span><span class="stk__name">Laços e flores</span></a></li>
         <li class="stk" data-tags="personagens"><a href="https://www.instagram.com/babuche_storee/p/DgX-_tCJQe_/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b07.jpg" alt="Babuche rosa com personagens em 3D de ursinho e tigre" loading="lazy"></span><span class="stk__name">Botons 3D</span></a></li>
-        <li class="stk" data-tags="personagens nomes"><a href="https://www.instagram.com/babuche_storee/p/DgX4pcmpTvA/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b10.jpg" alt="Babuche preta com pins de herói e estrelas azuis" loading="lazy"></span><span class="stk__name">Heróis</span></a></li>
+        <li class="stk" data-tags="personagens nomes"><a href="https://www.instagram.com/babuche_storee/p/DgX4pcmpTvA/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b10.jpg" alt="Babuche preta com botons de herói e estrelas azuis" loading="lazy"></span><span class="stk__name">Heróis</span></a></li>
         <li class="stk" data-tags="lacos personagens"><a href="https://www.instagram.com/babuche_storee/p/DgX-w2nJUST/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b08.jpg" alt="Babuche cinza com laços verdes e estrelas" loading="lazy"></span><span class="stk__name">Cinza + verde</span></a></li>
-        <li class="stk" data-tags="personagens"><a href="https://www.instagram.com/babuche_storee/p/DgYAH-PJU5q/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b06.jpg" alt="Babuche rosa com alça branca e pins rosa" loading="lazy"></span><span class="stk__name">Tudo rosa</span></a></li>
-        <li class="stk" data-tags="pompons"><a href="https://www.instagram.com/babuche_storee/p/DgX-n0mJYtC/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b09.jpg" alt="Babuche rosa clara com pins de academia e pompom" loading="lazy"></span><span class="stk__name">Fitness</span></a></li>
+        <li class="stk" data-tags="personagens"><a href="https://www.instagram.com/babuche_storee/p/DgYAH-PJU5q/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b06.jpg" alt="Babuche rosa com alça branca e botons rosa" loading="lazy"></span><span class="stk__name">Tudo rosa</span></a></li>
+        <li class="stk" data-tags="pompons"><a href="https://www.instagram.com/babuche_storee/p/DgX-n0mJYtC/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b09.jpg" alt="Babuche rosa clara com botons de academia e pompom" loading="lazy"></span><span class="stk__name">Fitness</span></a></li>
         <li class="stk" data-tags="nomes pompons"><a href="https://www.instagram.com/babuche_storee/p/DgX2levpa0Q/" target="_blank" rel="noopener"><span class="stk__img"><img src="img/b11.jpg" alt="Babuche cinza com pompons azuis e letras formando HELLO" loading="lazy"></span><span class="stk__name">Nome em letras</span></a></li>
         </ul>
+        <button type="button" class="btn btn--pink mais-vitrine" id="maisVitrine" hidden>Ver mais babuches</button>
         <div class="sheet__foot">
           <p>Tem mais modelos novos toda semana no Instagram.</p>
           <a class="btn btn--white" data-link="insta" href="https://www.instagram.com/babuche_storee/" target="_blank" rel="noopener">Ver no Instagram</a>
@@ -306,7 +315,7 @@
       <div class="gift__text">
         <p class="label label--red" data-t="preEtiqueta">Presente de Natal</p>
         <h2 id="gift-h" class="toon toon--pink" data-t="preTitulo">Mãe e filha combinando até no pé</h2>
-        <p data-t="preTexto">Dois pares iguais, um adulto e um infantil, cada um com a inicial de quem vai usar. A gente monta a dupla com os pins que vocês escolherem.</p>
+        <p data-t="preTexto">Dois pares iguais, um adulto e um infantil, cada um com a inicial de quem vai usar. A gente monta a dupla com os botons que vocês escolherem.</p>
         <a class="btn btn--pink btn--big" href="#monte">Montar a minha</a>
       </div>
     </div>
@@ -371,7 +380,7 @@
       <div class="party__text">
         <p class="label label--ink">Festas e eventos</p>
         <h2 id="fes-h" class="toon toon--white" data-t="fesTitulo">Leve o stand da Babuche pra sua festa</h2>
-        <p data-t="fesTexto">Aniversário, chá, evento da escola ou da empresa: a gente leva babuches, pins e acessórios pra montar no local. Chame no WhatsApp com a data e o número de convidados.</p>
+        <p data-t="fesTexto">Aniversário, chá, evento da escola ou da empresa: a gente leva babuches, botons e acessórios pra montar no local. Chame no WhatsApp com a data e o número de convidados.</p>
         <a class="btn btn--white btn--big" data-link="wpp" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">Pedir orçamento do stand</a>
       </div>
       <div class="party__art" aria-hidden="true">
@@ -404,7 +413,7 @@
           <span data-loja="bairro">Jardim Amanda 2 · Hortolândia/SP</span>
         </a>
         <p class="horario" id="horario" hidden></p>
-        <p data-t="visTexto">Dá pra ver as cores, provar a numeração e escolher os pins com calma. Pra confirmar o horário, chame antes no WhatsApp.</p>
+        <p data-t="visTexto">Dá pra ver as cores, provar a numeração e escolher os botons com calma. Pra confirmar o horário, chame antes no WhatsApp.</p>
         <div class="visit__actions">
           <a class="btn btn--pink btn--big" data-link="mapa" href="https://www.google.com/maps/search/?api=1&query=Av.+Cora+Coralina,+207,+Jardim+Amanda,+Hortol%C3%A2ndia+SP" target="_blank" rel="noopener">Abrir no mapa</a>
           <a class="btn btn--white btn--big" data-link="insta" href="https://www.instagram.com/babuche_storee/" target="_blank" rel="noopener">Instagram</a>
@@ -443,7 +452,7 @@
   <div class="wrap footer__in">
     <div class="footer__brand">
       <img data-foto="logo" src="img/logo.jpg" alt="" width="72" height="72">
-      <p><b>Babuche Storee</b><br>Babuches personalizadas, pins e acessórios. Jardim Amanda, Hortolândia/SP.</p>
+      <p><b>Babuche Storee</b><br>Babuches personalizadas, botons e acessórios. Jardim Amanda, Hortolândia/SP.</p>
     </div>
     <nav class="footer__nav" aria-label="Rodapé">
       <a href="#monte">Monte a sua</a>
