@@ -1,4 +1,5 @@
 // Pares do pedido: ordem automática dos furos, link de compartilhar (v2, e o v1 antigo) e limpeza contra o catálogo.
+import { GRADES } from './preco.js';
 
 // ordem em que o desenho antigo (14 furos por pé) enchia os furos; serve para abrir links v1
 export const LEGADO_ORDEM = [3, 6, 7, 10, 2, 4, 5, 8, 9, 11, 0, 1, 12, 13];
@@ -75,7 +76,9 @@ export function limpar(pedido, cat) {
     const m = modelos.get(p.modelo);
     const cor = m.cores?.some(c => c.nome === p.cor) ? p.cor : (m.cores?.[0]?.nome ?? '');
     const botons = Object.fromEntries(Object.entries(p.botons || {}).filter(([f, b]) => +f < (m.furos?.length || 0) && (b.kind === 'letter' || cat.pins[b.id])));
-    return { modelo: p.modelo, cor, tamanho: p.tamanho || '', botons };
+    const t = p.tamanho || '';
+    const tamanho = t && t !== '?' && m.grades?.length && !m.grades.some(g => GRADES[g]?.includes(t)) ? '' : t;
+    return { modelo: p.modelo, cor, tamanho, botons };
   });
   if (!pares.length) {
     const m = [...modelos.values()][0];

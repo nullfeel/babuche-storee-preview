@@ -80,3 +80,10 @@ test('furo apagado no painel não muda os outros botons de lugar', () => {
   const r = limpar(decodificar(t, c2), c2);
   assert.deepEqual(r.pares[0].botons, { 4: { kind: 'pin', id: 'hello-kitty' } });
 });
+
+test('limpar tira o número que o modelo não tem mais', () => {
+  const c = cat(); c.modelos[0].grades = ['Adulto'];
+  const ped = { pares: ['25/26', '39/40', '?', ''].map(tamanho => ({ ...novoPar('tradicional', 'Rosa'), tamanho })), atual: 0 };
+  assert.deepEqual(limpar(ped, c).pares.map(p => p.tamanho), ['', '39/40', '?', '']);
+  assert.equal(limpar(ped, cat()).pares[0].tamanho, '25/26'); // modelo sem grades: não mexe
+});
