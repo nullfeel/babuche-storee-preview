@@ -211,14 +211,20 @@ async function comecoLiso(p, tag) {
   // exemplo que ficou salvo não volta quando reabre o site
   await p.click('#verExemplo'); await p.waitForTimeout(700);
   await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]'); await p.waitForTimeout(900);
-  assert.equal(await p.locator('#pins .placed').count(), 0, 'reabre sem boton'); assert.equal(await total(), 'R$ 55,00');
+  assert.equal(await p.locator('#pins .placed').count(), 0, 'reabre sem boton'); assert.equal(await p.isVisible('#continuar'), false); assert.equal(await total(), 'R$ 55,00');
   // boton da pessoa nunca é trocado pelo exemplo
   await next(p); await p.waitForTimeout(500);
   await tocaFuro(p, tag, 2); await p.click('#tray .pinbtn >> nth=0'); await p.waitForTimeout(500);
   await p.click('[data-go="0"]'); await p.waitForTimeout(500);
   assert.equal(await p.isVisible('#verExemplo'), false);
-  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#pins .placed');
-  assert.equal(await p.locator('#pins .placed').count(), 1, 'o que a pessoa montou continua salvo');
+  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]'); await p.waitForTimeout(900);
+  assert.equal(await p.locator('#pins .placed').count(), 0, 'reabre sempre vazio'); assert.equal(await total(), 'R$ 55,00');
+  // recarregar de novo, ou só olhar o exemplo, não perde o que estava guardado
+  await p.click('#verExemplo'); await p.waitForTimeout(500);
+  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]'); await p.waitForTimeout(900);
+  await p.click('#continuar'); await p.waitForTimeout(500);
+  assert.equal(await p.locator('#pins .placed').count(), 1, 'continuar traz a montagem de volta');
+  assert.equal(await p.isVisible('#continuar'), false);
 }
 
 async function vitrineCurta(p, tag) {

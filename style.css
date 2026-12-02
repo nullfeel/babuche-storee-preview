@@ -634,6 +634,7 @@ section { position: relative; }
 
 /* exemplo no palco, vitrine curta e página mais curta no celular */
 .stage__exemplo { display: block; margin: 10px auto 0; min-height: 44px; padding: 0 18px; border: 3px solid var(--ink); border-radius: 999px; background: var(--butter); color: var(--ink); font: 900 15px/1 var(--text); cursor: pointer; }
+.stage__exemplo--cont { background: #fff; }
 .stage__exemplo[hidden] { display: none; }
 .mais-vitrine { display: none; }
 @media (max-width: 560px) {

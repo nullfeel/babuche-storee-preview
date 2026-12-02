@@ -583,9 +583,13 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
 
   /* guardar o pedido (recarregar não perde) e link do pedido montado */
   let restoring = false;
+  // o site abre sempre vazio; a montagem anterior fica guardada até a pessoa continuar ou começar outra
+  let guardado = null;
+  const vazio = () => pedido.pares.length === 1 && !par().tamanho && (!nBotons(par()) || noExemplo());
   function save() {
     if (restoring) return;
-    try { localStorage.setItem('babuche-pedido', JSON.stringify({ t: codificar(pedido, CATC), who: { nome: who.nome.value, receber: who.receber.value, bairro: who.bairro.value, obs: who.obs.value, zona: zonaAtual(), pagar: pagarCom() } })); } catch { /* modo privado */ }
+    if (guardado && !vazio()) guardado = null;
+    try { localStorage.setItem('babuche-pedido', JSON.stringify({ t: codificar(guardado || pedido, CATC), who: { nome: who.nome.value, receber: who.receber.value, bairro: who.bairro.value, obs: who.obs.value, zona: zonaAtual(), pagar: pagarCom() } })); } catch { /* modo privado */ }
   }
   function restore(ped, w) {
     if (!ped) return false;
@@ -813,8 +817,10 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
   function syncExemplo() {
     const p = par(), ver = !!p && step === 0 && !!geo?.n && (!nBotons(p) || noExemplo());
     exemploBtn.hidden = !ver;
+    $('#continuar').hidden = !guardado || step !== 0;
     if (ver) exemploBtn.textContent = noExemplo() ? 'Voltar pra babuche lisa' : 'Ver um exemplo com botons';
   }
+  $('#continuar').addEventListener('click', () => { if (!guardado) return; pedido = guardado; guardado = null; exemplo = null; trocarPar(); });
   exemploBtn.addEventListener('click', () => {
     if (noExemplo()) { exemplo = null; par().botons = {}; montar(); update(); return; }
     for (const [k, item] of Object.entries(botonsExemplo(modeloAtual()))) { par().botons[k] = item; drawPlaced(+k, item); }
@@ -822,7 +828,7 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
     update();
   });
 
-  /* começo: pedido do link > pedido guardado > babuche lisa */
+  /* começo: pedido do link > babuche lisa */
   if (TABS.length) renderTray(TABS[0]);
   let started = false;
   const fromLink = new URLSearchParams(location.search).get('par');
@@ -842,6 +848,8 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
     } catch { /* nada guardado */ }
     // o exemplo não é escolha da pessoa: se foi ele que ficou guardado, o par reabre liso
     if (started) pedido.pares.forEach(p => { if (!p.tamanho && MOD[p.modelo] && igual(p.botons, botonsExemplo(MOD[p.modelo]))) p.botons = {}; });
+    if (started && pedido.pares.some(p => p.tamanho || nBotons(p))) guardado = pedido;
+    started = false;
   }
   if (!started) {
     const m = MODELOS[0];
