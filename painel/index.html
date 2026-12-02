@@ -75,7 +75,7 @@
       <div class="view__head">
         <div>
           <h1>Loja</h1>
-          <p class="sub">Para onde vão os pedidos e quanto custa cada coisa. Um boton pode ter preço próprio.</p>
+          <p class="sub">Para onde vão os pedidos, preços, modelos e combos.</p>
         </div>
       </div>
       <form class="prices" id="priceForm">
@@ -88,6 +88,22 @@
         <label class="price"><span>Cada letra do nome</span><span class="money"><i>R$</i><input name="letra" type="number" inputmode="decimal" min="0" step="0.5" required></span></label>
         <button class="btn btn--pink btn--wide" type="submit">Salvar</button>
       </form>
+
+      <div class="mgr">
+        <div class="view__head">
+          <div><h2>Modelos</h2><p class="sub">Foto, preço, cores e os furos onde os botons encaixam.</p></div>
+          <button class="btn btn--pink" type="button" id="newModelo"><span aria-hidden="true">+</span> Novo</button>
+        </div>
+        <ul class="grid grid--models" id="modelList"></ul>
+      </div>
+
+      <div class="mgr">
+        <div class="view__head">
+          <div><h2>Combos</h2><p class="sub">Ligue um combo e o site dá o desconto sozinho.</p></div>
+          <button class="btn btn--pink" type="button" id="newCombo"><span aria-hidden="true">+</span> Novo</button>
+        </div>
+        <ul class="combo-list" id="comboList"></ul>
+      </div>
     </section>
   </main>
 
@@ -203,6 +219,76 @@
 
     <button class="btn btn--pink btn--wide" type="submit" id="saveBtn">Salvar</button>
     <button class="btn btn--danger btn--wide" type="button" id="deleteBtn" hidden>Apagar</button>
+  </form>
+</dialog>
+
+<!-- ===== Modelo ===== -->
+<dialog class="sheet" id="modeloSheet" aria-labelledby="modeloTitle">
+  <div class="sheet__bar">
+    <span></span>
+    <h2 id="modeloTitle">Modelo</h2>
+    <button type="button" class="iconbtn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <form class="step" id="modeloForm" novalidate>
+    <div id="furosBox"></div>
+    <label class="btn btn--white btn--wide">
+      <input type="file" accept="image/*" class="file" id="modeloFoto">
+      <span id="modeloFotoTxt">Trocar a foto do modelo</span>
+    </label>
+    <p class="hint">Foto da babuche <b>lisa, sem botons</b>, de lado como no Instagram, num fundo liso. O fundo sai sozinho.</p>
+    <label class="check"><input type="checkbox" name="tingir"> Pintar a foto nas cores que não têm foto própria</label>
+
+    <label class="field">Nome<input name="nome" maxlength="30" placeholder="Ex.: Plataforma" required></label>
+    <div class="row2">
+      <label class="field money-field">Preço do par<span class="money"><i>R$</i><input name="preco" type="number" inputmode="decimal" min="0" step="0.5" required></span></label>
+      <label class="field money-field">Infantil <small>(se for outro)</small><span class="money"><i>R$</i><input name="precoInfantil" type="number" inputmode="decimal" min="0" step="0.5"></span></label>
+    </div>
+    <fieldset class="field">
+      <legend>Numerações</legend>
+      <label class="check"><input type="checkbox" name="grade" value="Infantil"> Infantil (21/22 a 33/34)</label>
+      <label class="check"><input type="checkbox" name="grade" value="Adulto"> Adulto (35/36 a 43/44)</label>
+    </fieldset>
+    <fieldset class="field">
+      <legend>Cores <small>(foto própria é opcional)</small></legend>
+      <ul class="cores" id="corList"></ul>
+      <button type="button" class="btn btn--white" id="addCor"><span aria-hidden="true">+</span> Cor</button>
+    </fieldset>
+    <label class="check"><input type="checkbox" name="ativo"> Mostrar no site</label>
+    <div class="order" id="modeloOrder">
+      <span>Posição</span>
+      <button type="button" class="btn btn--white" data-mmove="-1">← Antes</button>
+      <button type="button" class="btn btn--white" data-mmove="1">Depois →</button>
+    </div>
+    <button class="btn btn--pink btn--wide" type="submit">Salvar modelo</button>
+    <button class="btn btn--danger btn--wide" type="button" id="apagarModelo">Apagar modelo</button>
+  </form>
+</dialog>
+
+<!-- ===== Combo ===== -->
+<dialog class="sheet" id="comboSheet" aria-labelledby="comboTitle">
+  <div class="sheet__bar">
+    <span></span>
+    <h2 id="comboTitle">Combo</h2>
+    <button type="button" class="iconbtn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <form class="step" id="comboForm" novalidate>
+    <label class="field">Nome<input name="nome" maxlength="50" placeholder="Ex.: 3 babuches por R$100" required></label>
+    <fieldset class="field">
+      <legend>O combo é de</legend>
+      <div class="seg seg--2" id="comboTipo" role="radiogroup">
+        <button type="button" role="radio" data-tipo="pares">Pares de babuche</button>
+        <button type="button" role="radio" data-tipo="botons">Botons</button>
+      </div>
+    </fieldset>
+    <label class="field">Vale para<select name="alvo"></select></label>
+    <div class="row2">
+      <label class="field">Quantos<input name="qtd" type="number" inputmode="numeric" min="2" step="1" required></label>
+      <label class="field money-field">Por<span class="money"><i>R$</i><input name="preco" type="number" inputmode="decimal" min="0" step="0.5" required></span></label>
+    </div>
+    <p class="frase" id="comboFrase" aria-live="polite"></p>
+    <label class="check"><input type="checkbox" name="ativo"> Combo ligado (vale no site)</label>
+    <button class="btn btn--pink btn--wide" type="submit">Salvar combo</button>
+    <button class="btn btn--danger btn--wide" type="button" id="apagarCombo">Apagar combo</button>
   </form>
 </dialog>
 

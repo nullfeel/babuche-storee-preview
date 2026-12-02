@@ -1,12 +1,14 @@
 import * as S from '../store.js';
 import { autoMask, wandErase, circleMask, applyMask, bbox } from '../recorte-core.js';
+import { calcularPedido } from '../preco.js';
+import { abrirFuros } from './furos.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: Number(v) % 1 ? 2 : 0 });
 
-let data = { precos: {}, pins: [], posts: [] };
+let data = { precos: {}, pins: [], posts: [], modelos: [], combos: [] };
 let pinFilter = 'all';
 
 /* ---------------- avisos ---------------- */
@@ -55,7 +57,7 @@ $$('.tabbar [data-go]').forEach(b => b.addEventListener('click', () => {
 }));
 
 /* ---------------- listas ---------------- */
-function render() { renderPins(); renderPosts(); }
+function render() { renderPins(); renderPosts(); renderModelos(); renderCombos(); }
 
 function renderPins() {
   const counts = { all: data.pins.length };
@@ -419,5 +421,237 @@ $$('#orderRow [data-move]').forEach(b => b.addEventListener('click', async () =>
   try { await S.reorder(ed.kind, list.map(x => x.id)); render(); toast(`Agora é o ${j + 1}º da lista.`); }
   catch (err) { fail(err, 'mudar a posição'); }
 }));
+
+
+/* ================= modelos ================= */
+const GRADE_TXT = { Infantil: 'infantil', Adulto: 'adulto' };
+const uidM = () => Math.random().toString(36).slice(2, 8);
+function renderModelos() {
+  const list = data.modelos || [];
+  $('#modelList').innerHTML = list.length ? list.map(m => `
+    <li><button type="button" class="card mcard ${m.ativo ? '' : 'is-off'}" data-id="${esc(m.id)}">
+      <span class="card__img card__img--modelo">${m.foto ? `<img src="${esc(S.fotoUrl(m.mini || m.foto))}" alt="" loading="lazy">` : '<i>sem foto</i>'}</span>
+      <span class="card__name">${esc(m.nome)}</span>
+      <span class="card__meta">${brl(m.preco)}${typeof m.precoInfantil === 'number' ? ` · infantil ${brl(m.precoInfantil)}` : ''}</span>
+      <span class="card__meta">${(m.cores || []).length} cores · ${(m.furos || []).length} furos</span>
+    </button></li>`).join('')
+    : '<li class="empty">Nenhum modelo. Toque em “Novo”.</li>';
+  $$('#modelList .mcard').forEach(c => c.addEventListener('click', () => abrirModelo(data.modelos.find(m => m.id === c.dataset.id))));
+}
+
+const msheet = $('#modeloSheet'), mform = $('#modeloForm');
+let em = null, furosUI = null;
+$$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+[msheet, $('#comboSheet')].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+
+function abrirModelo(m = null) {
+  em = m ? structuredClone(m) : { id: 'm-' + uidM(), nome: '', preco: data.precos.babuche ?? 55, precoInfantil: null, grades: ['Adulto'], ativo: true, ordem: (data.modelos || []).length, foto: '', tingir: true, divisa: 0.5, furos: [], cores: [{ nome: 'Rosa', hex: '#FF9EC6' }] };
+  em._novo = !m;
+  $('#modeloTitle').textContent = m ? 'Editar modelo' : 'Novo modelo';
+  mform.nome.value = em.nome;
+  mform.preco.value = em.preco ?? '';
+  mform.precoInfantil.value = em.precoInfantil ?? '';
+  $$('[name=grade]', mform).forEach(c => (c.checked = (em.grades || []).includes(c.value)));
+  mform.ativo.checked = em.ativo !== false;
+  mform.tingir.checked = em.tingir !== false;
+  $('#modeloOrder').hidden = !m;
+  $('#apagarModelo').hidden = !m;
+  $('#modeloFotoTxt').textContent = em.foto ? 'Trocar a foto do modelo' : 'Subir a foto do modelo';
+  renderCores();
+  montarFuros();
+  msheet.showModal();
+}
+$('#newModelo').addEventListener('click', () => abrirModelo());
+
+function montarFuros() {
+  furosUI?.destruir();
+  const amostras = data.pins.filter(p => p.ativo).slice(0, 8).map(p => S.fotoUrl(p.foto));
+  furosUI = abrirFuros($('#furosBox'), em, () => {}, { amostras });
+}
+
+function renderCores() {
+  $('#corList').innerHTML = em.cores.map((c, i) => `
+    <li class="cor-row" data-i="${i}">
+      <input type="color" name="corHex" value="${esc(c.hex)}" aria-label="Cor">
+      <input name="corNome" value="${esc(c.nome)}" maxlength="20" placeholder="Nome da cor" aria-label="Nome da cor">
+      <label class="cor-foto" title="Foto nesta cor (opcional)">${c.foto || c._fotoUrl ? `<img src="${esc(c._fotoUrl || S.fotoUrl(c.foto))}" alt="">` : 'Foto'}<input type="file" accept="image/*" data-cor-foto hidden></label>
+      <button type="button" class="iconbtn" data-cor-del aria-label="Tirar a cor ${esc(c.nome)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </li>`).join('');
+  $$('.cor-row', $('#corList')).forEach(row => {
+    const c = em.cores[+row.dataset.i];
+    row.querySelector('[name=corHex]').addEventListener('input', e => (c.hex = e.target.value));
+    row.querySelector('[name=corNome]').addEventListener('input', e => (c.nome = e.target.value));
+    row.querySelector('[data-cor-del]').addEventListener('click', () => { if (em.cores.length < 2) { toast('O modelo precisa de pelo menos uma cor.'); return; } em.cores.splice(+row.dataset.i, 1); renderCores(); });
+    row.querySelector('[data-cor-foto]').addEventListener('change', async e => {
+      const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+      busy('Preparando a foto…');
+      try { const r = await prepararFotoModelo(f); c._fotoBlob = r.blob; c._fotoUrl = URL.createObjectURL(r.blob); busy(); renderCores(); }
+      catch (err) { fail(err, 'abrir essa foto'); }
+    });
+  });
+}
+$('#addCor').addEventListener('click', () => { em.cores.push({ nome: '', hex: '#FFE07A' }); renderCores(); $$('#corList [name=corNome]').at(-1).focus(); });
+
+// foto do modelo: até 1400px de largura, com o fundo tirado; se o recorte sobrar pouco, fica a foto inteira
+async function prepararFotoModelo(file) {
+  const img = await loadImage(file);
+  const k = Math.min(1, 1400 / img.width), w = Math.round(img.width * k), h = Math.round(img.height * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, w, h);
+  const id = g.getImageData(0, 0, w, h);
+  const mask = autoMask(id.data, w, h, 40).mask;
+  const bb = bbox(mask, w, h);
+  let out = c, semFundo = false;
+  if (bb && bb.w * bb.h > w * h * 0.1) {
+    g.putImageData(new ImageData(applyMask(id.data, w, h, mask), w, h), 0, 0);
+    out = document.createElement('canvas'); out.width = bb.w; out.height = bb.h;
+    out.getContext('2d').drawImage(c, bb.x, bb.y, bb.w, bb.h, 0, 0, bb.w, bb.h);
+    semFundo = true;
+  }
+  let blob = await toBlob(out, 'image/webp', 0.88);
+  if (!blob || blob.type !== 'image/webp') blob = await toBlob(out, 'image/png');
+  return { blob, aspecto: Math.round(out.width / out.height * 10000) / 10000, semFundo };
+}
+$('#modeloFoto').addEventListener('change', async e => {
+  const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+  busy('Tirando o fundo…');
+  try {
+    const r = await prepararFotoModelo(f);
+    em._fotoBlob = r.blob; em.aspecto = r.aspecto;
+    em.foto = URL.createObjectURL(r.blob); // só pra prévia; troca pela url salva ao salvar
+    mform.tingir.checked = r.semFundo;
+    if (em.furos.length && !confirm('Foto nova: apagar os furos marcados na foto antiga?')) { /* mantém */ } else em.furos = [];
+    busy(); montarFuros(); $('#modeloFotoTxt').textContent = 'Trocar a foto do modelo';
+    toast(r.semFundo ? 'Pronto! Agora toque nos furos da foto.' : 'Não consegui tirar o fundo; a foto fica inteira.');
+  } catch (err) { fail(err, 'abrir essa foto'); }
+});
+
+mform.addEventListener('submit', async e => {
+  e.preventDefault();
+  const nome = mform.nome.value.trim();
+  const preco = Number(String(mform.preco.value).replace(',', '.'));
+  const pi = String(mform.precoInfantil.value).trim();
+  const grades = $$('[name=grade]:checked', mform).map(c => c.value);
+  if (!nome) { toast('Dê um nome ao modelo.'); mform.nome.focus(); return; }
+  if (!(preco >= 0) || mform.preco.value === '') { toast('Coloque o preço do par.'); mform.preco.focus(); return; }
+  if (!grades.length) { toast('Marque pelo menos uma numeração.'); return; }
+  if (em.cores.some(c => !c.nome.trim())) { toast('Dê um nome pra cada cor.'); return; }
+  if (!em.foto) { toast('Falta a foto do modelo.'); return; }
+  busy('Salvando…');
+  try {
+    const m = { ...em, nome, preco, precoInfantil: pi === '' ? null : Number(pi.replace(',', '.')), grades, ativo: mform.ativo.checked, tingir: mform.tingir.checked };
+    if (m._fotoBlob) { m.foto = await S.uploadFoto(m._fotoBlob, 'modelos'); m.mini = null; }
+    m.cores = await Promise.all(m.cores.map(async c => { const x = { nome: c.nome.trim(), hex: c.hex }; if (c._fotoBlob) x.foto = await S.uploadFoto(c._fotoBlob, 'modelos'); else if (c.foto) x.foto = c.foto; return x; }));
+    for (const k of Object.keys(m)) if (k.startsWith('_')) delete m[k];
+    if (!m.mini) delete m.mini;
+    const list = [...(data.modelos || [])];
+    const i = list.findIndex(x => x.id === m.id);
+    if (i >= 0) list[i] = m; else list.push(m);
+    await S.saveModelos(list);
+    data.modelos = list;
+    msheet.close(); renderModelos(); renderCombos(); busy();
+    toast(S.live ? 'Modelo salvo! Já vale no site.' : 'Modelo salvo neste aparelho.');
+  } catch (err) { fail(err, 'salvar o modelo'); }
+});
+$('#apagarModelo').addEventListener('click', async () => {
+  if ((data.modelos || []).length < 2) { toast('O site precisa de pelo menos um modelo.'); return; }
+  if (!confirm(`Apagar o modelo “${em.nome}”? Não dá pra desfazer.`)) return;
+  busy('Apagando…');
+  try { const list = data.modelos.filter(x => x.id !== em.id); await S.saveModelos(list); data.modelos = list; msheet.close(); renderModelos(); busy(); toast('Modelo apagado.'); }
+  catch (err) { fail(err, 'apagar o modelo'); }
+});
+$$('[data-mmove]').forEach(b => b.addEventListener('click', async () => {
+  const list = data.modelos, i = list.findIndex(x => x.id === em.id), j = i + Number(b.dataset.mmove);
+  if (j < 0 || j >= list.length) { toast(j < 0 ? 'Já é o primeiro.' : 'Já é o último.'); return; }
+  [list[i], list[j]] = [list[j], list[i]];
+  list.forEach((x, k) => (x.ordem = k)); em.ordem = j;
+  try { await S.saveModelos(list); renderModelos(); toast(`Agora é o ${j + 1}º.`); } catch (err) { fail(err, 'mudar a posição'); }
+}));
+
+/* ================= combos ================= */
+const ALVO_BOTON = { todos: 'Qualquer boton', emb: 'Emborrachados', '3d': 'Botons 3D', ouro: 'Dourados e strass', letra: 'Letras' };
+const comboDesc = c => `${c.qtd} ${c.tipo === 'pares' ? (c.alvo === 'todos' ? 'pares de qualquer modelo' : `pares de ${data.modelos.find(m => m.id === c.alvo)?.nome || c.alvo}`) : (ALVO_BOTON[c.alvo] || c.alvo).toLowerCase()} por ${brl(c.preco)}`;
+function renderCombos() {
+  const list = data.combos || [];
+  $('#comboList').innerHTML = list.length ? list.map(c => `
+    <li class="combo-row">
+      <label class="switch"><input type="checkbox" data-ativo="${esc(c.id)}" ${c.ativo ? 'checked' : ''} aria-label="Ligar ${esc(c.nome)}"><span></span></label>
+      <button type="button" class="combo-row__nome" data-edit="${esc(c.id)}">${esc(c.nome)}<small>${esc(comboDesc(c))}</small></button>
+    </li>`).join('') : '<li class="empty">Nenhum combo ainda.</li>';
+  $$('#comboList [data-ativo]').forEach(i => i.addEventListener('change', async () => {
+    const list = data.combos.map(c => (c.id === i.dataset.ativo ? { ...c, ativo: i.checked } : c));
+    try { await S.saveCombos(list); data.combos = list; toast(i.checked ? 'Combo ligado.' : 'Combo desligado.'); } catch (err) { i.checked = !i.checked; fail(err, 'salvar o combo'); }
+  }));
+  $$('#comboList [data-edit]').forEach(b => b.addEventListener('click', () => abrirCombo(data.combos.find(c => c.id === b.dataset.edit))));
+}
+
+const csheet = $('#comboSheet'), cform = $('#comboForm');
+let ec = null;
+function abrirCombo(c = null) {
+  ec = c ? { ...c } : { id: 'c-' + uidM(), nome: '', tipo: 'pares', alvo: 'todos', qtd: 2, preco: 100, ativo: false };
+  $('#comboTitle').textContent = c ? 'Editar combo' : 'Novo combo';
+  cform.nome.value = ec.nome; cform.qtd.value = ec.qtd; cform.preco.value = ec.preco; cform.ativo.checked = ec.ativo;
+  $('#apagarCombo').hidden = !c;
+  setTipo(ec.tipo, ec.alvo);
+  csheet.showModal();
+}
+$('#newCombo').addEventListener('click', () => abrirCombo());
+function setTipo(tipo, alvo) {
+  ec.tipo = tipo;
+  $$('#comboTipo [data-tipo]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.tipo === tipo)));
+  const ops = tipo === 'pares' ? [['todos', 'Qualquer modelo'], ...(data.modelos || []).map(m => [m.id, m.nome])] : Object.entries(ALVO_BOTON);
+  cform.alvo.innerHTML = ops.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+  cform.alvo.value = ops.some(([v]) => v === alvo) ? alvo : 'todos';
+  frase();
+}
+$$('#comboTipo [data-tipo]').forEach(b => b.addEventListener('click', () => setTipo(b.dataset.tipo, 'todos')));
+// exemplo ao vivo com os preços de verdade
+function frase() {
+  const qtd = Math.max(0, Math.floor(Number(cform.qtd.value))), preco = Number(String(cform.preco.value).replace(',', '.'));
+  const out = $('#comboFrase');
+  if (!(qtd >= 2) || !(preco >= 0) || cform.preco.value === '') { out.textContent = 'Preencha quantos e por quanto.'; return; }
+  const alvo = cform.alvo.value, modelos = Object.fromEntries((data.modelos || []).map(m => [m.id, m]));
+  const pins = Object.fromEntries(data.pins.map(p => [p.id, { nome: p.nome, tipo: p.tipo, price: S.precoDe(p, data.precos) }]));
+  let pares, oque;
+  if (ec.tipo === 'pares') {
+    const m = modelos[alvo] || (data.modelos || [])[0];
+    if (!m) { out.textContent = 'Cadastre um modelo primeiro.'; return; }
+    pares = Array.from({ length: qtd }, () => ({ modelo: m.id, cor: '', tamanho: '39/40', botons: {} }));
+    oque = `${qtd} pares de ${alvo === 'todos' ? 'qualquer modelo (ex.: ' + m.nome + ')' : m.nome}`;
+  } else {
+    const pin = data.pins.find(p => alvo === 'todos' || p.tipo === alvo);
+    const item = alvo === 'letra' || !pin ? { kind: 'letter', char: 'A' } : { kind: 'pin', id: pin.id };
+    pares = [{ modelo: (data.modelos || [])[0]?.id, cor: '', tamanho: '39/40', botons: Object.fromEntries(Array.from({ length: qtd }, (_, k) => [k, item])) }];
+    oque = `${qtd} ${(ALVO_BOTON[alvo] || alvo).toLowerCase()}`;
+  }
+  const ctx = combos => ({ modelos, pins, precoLetra: data.precos.letra ?? 5, combos });
+  const sem = calcularPedido(pares, ctx([])), com = calcularPedido(pares, ctx([{ tipo: ec.tipo, alvo, qtd, preco, ativo: true, nome: '' }]));
+  const base = ec.tipo === 'pares' ? sem.linhas.reduce((s, l) => s + l.babuche, 0) : sem.total - sem.linhas[0].babuche;
+  out.textContent = com.economia > 0
+    ? `Levando ${oque}, paga ${brl(base - com.economia)} em vez de ${brl(base)}${ec.tipo === 'pares' ? ' (botons à parte)' : ''}.`
+    : 'Este combo não dá desconto com os preços atuais.';
+}
+['input', 'change'].forEach(ev => cform.addEventListener(ev, frase));
+cform.addEventListener('submit', async e => {
+  e.preventDefault();
+  const nome = cform.nome.value.trim(), qtd = Math.floor(Number(cform.qtd.value)), preco = Number(String(cform.preco.value).replace(',', '.'));
+  if (!nome) { toast('Dê um nome ao combo.'); cform.nome.focus(); return; }
+  if (!(qtd >= 2)) { toast('O combo precisa de pelo menos 2 itens.'); cform.qtd.focus(); return; }
+  if (!(preco >= 0) || cform.preco.value === '') { toast('Coloque o preço do combo.'); cform.preco.focus(); return; }
+  const c = { id: ec.id, nome, tipo: ec.tipo, alvo: cform.alvo.value, qtd, preco, ativo: cform.ativo.checked };
+  const list = [...(data.combos || [])]; const i = list.findIndex(x => x.id === c.id);
+  if (i >= 0) list[i] = c; else list.push(c);
+  busy('Salvando…');
+  try { await S.saveCombos(list); data.combos = list; csheet.close(); renderCombos(); busy(); toast(c.ativo ? 'Combo salvo e ligado.' : 'Combo salvo (desligado).'); }
+  catch (err) { fail(err, 'salvar o combo'); }
+});
+$('#apagarCombo').addEventListener('click', async () => {
+  if (!confirm(`Apagar o combo “${ec.nome}”?`)) return;
+  const list = data.combos.filter(x => x.id !== ec.id);
+  busy('Apagando…');
+  try { await S.saveCombos(list); data.combos = list; csheet.close(); renderCombos(); busy(); toast('Combo apagado.'); }
+  catch (err) { fail(err, 'apagar o combo'); }
+});
+
 
 boot();
