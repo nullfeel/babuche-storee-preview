@@ -14,6 +14,12 @@ async function prepara(p, ativos) {
   }, ativos);
 }
 const next = p => p.click('#wizNext');
+async function tocaFuro(p, tag, k) {
+  const b = await p.locator('#pair .alvo').nth(k).boundingBox();
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  if (tag === 'm') await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
+  await p.waitForTimeout(250);
+}
 
 async function fluxo(p, tag) {
   await prepara(p, ['c-emb3']);
@@ -25,7 +31,7 @@ async function fluxo(p, tag) {
   await next(p);
   await p.click('#clear');
   const pins = p.locator('#tray .pinbtn');
-  for (let k = 0; k < 3; k++) await pins.nth(k).click();
+  for (let k = 0; k < 3; k++) { await tocaFuro(p, tag, k * 3); await pins.nth(k).click(); }
   assert.equal(await p.locator('#pins .placed').count(), 3);
   await p.screenshot({ path: `${SHOTS}/m-${tag}-2.png` });
   await next(p);
@@ -110,13 +116,23 @@ async function furoEscolhido(p, tag) {
   await prepara(p, []);
   await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]');
   await next(p); await p.click('#clear'); await p.waitForTimeout(500);
-  const toque = async k => {
-    const b = await p.locator('#pair .alvo').nth(k).boundingBox();
-    const x = b.x + b.width / 2, y = b.y + b.height / 2;
-    if (tag === 'm') await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
-    await p.waitForTimeout(250);
-  };
+  const toque = k => tocaFuro(p, tag, k);
   const ult = await p.locator('#pair .alvo').count() - 1;
+  // sem furo escolhido o boton não entra: aparece o aviso e os furos piscam
+  await p.click('#tray .pinbtn >> nth=0'); await p.waitForTimeout(400);
+  assert.equal(await p.locator('#pins .placed').count(), 0, 'sem furo, sem boton');
+  assert.match(await p.textContent('#stageAcao'), /Primeiro toque no furo/);
+  assert.equal(await p.isVisible('#stageTirar'), false, 'sem Tirar no aviso');
+  assert.ok(await p.locator('#pair .alvo.is-aviso').count() > 0, 'furos vazios piscam');
+  await p.click('#tabs [data-tab="letras"]');
+  await p.fill('#letterInput', 'AB'); await p.press('#letterInput', 'Enter'); await p.waitForTimeout(300);
+  assert.equal(await p.locator('#pins .placed').count(), 0, 'letra também pede o furo');
+  await toque(2);
+  await p.fill('#letterInput', 'AB'); await p.press('#letterInput', 'Enter'); await p.waitForTimeout(700);
+  assert.equal(await p.locator('#pins .placed').count(), 2, 'nome começa no furo escolhido');
+  assert.equal(await p.locator('#pins .placed[data-key="2"]').count(), 1);
+  await p.click('#clear'); await p.waitForTimeout(500);
+  await p.click('#tabs [role=tab] >> nth=0');
   await toque(ult);
   assert.equal(await p.isVisible('#stageAcao'), true, 'aviso de furo escolhido');
   assert.match(await p.textContent('#stageAcao'), /boton/);

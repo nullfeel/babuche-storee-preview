@@ -595,3 +595,7 @@ section { position: relative; }
 .wiz__foto { width: 100%; margin-top: 18px; gap: 10px; }
 .wiz__foto[hidden] { display: none; }
 .wiz__foto:disabled { opacity: .7; cursor: progress; }
+.alvo.is-aviso, .hole.is-aviso { opacity: .85; animation: furo-pisca .8s ease-in-out 3; transform-box: fill-box; transform-origin: center; }
+.alvo:focus-visible { opacity: 1; outline: none; stroke: var(--pink-d); stroke-width: 4; }
+.leaving { pointer-events: none; }
+.stage__acao [hidden] { display: none !important; }

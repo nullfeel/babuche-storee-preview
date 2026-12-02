@@ -198,7 +198,11 @@ import { fotoDoPedido } from './foto-pedido.js';
       palco = montarPalco(svg, m, corAtual());
     } else svg.setAttribute('viewBox', '0 0 460 440');
     if (palco) {
-      const alvos = palco.furos.map(f => el('circle', { cx: f.x, cy: f.y, r: Math.max(6, f.r * .5), class: 'alvo' }, alvosG));
+      const alvos = palco.furos.map((f, i) => {
+        const c = el('circle', { cx: f.x, cy: f.y, r: Math.max(6, f.r * .5), class: 'alvo', tabindex: 0, role: 'button', 'aria-label': `Escolher o furo ${i + 1} (${f.lado ? 'pé direito' : 'pé esquerdo'})` }, alvosG);
+        c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (step === 1) escolher(par().botons[i] ? { pin: i } : escolha?.furo === i ? null : { furo: i }); } });
+        return c;
+      });
       geo = { n: palco.furos.length, pos: k => palco.furos[k], ordem: ordemFuros(m.furos, m.divisa ?? .5), alvo: k => alvos[k] };
     } else desenharDesenho();
     svg.classList.toggle('is-foto', !!palco);
@@ -313,7 +317,13 @@ import { fotoDoPedido } from './foto-pedido.js';
       t.textContent = item.char;
     } else pinImage(item.id, r * 2, inner);
     g.setAttribute('aria-label', `${item.kind === 'letter' ? 'Letra ' + item.char : INFO[item.id].nome}: mudar de lugar ou tirar`);
-    g.addEventListener('click', e => { e.stopPropagation(); tocarPin(k); });
+    g.addEventListener('click', e => {
+      e.stopPropagation();
+      // o boton cobre um pedaço dos furos vizinhos: vale o furo mais perto do dedo
+      const n = furoDoDedo(e);
+      if (step === 1 && n != null && n !== k && !par().botons[n]) return tocarFuro(n);
+      tocarPin(k);
+    });
     g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocarPin(k); } });
     if (G && animate) G.fromTo(inner, { y: -60, scale: .4, rotation: -50 }, { y: 0, scale: 1, rotation: 0, duration: .6, ease: 'back.out(2.4)' });
   }
@@ -345,14 +355,21 @@ import { fotoDoPedido } from './foto-pedido.js';
     if (escolha?.pin != null) { const de = escolha.pin; escolher(null); return mover(de, k); }
     escolher(null); escolher({ pin: k });
   }
+  // o celular "puxa" o clique pro elemento clicável mais perto (o boton vizinho); a posição real do dedo vem do pointerdown
+  let dedo = null;
+  svg.addEventListener('pointerdown', e => { dedo = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+  const furoDoDedo = e => (dedo && performance.now() - dedo.t < 1500 ? nearest(dedo.x, dedo.y) : nearest(e.clientX, e.clientY));
   svg.addEventListener('click', e => {
     if (!geo?.n || step !== 1 || e.target.closest('.placed')) return;
-    const k = nearest(e.clientX, e.clientY);
+    const k = furoDoDedo(e);
     if (k == null) return escolher(null);
     if (par().botons[k]) return tocarPin(k);
+    tocarFuro(k);
+  });
+  function tocarFuro(k) {
     if (escolha?.pin != null) { const de = escolha.pin; escolher(null); return mover(de, k); }
     escolher(escolha?.furo === k ? null : { furo: k });
-  });
+  }
   $('#stageTirar').addEventListener('click', () => { const k = escolha?.pin; escolher(null); if (k != null) removeAt(k); });
   $('#stageCancelar').addEventListener('click', () => escolher(null));
 
@@ -365,12 +382,28 @@ import { fotoDoPedido } from './foto-pedido.js';
     if (G) G.to(g.firstChild, { y: -40, rotation: 90, scale: 0, duration: .35, ease: 'power2.in', onComplete: () => g.remove() });
     else g.remove();
   }
-  function autoPlace(item) {
+  // o boton só entra no furo que a pessoa escolheu; sem furo escolhido, avisa e faz os furos vazios piscarem
+  const furoEscolhido = () => (escolha?.furo != null && !par().botons[escolha.furo] ? escolha.furo : null);
+  let avisoT = 0;
+  function pedirFuro() {
     if (!geo.n) return toast('Este modelo ainda não tem furos marcados.');
-    if (escolha?.furo != null && !par().botons[escolha.furo]) { const k = escolha.furo; escolher(null); return placeAt(k, item); }
-    if (escolha) escolher(null);
-    for (const k of geo.ordem) if (!par().botons[k]) return placeAt(k, item);
-    toast(`Os ${geo.n} furos estão ocupados! Toque num boton da babuche pra tirar ou trocar.`);
+    escolher(null);
+    const livres = [...Array(geo.n).keys()].filter(k => !par().botons[k]);
+    $('#stageAcaoTxt').textContent = livres.length ? 'Primeiro toque no furo da babuche onde quer o boton.' : `Os ${geo.n} furos estão ocupados! Toque num boton da babuche pra tirar ou trocar.`;
+    $('#stageTirar').hidden = true;
+    $('#stageAcao').hidden = false;
+    if (G) G.fromTo('#stageAcao', { x: -8 }, { x: 0, duration: .4, ease: 'elastic.out(1, .3)', clearProps: 'transform' });
+    clearTimeout(avisoT);
+    $$('.is-aviso', svg).forEach(n => n.classList.remove('is-aviso'));
+    livres.forEach(k => geo.alvo(k)?.classList.add('is-aviso'));
+    avisoT = setTimeout(() => $$('.is-aviso', svg).forEach(n => n.classList.remove('is-aviso')), 2600);
+    const r = $('.stage').getBoundingClientRect();
+    if (r.bottom < 80 || r.top > innerHeight - 120) $('.stage').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+  }
+  function autoPlace(item) {
+    const k = furoEscolhido();
+    if (k == null) return pedirFuro();
+    escolher(null); placeAt(k, item);
   }
 
   /* arrastar (mouse e dedo) */
@@ -422,7 +455,16 @@ import { fotoDoPedido } from './foto-pedido.js';
     const inp = $('#letterInput');
     const chars = inp.value.toUpperCase().replace(/[^A-ZÀ-Ú0-9]/g, '').split('');
     if (!chars.length) { inp.focus(); toast('Escreva a inicial ou o nome.'); return; }
-    chars.forEach(ch => autoPlace({ kind: 'letter', char: ch }));
+    const k0 = furoEscolhido();
+    if (k0 == null) return pedirFuro();
+    escolher(null);
+    // o nome começa no furo escolhido e segue pelos furos livres mais perto, no mesmo pé primeiro
+    const a = geo.pos(k0);
+    const perto = [...Array(geo.n).keys()].filter(k => k !== k0 && !par().botons[k])
+      .sort((x, y) => { const px = geo.pos(x), py = geo.pos(y); return (px.lado !== a.lado) - (py.lado !== a.lado) || Math.hypot(px.x - a.x, px.y - a.y) - Math.hypot(py.x - a.x, py.y - a.y); });
+    const furos = [k0, ...perto];
+    chars.forEach((ch, i) => { if (furos[i] != null) placeAt(furos[i], { kind: 'letter', char: ch }); });
+    if (chars.length > furos.length) toast('Não coube o nome inteiro nos furos livres.');
     inp.value = ''; inp.blur();
   });
   $('#clear').addEventListener('click', () => Object.keys(par().botons).forEach(k => removeAt(+k)));
