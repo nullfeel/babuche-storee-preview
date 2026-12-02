@@ -104,7 +104,6 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
   const babuFill = new Map();
   BABU_HOLES.forEach(([x, y]) => el('ellipse', { cx: x, cy: y, rx: 10.5, ry: 7.5, stroke: INK, 'stroke-width': 3, class: 'bh' }, babuHoles));
   let BABU_PIN = BABU_HOLES.map(() => 38);
-  let BABU_IDX = [0, 5, 7, 2, 10];
 
   // com a foto de um modelo cadastrada, o topo mostra a babuche de verdade no lugar do desenho
   const HERO = MODELOS.find(m => m.foto && m.furos?.length >= 5);
@@ -116,7 +115,6 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
     body.insertBefore(heroPalco.g, babuPins);
     BABU_HOLES.splice(0, Infinity, ...heroPalco.furos.map(f => [f.x, f.y]));
     BABU_PIN = heroPalco.furos.map(f => f.r * 2.1);
-    BABU_IDX = ordemFuros(HERO.furos, HERO.divisa ?? .5).slice(0, 5);
     babu.classList.add('babu--foto');
     babu.setAttribute('aria-label', 'Babuche de exemplo. Toque para colocar um boton nela');
   }
@@ -141,17 +139,14 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
     if (G) G.fromTo(bubble, { scale: .6, rotation: -8 }, { scale: 1, rotation: 0, duration: .5, ease: 'back.out(3)' });
   }
 
-  function babuPin(i, id, from) {
+  function babuPin(i, id) {
     if (!INFO[id]) return;
     const [x, y] = BABU_HOLES[i];
     const g = el('g', { transform: `translate(${x} ${y})` }, babuPins);
     const inner = el('g', {}, g);
     pinImage(id, BABU_PIN[i], inner);
     babuFill.set(i, g);
-    if (G) {
-      if (from === 'rain') G.fromTo(inner, { y: -420, rotation: -120 }, { y: 0, rotation: 0, duration: .9, ease: 'bounce.out', delay: Math.random() * .2 });
-      else G.fromTo(inner, { scale: 0, rotation: -60, transformOrigin: '50% 50%' }, { scale: 1, rotation: 0, duration: .55, ease: 'back.out(3)' });
-    }
+    if (G) G.fromTo(inner, { scale: 0, rotation: -60, transformOrigin: '50% 50%' }, { scale: 1, rotation: 0, duration: .55, ease: 'back.out(3)' });
   }
   function squash() {
     if (!G) return;
@@ -803,6 +798,16 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
 
   /* exemplo: só quando a pessoa pede, e só num par sem botons */
   const exemploBtn = $('#verExemplo');
+  // 3 em cada pé, como a maioria pede (a ordem dos furos já alterna os pés)
+  function botonsExemplo(m) {
+    const ordem = m.foto ? ordemFuros(m.furos || [], m.divisa ?? .5) : ORDEM_DESENHO, b = {};
+    [pick('3d'), pick('3d'), pick('emb', 0), pick('emb', 7), pick('emb', 2), '#M'].forEach((v, j) => {
+      const item = v === '#M' ? { kind: 'letter', char: 'M' } : INFO[v] && { kind: 'pin', id: v };
+      if (item && ordem[j] != null) b[ordem[j]] = item;
+    });
+    return b;
+  }
+  const igual = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => a[k].id === b[k]?.id && a[k].char === b[k]?.char);
   let exemplo = null; // { par, botons } do exemplo que está na babuche
   const noExemplo = () => !!exemplo && exemplo.par === par() && exemplo.botons === JSON.stringify(par().botons);
   function syncExemplo() {
@@ -812,12 +817,7 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
   }
   exemploBtn.addEventListener('click', () => {
     if (noExemplo()) { exemplo = null; par().botons = {}; montar(); update(); return; }
-    // 3 em cada pé, como a maioria pede (a ordem dos furos já alterna os pés)
-    const ex = [pick('3d'), pick('3d'), pick('emb', 0), pick('emb', 7), pick('emb', 2), '#M'];
-    geo.ordem.slice(0, 6).forEach((k, j) => {
-      const item = ex[j] === '#M' ? { kind: 'letter', char: 'M' } : INFO[ex[j]] && { kind: 'pin', id: ex[j] };
-      if (item) { par().botons[k] = item; drawPlaced(k, item); }
-    });
+    for (const [k, item] of Object.entries(botonsExemplo(modeloAtual()))) { par().botons[k] = item; drawPlaced(+k, item); }
     exemplo = { par: par(), botons: JSON.stringify(par().botons) };
     update();
   });
@@ -840,6 +840,8 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
         if (v1) started = restore(decodificar(btoa(unescape(encodeURIComponent(JSON.stringify(v1)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), CATC), v1.who);
       }
     } catch { /* nada guardado */ }
+    // o exemplo não é escolha da pessoa: se foi ele que ficou guardado, o par reabre liso
+    if (started) pedido.pares.forEach(p => { if (!p.tamanho && MOD[p.modelo] && igual(p.botons, botonsExemplo(MOD[p.modelo]))) p.botons = {}; });
   }
   if (!started) {
     const m = MODELOS[0];
@@ -964,15 +966,13 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
   $('#year').textContent = new Date().getFullYear();
 
   /* ================= Movimento ================= */
-  const BABU_START = [pick('emb', 0), pick('ouro', 0), pick('emb', 6), pick('3d', 0), pick('3d', 2)].map((id, k) => [BABU_IDX[k], id]);
   if (!G) {
     unwait();
-    BABU_START.slice(0, 4).forEach(([i, id]) => babuPin(i, id));
     return;
   }
   G.registerPlugin(ScrollTrigger);
 
-  // entrada: a Babu cai, amassa e os pins chovem
+  // entrada: a Babu cai e amassa
   const tl = G.timeline({ defaults: { ease: 'power3.out', clearProps: 'transform,opacity' } });
   G.delayedCall(0, unwait);
   tl.from('.pill', { y: -30, opacity: 0, duration: .5, ease: 'back.out(2)' })
@@ -983,7 +983,6 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
     .to('.babu__body', { scaleY: .8, scaleX: 1.12, duration: .12, ease: 'power2.out' }, .9)
     .to('.babu__body', { scaleY: 1, scaleX: 1, duration: .8, ease: 'elastic.out(1.2, .3)' }, 1.02)
     .from('.babu__shadow', { scale: .3, opacity: 0, transformOrigin: '50% 50%', duration: .7, ease: 'power2.in' }, .2)
-    .call(() => BABU_START.forEach(([i, id], k) => setTimeout(() => babuPin(i, id, 'rain'), k * 140)), null, 1.1)
     .from('.bubble', { scale: 0, rotation: -20, duration: .5, ease: 'back.out(3)' }, 1.9)
     .from('.price-sticker', { scale: 0, rotation: -90, duration: .6, ease: 'back.out(2.5)' }, 1.6)
     .from('.spark', { scale: 0, duration: .5, stagger: .1, ease: 'back.out(3)' }, 1.4)

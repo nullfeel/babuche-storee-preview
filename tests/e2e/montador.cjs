@@ -100,7 +100,7 @@ async function hero(p, tag) {
   assert.match(await p.getAttribute('#babu image', 'data-foto'), /base-3x4/);
   await p.waitForTimeout(2600);
   const n0 = await p.locator('#babuPins > g').count();
-  assert.equal(n0, 5, 'chuva de botons no topo');
+  assert.equal(n0, 0, 'topo abre sem boton nenhum');
   await p.click('#babu'); await p.waitForTimeout(300);
   assert.equal(await p.locator('#babuPins > g').count(), n0 + 1);
   const cor = () => p.getAttribute('#babu .palco image >> nth=-1', 'data-cor').catch(() => null);
@@ -208,11 +208,17 @@ async function comecoLiso(p, tag) {
   await p.click('#verExemplo'); await p.waitForTimeout(900);
   assert.equal(await p.locator('#pins .placed').count(), 0, 'volta pra lisa');
   assert.equal(await total(), 'R$ 55,00');
+  // exemplo que ficou salvo não volta quando reabre o site
+  await p.click('#verExemplo'); await p.waitForTimeout(700);
+  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]'); await p.waitForTimeout(900);
+  assert.equal(await p.locator('#pins .placed').count(), 0, 'reabre sem boton'); assert.equal(await total(), 'R$ 55,00');
   // boton da pessoa nunca é trocado pelo exemplo
   await next(p); await p.waitForTimeout(500);
   await tocaFuro(p, tag, 2); await p.click('#tray .pinbtn >> nth=0'); await p.waitForTimeout(500);
   await p.click('[data-go="0"]'); await p.waitForTimeout(500);
   assert.equal(await p.isVisible('#verExemplo'), false);
+  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#pins .placed');
+  assert.equal(await p.locator('#pins .placed').count(), 1, 'o que a pessoa montou continua salvo');
 }
 
 async function vitrineCurta(p, tag) {
