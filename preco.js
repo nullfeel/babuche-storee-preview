@@ -1,0 +1,55 @@
+// Preço do pedido: babuche de cada par + botons + letras, com os combos da loja aplicados do jeito mais barato.
+export const GRADES = {
+  Infantil: ['21/22', '23/24', '25/26', '27/28', '29/30', '31/32', '33/34'],
+  Adulto: ['35/36', '37/38', '39/40', '41/42', '43/44'],
+};
+
+export function precoBabuche(modelo, tamanho) {
+  const infantil = GRADES.Infantil.includes(tamanho);
+  return infantil && typeof modelo.precoInfantil === 'number' ? modelo.precoInfantil : modelo.preco;
+}
+
+const permutacoes = a => (a.length <= 1 ? [a] : a.flatMap((x, i) => permutacoes([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p])));
+
+// aplica os combos na ordem dada; cada item entra em um combo só, os mais caros primeiro
+function aplicar(ordem, itens) {
+  const livre = new Set(itens.map((_, k) => k));
+  const usados = [];
+  let desconto = 0;
+  for (const c of ordem) {
+    const eleg = [...livre].filter(k => itens[k].tipo === c.tipo && (c.alvo === 'todos' || itens[k].alvo === c.alvo)).sort((a, b) => itens[b].valor - itens[a].valor);
+    let vezes = 0, d = 0;
+    while (eleg.length >= c.qtd) {
+      const grupo = eleg.slice(0, c.qtd);
+      const soma = grupo.reduce((s, k) => s + itens[k].valor, 0);
+      if (soma <= c.preco) break;
+      grupo.forEach(k => livre.delete(k)); eleg.splice(0, c.qtd);
+      vezes++; d += soma - c.preco;
+    }
+    if (vezes) { usados.push({ nome: c.nome, vezes, desconto: d }); desconto += d; }
+  }
+  return { usados, desconto };
+}
+
+export function calcularPedido(pares, ctx) {
+  const itens = [];
+  const linhas = pares.map(p => {
+    const modelo = ctx.modelos[p.modelo];
+    const babuche = modelo ? precoBabuche(modelo, p.tamanho) : 0;
+    itens.push({ tipo: 'pares', alvo: p.modelo, valor: babuche });
+    const cont = new Map(); const letras = [];
+    for (const b of Object.values(p.botons || {})) {
+      if (b.kind === 'letter') { letras.push(b.char); itens.push({ tipo: 'botons', alvo: 'letra', valor: ctx.precoLetra }); }
+      else if (ctx.pins[b.id]) { const pin = ctx.pins[b.id]; cont.set(b.id, (cont.get(b.id) || 0) + 1); itens.push({ tipo: 'botons', alvo: pin.tipo, valor: pin.price }); }
+    }
+    const botons = [...cont].map(([id, n]) => ({ nome: ctx.pins[id].nome, tipo: ctx.pins[id].tipo, n, price: ctx.pins[id].price }));
+    const subtotal = babuche + botons.reduce((s, b) => s + b.n * b.price, 0) + letras.length * ctx.precoLetra;
+    return { babuche, botons, letras, precoLetra: ctx.precoLetra, subtotal };
+  });
+  const subtotal = linhas.reduce((s, l) => s + l.subtotal, 0);
+  const ativos = (ctx.combos || []).filter(c => c.ativo && c.qtd > 0);
+  const ordens = ativos.length <= 6 ? permutacoes(ativos) : [ativos];
+  let melhor = { usados: [], desconto: 0 };
+  for (const o of ordens) { const r = aplicar(o, itens); if (r.desconto > melhor.desconto) melhor = r; }
+  return { linhas, combos: melhor.usados, economia: melhor.desconto, subtotal, total: subtotal - melhor.desconto };
+}
