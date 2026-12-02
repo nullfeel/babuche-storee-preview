@@ -125,7 +125,9 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
     { toPair: ([x, y]) => [220 - x, 12 + y], transform: 'translate(220 12) scale(-1 1)' },
     { toPair: ([x, y]) => [240 + x, 12 + y], transform: 'translate(240 12)' },
   ];
-  const ORDER = HOLES.map((p, i) => ({ i, d: Math.hypot(p[0] - 100, (p[1] - 120) * 1.15) })).sort((a, b) => a.d - b.d).map(o => o.i);
+  // o mais comum é 3 em cada pé: os 3 primeiros formam um triângulo no meio do bico, depois vai abrindo
+  const FIRST3 = [3, 6, 7];
+  const ORDER = FIRST3.concat(HOLES.map((p, i) => ({ i, d: Math.hypot(p[0] - 100, (p[1] - 120) * 1.15) })).filter(o => !FIRST3.includes(o.i)).sort((a, b) => a.d - b.d).map(o => o.i));
   const AUTO = [];
   ORDER.forEach(i => { AUTO.push([0, i]); AUTO.push([1, i]); });
 
@@ -312,7 +314,8 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
     } else out.textContent = brl(total);
     shown = total;
     $('#detail').textContent = count ? `Babuche ${state.color.name.toLowerCase()} + ${count} ${count === 1 ? 'boton' : 'botons'}` : 'Babuche sem personalização';
-    $('#stageCount').textContent = `${count} ${count === 1 ? 'boton' : 'botons'}`;
+    const per = [0, 1].map(si => [...state.placed.keys()].filter(k => k.startsWith(si + '-')).length);
+    $('#stageCount').textContent = count ? `${per[0]} + ${per[1]} botons` : '0 botons';
   }
   $('#clear').addEventListener('click', () => [...state.placed.keys()].forEach(removeAt));
   $('#order').addEventListener('click', () => {
@@ -335,9 +338,11 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
 
   /* exemplo inicial no par */
   paintPair(); paintBabu(); if (TABS.length) renderTray(TABS[0]);
-  [[`0-${ORDER[0]}`, pick('3d')], [`1-${ORDER[0]}`, pick('3d')], [`0-${ORDER[3]}`, pick('emb', 0)], [`1-${ORDER[4]}`, pick('emb', 2)], [`0-${ORDER[7]}`, pick('ouro', 0)]]
+  // exemplo inicial: 3 em cada pé, como a maioria pede
+  [[`0-${ORDER[0]}`, pick('3d')], [`0-${ORDER[1]}`, pick('emb', 0)], [`0-${ORDER[2]}`, pick('emb', 2)],
+   [`1-${ORDER[0]}`, pick('3d')], [`1-${ORDER[1]}`, pick('emb', 7)]]
     .filter(([, id]) => INFO[id]).map(([k, id]) => [k, { kind: 'pin', id }])
-    .concat([[`1-${ORDER[6]}`, { kind: 'letter', char: 'M' }]])
+    .concat([[`1-${ORDER[2]}`, { kind: 'letter', char: 'M' }]])
     .forEach(([k, it]) => { state.placed.set(k, it); drawPlaced(k, it, false); });
 
   /* preços em todo o site */
