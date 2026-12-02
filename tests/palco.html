@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>teste palco</title>
+<svg id="pair" viewBox="0 0 460 440" width="460" height="440"><g id="shoes"></g></svg>
+<script type="module">
+import { montarPalco } from '../palco-foto.js';
+const q = new URLSearchParams(location.search);
+const cat = await (await fetch('../data/catalogo.json')).json();
+const modelo = structuredClone(cat.modelos[0]);
+if (q.has('semfuros')) modelo.furos = [];
+const cor = modelo.cores.find(c => c.nome === (q.get('cor') || 'Rosa'));
+const p = montarPalco(document.querySelector('#pair'), modelo, cor);
+const img = document.querySelector('#pair image');
+const box = { x: +img.getAttribute('x'), y: +img.getAttribute('y'), w: +img.getAttribute('width'), h: +img.getAttribute('height') };
+window.resultado = { n: p.furos.length, esperado: modelo.furos.length, furos: p.furos, box, filtro: img.getAttribute('filter') };
+</script>

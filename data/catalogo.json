@@ -457,7 +457,8 @@
      "nome": "Lilás",
      "hex": "#D2B8F5"
     }
-   ]
+   ],
+   "aspecto": 1.6222
   },
   {
    "id": "plataforma",
@@ -598,7 +599,8 @@
      "nome": "Lilás",
      "hex": "#D2B8F5"
     }
-   ]
+   ],
+   "aspecto": 1.6222
   },
   {
    "id": "costa",
@@ -739,7 +741,8 @@
      "nome": "Lilás",
      "hex": "#D2B8F5"
     }
-   ]
+   ],
+   "aspecto": 1.6222
   }
  ],
  "combos": [
