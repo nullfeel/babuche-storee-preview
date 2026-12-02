@@ -155,13 +155,13 @@
       <div class="head">
         <p class="label">Montador</p>
         <h2 id="monte-h" class="toon toon--white">Monte a sua babuche</h2>
-        <p>Quatro passos: cor, botons, numeração e pronto. O preço soma na hora e o pedido vai direto pro WhatsApp da loja.</p>
+        <p>Escolha o modelo e a cor, coloque os botons, diga o número e pronto. Dá pra montar vários pares no mesmo pedido, e ele vai direto pro WhatsApp da loja.</p>
       </div>
 
       <div class="builder__grid">
         <div class="stage">
           <div class="stage__top">
-            <span class="chip" id="stageBadge">Rosa</span>
+            <span class="chip" id="stageBadge">Tradicional · Rosa</span>
             <span class="chip chip--ink" id="stageCount">6 botons</span>
           </div>
           <svg id="pair" viewBox="0 0 460 440" role="img" aria-label="Prévia do par de babuches"><g id="shoes"></g></svg>
@@ -170,20 +170,23 @@
 
         <div class="panel wiz" id="wiz">
           <ol class="wiz__steps" aria-label="Passos">
-            <li><button type="button" data-go="0" aria-current="step"><span>1</span>Cor</button></li>
+            <li><button type="button" data-go="0" aria-current="step"><span>1</span>Modelo</button></li>
             <li><button type="button" data-go="1"><span>2</span>Botons</button></li>
             <li><button type="button" data-go="2"><span>3</span>Tamanho</button></li>
-            <li><button type="button" data-go="3"><span>4</span>Enviar</button></li>
+            <li><button type="button" data-go="3"><span>4</span>Pedido</button></li>
           </ol>
 
           <section class="wiz__step" data-step="0" aria-labelledby="q0">
-            <h3 class="wiz__q" id="q0">Qual a cor da babuche?</h3>
+            <h3 class="wiz__q" id="q0">Qual modelo e qual cor?</h3>
+            <div class="modelos" id="modelos" role="group" aria-label="Modelo"></div>
+            <p class="wiz__sub">Cor</p>
             <div class="swatches swatches--big" id="swatches"></div>
           </section>
 
           <section class="wiz__step" data-step="1" aria-labelledby="q1" hidden>
             <h3 class="wiz__q" id="q1">Escolha os botons</h3>
             <p class="wiz__tip">Toque pra colocar e toque na babuche pra tirar. A maioria coloca <b>3 em cada pé</b>.</p>
+            <p class="wiz__warn" id="semFuros" hidden>Este modelo ainda não tem furos marcados. Pode seguir sem botons, ou falar com a loja no WhatsApp.</p>
             <div class="tabs" role="tablist" aria-label="Tipos de boton" id="tabs"></div>
             <div class="tray" id="tray"></div>
             <form class="letters" id="letters" autocomplete="off" hidden>
@@ -198,20 +201,16 @@
 
           <section class="wiz__step" data-step="2" aria-labelledby="q2" hidden>
             <h3 class="wiz__q" id="q2">Qual a numeração?</h3>
-            <div class="qty">
-              <span class="qty__label">Quantos pares iguais?<small>Ex.: mãe e filha = 2</small></span>
-              <div class="stepper">
-                <button type="button" id="qtyMinus" aria-label="Menos um par">−</button>
-                <output id="qty" aria-live="polite">1</output>
-                <button type="button" id="qtyPlus" aria-label="Mais um par">+</button>
-              </div>
-            </div>
-            <div class="pairtabs" id="pairTabs" role="tablist" aria-label="Par" hidden></div>
             <div class="sizegrid" id="sizeGrid"></div>
           </section>
 
           <section class="wiz__step" data-step="3" aria-labelledby="q3" hidden>
-            <h3 class="wiz__q" id="q3">Quase lá!</h3>
+            <h3 class="wiz__q" id="q3">Seu pedido</h3>
+            <ul class="pedido" id="pedido"></ul>
+            <div class="pedido__mais">
+              <button class="btn btn--white" type="button" id="outroPar"><span aria-hidden="true">+</span> Montar outro par</button>
+            </div>
+            <div class="combos" id="combosAplicados" aria-live="polite"></div>
             <form class="who" id="who" autocomplete="on" novalidate>
               <label class="fld">Seu nome<input name="nome" autocomplete="name" maxlength="60" placeholder="Como a gente te chama" required></label>
               <div class="fld" role="radiogroup" aria-label="Como quer receber">

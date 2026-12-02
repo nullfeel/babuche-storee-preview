@@ -1,0 +1,89 @@
+// e2e do montador com modelos, carrinho e combos: node tests/e2e/montador.cjs  (servidor em :8765)
+const { chromium } = require(process.env.HOME + '/SuaVez/automacao/node_modules/playwright-core');
+const assert = require('assert/strict');
+const URL0 = 'http://localhost:8765/';
+const SHOTS = process.env.SHOTS || '/tmp';
+
+async function prepara(p, ativos) {
+  await p.goto(URL0);
+  await p.evaluate(async ativos => {
+    localStorage.clear();
+    const cat = await (await fetch('/data/catalogo.json')).json();
+    cat.combos.forEach(c => (c.ativo = ativos.includes(c.id)));
+    await new Promise((res, rej) => { const q = indexedDB.open('babuche-demo', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => { const t = q.result.transaction('kv', 'readwrite'); t.objectStore('kv').put(cat, 'catalogo'); t.oncomplete = res; t.onerror = rej; }; });
+  }, ativos);
+}
+const next = p => p.click('#wizNext');
+
+async function fluxo(p, tag) {
+  await prepara(p, ['c-emb3']);
+  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]');
+  await p.click('#modelos [data-modelo="plataforma"]');
+  await p.click('#swatches .swatch:has-text("Preto")');
+  assert.match(await p.textContent('#stageBadge'), /Plataforma/);
+  await p.screenshot({ path: `${SHOTS}/m-${tag}-1.png` });
+  await next(p);
+  await p.click('#clear');
+  const pins = p.locator('#tray .pinbtn');
+  for (let k = 0; k < 3; k++) await pins.nth(k).click();
+  assert.equal(await p.locator('#pins .placed').count(), 3);
+  await p.screenshot({ path: `${SHOTS}/m-${tag}-2.png` });
+  await next(p);
+  await p.click('.szc[data-v="37/38"]');
+  await next(p);
+  await p.click('#outroPar');
+  await p.click('#modelos [data-modelo="tradicional"]');
+  await next(p); await p.click('#clear'); await next(p);
+  await p.click('.szc[data-v="25/26"]');
+  await next(p);
+  await p.waitForTimeout(700);
+  assert.equal(await p.locator('#pedido .pedido__par').count(), 2);
+  assert.match(await p.textContent('#combosAplicados'), /3 botons emborrachados/);
+  assert.equal((await p.textContent('#total')).replace(/\s/g, ' '), 'R$ 135,00');
+  const msg = await p.evaluate(() => document.querySelector('#send')._msg);
+  assert.match(msg, /Par 1/); assert.match(msg, /Par 2/); assert.match(msg, /Plataforma/);
+  await p.screenshot({ path: `${SHOTS}/m-${tag}-4.png`, fullPage: false });
+  const sw = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  assert.ok(sw, 'rolagem horizontal');
+  await p.click('#pedido [data-remover] >> nth=0');
+  await p.click('#pedido [data-remover] >> nth=0');
+  assert.equal(await p.getAttribute('#send', 'aria-disabled'), 'true');
+}
+
+async function linkV1(p) {
+  await prepara(p, []);
+  const t = Buffer.from(JSON.stringify({ c: 0, p: [['0-3', 'hello-kitty']], q: 1, s: [''] })).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  await p.goto(`${URL0}?par=${t}#monte`); await p.waitForSelector('#modelos [data-modelo]');
+  assert.match(await p.textContent('#stageBadge'), /Tradicional/);
+  assert.equal(await p.locator('#pins .placed').count(), 1);
+}
+
+async function semFuros(p) {
+  await p.goto(URL0);
+  await p.evaluate(async () => {
+    localStorage.clear();
+    const cat = await (await fetch('/data/catalogo.json')).json();
+    cat.modelos[0].furos = [];
+    await new Promise((res, rej) => { const q = indexedDB.open('babuche-demo', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => { const t = q.result.transaction('kv', 'readwrite'); t.objectStore('kv').put(cat, 'catalogo'); t.oncomplete = res; t.onerror = rej; }; });
+  });
+  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]');
+  await next(p);
+  assert.equal(await p.isVisible('#semFuros'), true);
+  await next(p); await next(p);
+  assert.equal(await p.locator('#pedido .pedido__par').count(), 1);
+}
+
+(async () => {
+  const b = await chromium.launch({ channel: 'chrome' });
+  for (const [tag, vp] of [['m', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }], ['d', { viewport: { width: 1440, height: 900 } }]]) {
+    const ctx = await b.newContext(vp); const p = await ctx.newPage();
+    const errs = []; p.on('pageerror', e => errs.push(e.message));
+    await fluxo(p, tag);
+    await linkV1(p);
+    await semFuros(p);
+    assert.deepEqual(errs, []);
+    console.log(tag, 'ok');
+    await ctx.close();
+  }
+  await b.close();
+})().catch(e => { console.error('FALHOU:', e.message); process.exit(1); });

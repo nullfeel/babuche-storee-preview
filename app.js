@@ -1,4 +1,7 @@
 import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
+import { calcularPedido, GRADES } from './preco.js';
+import { ordemFuros, ladoDe, novoPar, codificar, decodificar, limpar, LEGADO_ORDEM } from './carrinho.js';
+import { montarPalco } from './palco-foto.js';
 
 (async () => {
   const CAT = await loadCatalog();
@@ -27,15 +30,10 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   };
 
   /* ================= Dados ================= */
-  const COLORS = [
-    { name: 'Rosa', hex: '#FF9EC6' },
-    { name: 'Rosa bebê', hex: '#FFD6CF' },
-    { name: 'Branco', hex: '#FBF8F4' },
-    { name: 'Cinza', hex: '#A3A7AF' },
-    { name: 'Preto', hex: '#45434D' },
-    { name: 'Verde', hex: '#33C172' },
-    { name: 'Azul bebê', hex: '#A8D8FF' },
-    { name: 'Lilás', hex: '#D2B8F5' },
+  // reserva, caso a loja ainda não tenha modelos cadastrados
+  const CORES_PADRAO = [
+    { nome: 'Rosa', hex: '#FF9EC6' }, { nome: 'Rosa bebê', hex: '#FFD6CF' }, { nome: 'Branco', hex: '#FBF8F4' }, { nome: 'Cinza', hex: '#A3A7AF' },
+    { nome: 'Preto', hex: '#45434D' }, { nome: 'Verde', hex: '#33C172' }, { nome: 'Azul bebê', hex: '#A8D8FF' }, { nome: 'Lilás', hex: '#D2B8F5' },
   ];
   // botons reais, vindos do painel da loja
   const PINS = {};
@@ -48,7 +46,16 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   const pinImage = (id, size, parent) => el('image', { href: INFO[id].url, x: -size / 2, y: -size / 2, width: size, height: size, filter: 'url(#sticker)', preserveAspectRatio: 'xMidYMid meet' }, parent);
   const ALL_PINS = Object.keys(INFO);
 
-  const state = { color: COLORS[0], placed: new Map() };
+  // modelos, cores e combos, vindos do painel
+  const MODELOS = CAT.modelos?.length ? CAT.modelos : [{ id: 'tradicional', nome: 'Babuche', preco: BASE, grades: ['Infantil', 'Adulto'], ativo: true, furos: [], cores: CORES_PADRAO }];
+  const MOD = Object.fromEntries(MODELOS.map(m => [m.id, m]));
+  const PLETRA = PRECOS.letra ?? 5;
+  const CTX = { modelos: MOD, pins: Object.fromEntries(Object.entries(INFO).map(([id, p]) => [id, { nome: p.nome, tipo: p.tipo, price: p.price }])), precoLetra: PLETRA, combos: CAT.combos || [] };
+  const CATC = { modelos: MODELOS, pins: INFO };
+  let pedido = { pares: [], atual: 0 };
+  const par = () => pedido.pares[pedido.atual];
+  const modeloAtual = () => MOD[par()?.modelo] || MODELOS[0];
+  function corAtual() { const m = modeloAtual(); return m.cores?.find(c => c.nome === par()?.cor) || m.cores?.[0] || CORES_PADRAO[0]; }
 
   /* ================= Babu, a mascote ================= */
   const babu = $('#babu');
@@ -59,7 +66,7 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   BABU_HOLES.forEach(([x, y]) => el('ellipse', { cx: x, cy: y, rx: 10.5, ry: 7.5, stroke: INK, 'stroke-width': 3, class: 'bh' }, babuHoles));
 
   function paintBabu() {
-    const c = state.color.hex;
+    const c = corAtual().hex;
     const set = (sel, prop, v) => $$(sel, babu).forEach(n => n.style[prop] = v);
     set('.babu__upper', 'fill', c);
     set('.babu__sole', 'fill', mix(c, INK, .14));
@@ -113,82 +120,130 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   }
   babu?.addEventListener('click', babuClick);
 
-  /* ================= Montador (vista de cima) ================= */
+  /* ================= Montador ================= */
+  // desenho de reserva (vista de cima), usado quando o modelo ainda não tem foto
   const OUTLINE = 'M100 10C150 10 186 48 189 108C193 188 176 248 171 300C166 360 151 410 100 412C49 410 34 360 29 300C24 248 7 188 11 108C14 48 50 10 100 10Z';
   const OPENING = 'M100 214C140 214 153 258 151 310C149 368 131 398 100 398C69 398 51 368 49 310C47 258 60 214 100 214Z';
   const FOOTBED = 'M100 228C131 228 141 263 140 308C139 358 125 384 100 384C75 384 61 358 60 308C59 263 69 228 100 228Z';
   const HOLES = [];
-  // furos espaçados no tamanho de um boton: cada boton cabe no seu furo sem cobrir o vizinho
   [[56, [80, 120]], [92, [60, 100, 140]], [128, [40, 80, 120, 160]], [164, [60, 100, 140]], [200, [36, 164]]]
     .forEach(([y, xs]) => xs.forEach(x => HOLES.push([x, y])));
   const SHOES = [
     { toPair: ([x, y]) => [220 - x, 12 + y], transform: 'translate(220 12) scale(-1 1)' },
     { toPair: ([x, y]) => [240 + x, 12 + y], transform: 'translate(240 12)' },
   ];
-  // o mais comum é 3 em cada pé: os 3 primeiros formam um triângulo no meio do bico, depois vai abrindo
-  const FIRST3 = [3, 6, 7];
-  const ORDER = FIRST3.concat(HOLES.map((p, i) => ({ i, d: Math.hypot(p[0] - 100, (p[1] - 120) * 1.15) })).filter(o => !FIRST3.includes(o.i)).sort((a, b) => a.d - b.d).map(o => o.i));
-  const AUTO = [];
-  ORDER.forEach(i => { AUTO.push([0, i]); AUTO.push([1, i]); });
+  // no desenho, cada furo k = pé × 14 + furo; a ordem abre do meio do bico, alternando os pés
+  const ORDEM_DESENHO = LEGADO_ORDEM.flatMap(i => [i, 14 + i]);
 
   const svg = $('#pair');
   const shoesG = $('#shoes');
+  const alvosG = el('g', { class: 'alvos' }, svg);
   const pinsG = el('g', { id: 'pins' }, svg);
-  const parts = [];
+  let parts = [], geo = null, palco = null;
 
-  SHOES.forEach((s, si) => {
-    const g = el('g', { class: 'shoe', transform: s.transform }, shoesG);
-    el('path', { d: OUTLINE, fill: INK, opacity: .14, transform: 'translate(0 9)' }, g);
-    const body = el('path', { d: OUTLINE, stroke: INK, 'stroke-width': 5, 'stroke-linejoin': 'round' }, g);
-    el('path', { d: OUTLINE, fill: 'none', stroke: '#fff', 'stroke-opacity': .5, 'stroke-width': 4, transform: 'translate(100 210) scale(.92) translate(-100 -210)' }, g);
-    el('path', { d: 'M58 40C80 22 120 22 142 40', fill: 'none', stroke: '#fff', 'stroke-width': 7, 'stroke-linecap': 'round', opacity: .75 }, g);
-    const opening = el('path', { d: OPENING, stroke: INK, 'stroke-width': 4 }, g);
-    const bed = el('path', { d: FOOTBED }, g);
-    const nubs = el('g', {}, g);
-    for (let y = 252; y < 372; y += 18) for (let x = 76; x <= 124; x += 16) el('circle', { cx: x, cy: y, r: 2.4, fill: INK, opacity: .14 }, nubs);
-    el('path', { d: 'M24 318C52 374 148 374 176 318', fill: 'none', stroke: INK, 'stroke-width': 24, 'stroke-linecap': 'round' }, g);
-    const strap = el('path', { d: 'M24 318C52 374 148 374 176 318', fill: 'none', 'stroke-width': 15, 'stroke-linecap': 'round' }, g);
-    const rivets = [el('circle', { cx: 24, cy: 316, r: 11, stroke: INK, 'stroke-width': 4 }, g), el('circle', { cx: 176, cy: 316, r: 11, stroke: INK, 'stroke-width': 4 }, g)];
-    const holes = HOLES.map(([x, y], i) => el('circle', { cx: x, cy: y, r: 9, stroke: INK, 'stroke-width': 2.8, class: 'hole', 'data-s': si, 'data-i': i }, g));
-    parts.push({ body, opening, bed, strap, rivets, holes });
-  });
-
-  function paintPair() {
-    const c = state.color.hex;
-    const deep = mix(c, INK, .55);
-    parts.forEach(p => {
-      p.body.style.fill = c;
-      p.opening.style.fill = deep;
-      p.bed.style.fill = mix(c, INK, .2);
-      p.strap.style.stroke = mix(c, '#ffffff', .18);
-      p.rivets.forEach(r => (r.style.fill = mix(c, '#ffffff', .4)));
-      p.holes.forEach(h => (h.style.fill = deep));
+  function desenharDesenho() {
+    parts = [];
+    SHOES.forEach((s, si) => {
+      const g = el('g', { class: 'shoe', transform: s.transform }, shoesG);
+      el('path', { d: OUTLINE, fill: INK, opacity: .14, transform: 'translate(0 9)' }, g);
+      const body = el('path', { d: OUTLINE, stroke: INK, 'stroke-width': 5, 'stroke-linejoin': 'round' }, g);
+      el('path', { d: OUTLINE, fill: 'none', stroke: '#fff', 'stroke-opacity': .5, 'stroke-width': 4, transform: 'translate(100 210) scale(.92) translate(-100 -210)' }, g);
+      el('path', { d: 'M58 40C80 22 120 22 142 40', fill: 'none', stroke: '#fff', 'stroke-width': 7, 'stroke-linecap': 'round', opacity: .75 }, g);
+      const opening = el('path', { d: OPENING, stroke: INK, 'stroke-width': 4 }, g);
+      const bed = el('path', { d: FOOTBED }, g);
+      const nubs = el('g', {}, g);
+      for (let y = 252; y < 372; y += 18) for (let x = 76; x <= 124; x += 16) el('circle', { cx: x, cy: y, r: 2.4, fill: INK, opacity: .14 }, nubs);
+      el('path', { d: 'M24 318C52 374 148 374 176 318', fill: 'none', stroke: INK, 'stroke-width': 24, 'stroke-linecap': 'round' }, g);
+      const strap = el('path', { d: 'M24 318C52 374 148 374 176 318', fill: 'none', 'stroke-width': 15, 'stroke-linecap': 'round' }, g);
+      const rivets = [el('circle', { cx: 24, cy: 316, r: 11, stroke: INK, 'stroke-width': 4 }, g), el('circle', { cx: 176, cy: 316, r: 11, stroke: INK, 'stroke-width': 4 }, g)];
+      const holes = HOLES.map(([x, y]) => el('circle', { cx: x, cy: y, r: 9, stroke: INK, 'stroke-width': 2.8, class: 'hole' }, g));
+      parts.push({ body, opening, bed, strap, rivets, holes });
     });
-    $('#stageBadge').textContent = state.color.name;
+    geo = {
+      n: 28,
+      pos: k => { const [x, y] = SHOES[(k / 14) | 0].toPair(HOLES[k % 14]); return { x, y, r: 20, lado: (k / 14) | 0 }; },
+      ordem: ORDEM_DESENHO,
+      alvo: k => parts[(k / 14) | 0].holes[k % 14],
+    };
   }
 
-  /* cores */
-  const sw = $('#swatches');
-  COLORS.forEach((c, k) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'swatch';
-    b.innerHTML = `<i style="background:${c.hex}"></i><span>${c.name}</span>`;
-    b.setAttribute('aria-pressed', String(k === 0));
-    b.addEventListener('click', () => {
-      state.color = c;
+  // monta o palco do par atual: foto do modelo (ou o desenho) e os botons dele
+  function montar() {
+    const m = modeloAtual();
+    palco?.destruir(); palco = null;
+    shoesG.innerHTML = ''; alvosG.innerHTML = ''; pinsG.innerHTML = '';
+    if (m.foto) {
+      svg.setAttribute('viewBox', `0 0 460 ${Math.round(444 / (m.aspecto || 1.6)) + 16}`);
+      palco = montarPalco(svg, m, corAtual());
+    } else svg.setAttribute('viewBox', '0 0 460 440');
+    if (palco) {
+      const alvos = palco.furos.map(f => el('circle', { cx: f.x, cy: f.y, r: Math.max(6, f.r * .5), class: 'alvo' }, alvosG));
+      geo = { n: palco.furos.length, pos: k => palco.furos[k], ordem: ordemFuros(m.furos, m.divisa ?? .5), alvo: k => alvos[k] };
+    } else desenharDesenho();
+    svg.classList.toggle('is-foto', !!palco);
+    paintPair();
+    for (const [k, it] of Object.entries(par().botons)) if (+k < geo.n) drawPlaced(+k, it, false);
+    $('#semFuros').hidden = geo.n > 0;
+  }
+
+  function paintPair() {
+    const m = modeloAtual(), c = corAtual();
+    if (palco) palco.setCor(c);
+    else {
+      const deep = mix(c.hex, INK, .55);
+      parts.forEach(p => {
+        p.body.style.fill = c.hex;
+        p.opening.style.fill = deep;
+        p.bed.style.fill = mix(c.hex, INK, .2);
+        p.strap.style.stroke = mix(c.hex, '#ffffff', .18);
+        p.rivets.forEach(r => (r.style.fill = mix(c.hex, '#ffffff', .4)));
+        p.holes.forEach(h => (h.style.fill = deep));
+      });
+    }
+    $('#stageBadge').textContent = `${m.nome} · ${c.nome}`;
+  }
+
+  /* passo 1: modelo e cor */
+  const precoMin = m => Math.min(m.preco, typeof m.precoInfantil === 'number' ? m.precoInfantil : m.preco);
+  function renderModelos() {
+    const box = $('#modelos');
+    box.hidden = MODELOS.length < 2;
+    box.innerHTML = MODELOS.map(m => `<button type="button" class="modelo" data-modelo="${esc(m.id)}" aria-pressed="${m.id === modeloAtual().id}">${m.mini || m.foto ? `<img src="${esc(fotoUrl(m.mini || m.foto))}" alt="" loading="lazy">` : ''}<b>${esc(m.nome)}</b><small>a partir de ${brlS(precoMin(m))}</small></button>`).join('');
+    $$('[data-modelo]', box).forEach(b => b.addEventListener('click', () => trocarModelo(b.dataset.modelo)));
+  }
+  function renderSwatches() {
+    const sw = $('#swatches'), m = modeloAtual(), atual = corAtual();
+    sw.innerHTML = (m.cores || []).map(c => `<button type="button" class="swatch" aria-pressed="${c.nome === atual.nome}"><i style="background:${esc(c.hex)}"></i><span>${esc(c.nome)}</span></button>`).join('');
+    $$('.swatch', sw).forEach((b, k) => b.addEventListener('click', () => {
+      par().cor = m.cores[k].nome;
       $$('.swatch', sw).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       paintPair(); paintBabu(); update();
-      if (G) G.fromTo('.shoe', { y: 0 }, { y: -18, duration: .16, yoyo: true, repeat: 1, ease: 'power2.out', stagger: .06 });
-    });
-    sw.appendChild(b);
-  });
+      if (G) G.fromTo(svg, { y: 0 }, { y: -14, duration: .16, yoyo: true, repeat: 1, ease: 'power2.out' });
+    }));
+  }
+  // troca o modelo do par: os botons mudam de furo na mesma ordem, pé por pé; o que não couber sai
+  function trocarModelo(id) {
+    const p = par(), velho = modeloAtual(), novo = MOD[id];
+    if (!novo || novo.id === velho.id) return;
+    const ladoDoVelho = k => geo.pos(k).lado;
+    const ordemVelha = geo.ordem.filter(k => p.botons[k]);
+    const ordemNova = ordemFuros(novo.furos || [], novo.divisa ?? .5);
+    const livres = [0, 1].map(l => ordemNova.filter(k => ladoDe(novo.furos[k], novo.divisa ?? .5) === l));
+    const botons = {}; let sobrou = 0;
+    for (const k of ordemVelha) { const f = livres[ladoDoVelho(k)].shift(); if (f == null) sobrou++; else botons[f] = p.botons[k]; }
+    p.modelo = novo.id; p.botons = botons;
+    if (!novo.cores?.some(c => c.nome === p.cor)) p.cor = novo.cores?.[0]?.nome ?? '';
+    if (p.tamanho && p.tamanho !== '?' && !(novo.grades || []).some(g => GRADES[g]?.includes(p.tamanho))) p.tamanho = '';
+    if (sobrou) toast(sobrou === 1 ? 'Um boton não coube neste modelo.' : `${sobrou} botons não couberam neste modelo.`);
+    montar(); renderModelos(); renderSwatches(); renderSizes(); paintBabu(); update();
+  }
 
   /* bandeja */
   const tray = $('#tray');
   const tabsEl = $('#tabs');
   tabsEl.style.gridTemplateColumns = `repeat(${TABS.length + 1}, minmax(0, 1fr))`;
   tabsEl.innerHTML = TABS.map((t, k) => `<button type="button" role="tab" aria-selected="${k === 0}" data-tab="${t}">${t === 'ouro' ? 'Dourado' : t === 'emb' ? 'Borracha' : TIPOS[t].label}<b>${brlS(PRECOS[t])}</b></button>`).join('')
-    + `<button type="button" role="tab" aria-selected="false" data-tab="letras">Letras<b>${brlS(PRECOS.letra ?? 5)}</b></button>`;
+    + `<button type="button" role="tab" aria-selected="false" data-tab="letras">Letras<b>${brlS(PLETRA)}</b></button>`;
   function renderTray(tab) {
     tray.innerHTML = '';
     tray.scrollTop = 0;
@@ -210,36 +265,35 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   }));
 
   /* colocar e tirar */
-  const holePair = (s, i) => SHOES[s].toPair(HOLES[i]);
-  function drawPlaced(key, item, animate = true) {
-    const [s, i] = key.split('-').map(Number);
-    const [x, y] = holePair(s, i);
-    $(`[data-key="${key}"]`, pinsG)?.remove();
-    const g = el('g', { class: 'placed', 'data-key': key, transform: `translate(${x} ${y})`, role: 'button', tabindex: 0 }, pinsG);
+  function drawPlaced(k, item, animate = true) {
+    const { x, y, r } = geo.pos(k);
+    $(`[data-key="${k}"]`, pinsG)?.remove();
+    const g = el('g', { class: 'placed', 'data-key': k, transform: `translate(${x} ${y})`, role: 'button', tabindex: 0 }, pinsG);
     const inner = el('g', {}, g);
-    if (item.kind === 'letter') el('use', { href: '#pin-letra', x: -17, y: -17, width: 34, height: 34 }, inner);
-    else pinImage(item.id, 40, inner);
     if (item.kind === 'letter') {
-      const t = el('text', { x: 0, y: 6.2, 'text-anchor': 'middle', 'font-family': 'Lilita One, sans-serif', 'font-size': 18, fill: INK }, inner);
+      el('use', { href: '#pin-letra', x: -r * .85, y: -r * .85, width: r * 1.7, height: r * 1.7 }, inner);
+      const t = el('text', { x: 0, y: r * .31, 'text-anchor': 'middle', 'font-family': 'Lilita One, sans-serif', 'font-size': r * .9, fill: INK }, inner);
       t.textContent = item.char;
-    }
+    } else pinImage(item.id, r * 2, inner);
     g.setAttribute('aria-label', `Tirar ${item.kind === 'letter' ? 'letra ' + item.char : INFO[item.id].nome}`);
-    const rm = () => removeAt(key);
+    const rm = () => removeAt(k);
     g.addEventListener('click', rm);
     g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rm(); } });
     if (G && animate) G.fromTo(inner, { y: -60, scale: .4, rotation: -50 }, { y: 0, scale: 1, rotation: 0, duration: .6, ease: 'back.out(2.4)' });
   }
-  function placeAt(key, item) { state.placed.set(key, item); drawPlaced(key, item); update(); }
-  function removeAt(key) {
-    const g = $(`[data-key="${key}"]`, pinsG);
-    state.placed.delete(key); update();
+  function placeAt(k, item) { par().botons[k] = item; drawPlaced(k, item); update(); }
+  function removeAt(k) {
+    const g = $(`[data-key="${k}"]`, pinsG);
+    delete par().botons[k]; update();
     if (!g) return;
+    g.removeAttribute('data-key'); g.classList.replace('placed', 'leaving'); // sai da conta já, mesmo animando
     if (G) G.to(g.firstChild, { y: -40, rotation: 90, scale: 0, duration: .35, ease: 'power2.in', onComplete: () => g.remove() });
     else g.remove();
   }
   function autoPlace(item) {
-    for (const [s, i] of AUTO) { const k = `${s}-${i}`; if (!state.placed.has(k)) return placeAt(k, item); }
-    toast(`Cabem ${HOLES.length} botons em cada pé e as duas estão cheias! Toque num boton pra tirar.`);
+    if (!geo.n) return toast('Este modelo ainda não tem furos marcados.');
+    for (const k of geo.ordem) if (!par().botons[k]) return placeAt(k, item);
+    toast(`Os ${geo.n} furos estão ocupados! Toque num boton pra tirar.`);
   }
 
   /* arrastar (mouse e dedo) */
@@ -247,19 +301,20 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   let target = null;
   function nearest(cx, cy) {
     const m = svg.getScreenCTM(); if (!m) return null;
-    const pt = svg.createSVGPoint(); let best = null, bd = 1e9;
-    SHOES.forEach((_, si) => HOLES.forEach((__, i) => {
-      [pt.x, pt.y] = holePair(si, i);
+    const pt = svg.createSVGPoint(); let best = null, bd = 1e9, br = 20;
+    for (let k = 0; k < geo.n; k++) {
+      const f = geo.pos(k); pt.x = f.x; pt.y = f.y;
       const p = pt.matrixTransform(m); const d = Math.hypot(p.x - cx, p.y - cy);
-      if (d < bd) { bd = d; best = `${si}-${i}`; }
-    }));
-    return bd <= Math.max(24, 22 * m.a) ? best : null;
+      if (d < bd) { bd = d; best = k; br = f.r; }
+    }
+    return best != null && bd <= Math.max(24, br * 1.1 * m.a) ? best : null;
   }
   function setTarget(k) {
     if (target === k) return;
-    if (target) { const [s, i] = target.split('-'); parts[s].holes[i].classList.remove('is-target'); }
+    if (target != null) geo.alvo(target)?.classList.remove('is-target');
     target = k;
-    if (k) { const [s, i] = k.split('-'); parts[s].holes[i].classList.add('is-target'); }
+    if (k != null) geo.alvo(k)?.classList.add('is-target');
+    svg.classList.toggle('is-dragging', k != null || ghost.style.display === 'block');
   }
   function bindDrag(btn, item) {
     let start = null, dragging = false;
@@ -274,7 +329,7 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
     });
     const end = e => {
       if (!start) return;
-      if (dragging) { ghost.style.display = 'none'; if (target) placeAt(target, { ...item }); setTarget(null); }
+      if (dragging) { ghost.style.display = 'none'; if (target != null) placeAt(target, { ...item }); setTarget(null); }
       else if (e.type === 'pointerup') autoPlace({ ...item });
       start = null; dragging = false;
     };
@@ -293,77 +348,55 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
     chars.forEach(ch => autoPlace({ kind: 'letter', char: ch }));
     inp.value = ''; inp.blur();
   });
+  $('#clear').addEventListener('click', () => Object.keys(par().botons).forEach(k => removeAt(+k)));
 
-  /* ================= pedido completo ================= */
+  /* ================= pedido ================= */
   const LADO = ['Pé esquerdo', 'Pé direito'];
-  let refreshSend = () => {};
-  state.qty = 1; state.sizes = [''];
   const who = $('#who');
-
-  function summary() {
-    const counts = new Map(); const letters = [];
-    for (const it of state.placed.values()) {
-      if (it.kind === 'letter') letters.push(it.char);
-      else if (INFO[it.id]) counts.set(it.id, (counts.get(it.id) || 0) + 1);
-    }
-    let unit = BASE; const items = [];
-    counts.forEach((n, id) => { const p = INFO[id]; unit += n * p.price; items.push({ n, nome: p.nome, tipo: TIPOS[p.tipo].curto, price: p.price }); });
-    const lp = PRECOS.letra ?? 5;
-    if (letters.length) unit += letters.length * lp;
-    return { unit, total: unit * state.qty, items, letters, lp, count: state.placed.size };
+  let refreshSend = () => {};
+  const conta = () => calcularPedido(pedido.pares, CTX);
+  // o que vai em cada pé de um par, na ordem dos furos
+  function porPe(p) {
+    const m = MOD[p.modelo], divisa = m?.divisa ?? .5;
+    const ordem = m?.foto ? ordemFuros(m.furos || [], divisa) : ORDEM_DESENHO;
+    const lado = k => (m?.foto ? ladoDe(m.furos[k], divisa) : (k / 14) | 0);
+    return [0, 1].map(l => ordem.filter(k => p.botons[k] && lado(k) === l).map(k => (p.botons[k].kind === 'letter' ? `letra ${p.botons[k].char}` : INFO[p.botons[k].id]?.nome)).filter(Boolean));
   }
-  // o que vai em cada pé, na ordem dos furos
-  function perFoot() {
-    return [0, 1].map(si => [...state.placed.entries()].filter(([k]) => k.startsWith(si + '-'))
-      .sort((a, b) => ORDER.indexOf(+a[0].split('-')[1]) - ORDER.indexOf(+b[0].split('-')[1]))
-      .map(([, it]) => (it.kind === 'letter' ? `letra ${it.char}` : INFO[it.id]?.nome)).filter(Boolean));
-  }
+  const nBotons = p => Object.keys(p.botons).length;
 
-  let shown = BASE;
+  let shown = 0;
   function update() {
-    const { total, count } = summary();
+    const c = conta();
     const out = $('#total');
     if (G) {
       const o = { v: shown };
-      G.to(o, { v: total, duration: .45, ease: 'power2.out', onUpdate: () => (out.textContent = brl(Math.round(o.v))) });
-      if (total !== shown) G.fromTo(out, { scale: 1.15, rotation: -3 }, { scale: 1, rotation: 0, duration: .5, ease: 'back.out(3)' });
-    } else out.textContent = brl(total);
-    shown = total;
-    const pares = state.qty > 1 ? ` · ${state.qty} pares` : '';
-    $('#detail').textContent = (count ? `Babuche ${state.color.name.toLowerCase()} + ${count} ${count === 1 ? 'boton' : 'botons'}` : 'Babuche sem personalização') + pares;
-    const per = [0, 1].map(si => [...state.placed.keys()].filter(k => k.startsWith(si + '-')).length);
-    $('#stageCount').textContent = count ? `${per[0]} + ${per[1]} botons` : '0 botons';
+      G.to(o, { v: c.total, duration: .45, ease: 'power2.out', onUpdate: () => (out.textContent = brl(Math.round(o.v * 100) / 100)), onComplete: () => (out.textContent = brl(c.total)) });
+      if (c.total !== shown) G.fromTo(out, { scale: 1.15, rotation: -3 }, { scale: 1, rotation: 0, duration: .5, ease: 'back.out(3)' });
+    } else out.textContent = brl(c.total);
+    shown = c.total;
+    const n = pedido.pares.length, p = par();
+    const eco = c.economia ? ` · economia ${brlS(c.economia)}` : '';
+    $('#detail').textContent = n > 1 ? `${n} pares${eco}` : p ? (nBotons(p) ? `${modeloAtual().nome} ${corAtual().nome.toLowerCase()} + ${nBotons(p)} ${nBotons(p) === 1 ? 'boton' : 'botons'}${eco}` : `${modeloAtual().nome} sem personalização`) : 'Nenhum par ainda';
+    if (p) {
+      const per = porPe(p).map(f => f.length);
+      $('#stageCount').textContent = `${n > 1 ? `Par ${pedido.atual + 1} · ` : ''}${per[0]} + ${per[1]} botons`;
+    }
     save(); refreshSend();
   }
 
-  /* quantidade e numeração (toque no número) */
-  const SIZES = { Infantil: ['21/22', '23/24', '25/26', '27/28', '29/30', '31/32', '33/34'], Adulto: ['35/36', '37/38', '39/40', '41/42', '43/44'] };
-  let curPair = 0;
+  /* passo 3: numeração (só deste par) */
   function renderSizes() {
-    state.sizes.length = state.qty;
-    for (let i = 0; i < state.qty; i++) state.sizes[i] = state.sizes[i] || '';
-    curPair = Math.min(curPair, state.qty - 1);
-    const pt = $('#pairTabs');
-    pt.hidden = state.qty < 2;
-    pt.innerHTML = state.sizes.map((v, i) => `<button type="button" role="tab" aria-selected="${i === curPair}" data-p="${i}">Par ${i + 1}<b>${v || '—'}</b></button>`).join('');
-    $$('button', pt).forEach(b => b.addEventListener('click', () => { curPair = +b.dataset.p; renderSizes(); }));
-    const cur = state.sizes[curPair];
-    $('#sizeGrid').innerHTML = Object.entries(SIZES).map(([g, list]) => `<p class="sizegrid__h">${g}</p><div class="sizegrid__row">${list.map(v => `<button type="button" class="szc" aria-pressed="${cur === v}" data-v="${v}">${v}</button>`).join('')}</div>`).join('')
-      + `<button type="button" class="szc szc--help" aria-pressed="${cur === '?'}" data-v="?">Não sei, quero ajuda</button>`;
+    const p = par(); if (!p) return;
+    const grades = (modeloAtual().grades?.length ? modeloAtual().grades : ['Infantil', 'Adulto']).filter(g => GRADES[g]);
+    $('#sizeGrid').innerHTML = grades.map(g => `<p class="sizegrid__h">${g}</p><div class="sizegrid__row">${GRADES[g].map(v => `<button type="button" class="szc" aria-pressed="${p.tamanho === v}" data-v="${v}">${v}</button>`).join('')}</div>`).join('')
+      + `<button type="button" class="szc szc--help" aria-pressed="${p.tamanho === '?'}" data-v="?">Não sei, quero ajuda</button>`;
     $$('#sizeGrid .szc').forEach(b => b.addEventListener('click', () => {
-      state.sizes[curPair] = b.dataset.v;
-      const nextEmpty = state.sizes.findIndex(v => !v); // já pula pro próximo par sem número
-      if (nextEmpty >= 0) curPair = nextEmpty;
-      renderSizes(); save();
-      if (G) G.fromTo(b, { scale: .85 }, { scale: 1, duration: .35, ease: 'back.out(3)' });
+      par().tamanho = b.dataset.v;
+      renderSizes(); update();
+      if (G) G.fromTo($(`#sizeGrid .szc[data-v="${b.dataset.v}"]`), { scale: .85 }, { scale: 1, duration: .35, ease: 'back.out(3)' });
     }));
-    $('#qty').textContent = state.qty;
-    $('#qtyMinus').disabled = state.qty <= 1; $('#qtyPlus').disabled = state.qty >= 6;
   }
   const sizeTxt = v => (!v || v === '?' ? 'não sei, quero ajuda' : v);
-  const setQty = q => { const n = Math.max(1, Math.min(6, q)); state.qty = n; state.sizes.length = n; const e = [...Array(n).keys()].find(i => !state.sizes[i]); curPair = e ?? Math.min(curPair, n - 1); renderSizes(); update(); if (G) G.fromTo('#qty', { scale: 1.5 }, { scale: 1, duration: .4, ease: 'back.out(3)' }); };
-  $('#qtyMinus').addEventListener('click', () => setQty(state.qty - 1));
-  $('#qtyPlus').addEventListener('click', () => setQty(state.qty + 1));
 
   /* dados da pessoa */
   const syncReceber = () => { $('#bairroFld').hidden = who.receber.value !== 'entrega'; };
@@ -371,74 +404,69 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   who.addEventListener('input', () => { save(); refreshSend(); });
   who.addEventListener('submit', e => e.preventDefault());
 
-  $('#clear').addEventListener('click', () => [...state.placed.keys()].forEach(removeAt));
-
-  /* guardar o par (recarregar não perde) e link do par montado */
-  const b64 = { enc: o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
-    dec: t => JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/'))))) };
-  const pack = () => ({ c: COLORS.indexOf(state.color), p: [...state.placed].map(([k, it]) => [k, it.kind === 'letter' ? '#' + it.char : it.id]), q: state.qty, s: state.sizes });
+  /* guardar o pedido (recarregar não perde) e link do pedido montado */
   let restoring = false;
   function save() {
     if (restoring) return;
-    try { localStorage.setItem('babuche-par', JSON.stringify({ ...pack(), who: { nome: who.nome.value, receber: who.receber.value, bairro: who.bairro.value, obs: who.obs.value } })); } catch { /* modo privado */ }
+    try { localStorage.setItem('babuche-pedido', JSON.stringify({ t: codificar(pedido), who: { nome: who.nome.value, receber: who.receber.value, bairro: who.bairro.value, obs: who.obs.value } })); } catch { /* modo privado */ }
   }
-  function restore(d) {
-    if (!d || !Array.isArray(d.p)) return false;
+  function restore(ped, w) {
+    if (!ped) return false;
     restoring = true;
-    const c = COLORS[d.c] || COLORS[0];
-    state.color = c;
-    $$('.swatch', sw).forEach((x, k) => x.setAttribute('aria-pressed', String(COLORS[k] === c)));
-    [...state.placed.keys()].forEach(k => { state.placed.delete(k); $(`[data-key="${k}"]`, pinsG)?.remove(); });
-    d.p.forEach(([k, v]) => {
-      const it = String(v).startsWith('#') ? { kind: 'letter', char: String(v).slice(1, 2) } : { kind: 'pin', id: v };
-      if (it.kind === 'pin' && !INFO[it.id]) return; // boton que saiu do catálogo
-      state.placed.set(k, it); drawPlaced(k, it, false);
-    });
-    state.qty = Math.max(1, Math.min(6, d.q || 1)); state.sizes = Array.isArray(d.s) ? d.s.slice(0, state.qty) : [''];
-    if (d.who) for (const f of ['nome', 'bairro', 'obs']) if (d.who[f]) who[f].value = d.who[f];
-    if (d.who?.receber) who.receber.value = d.who.receber;
+    pedido = limpar(ped, CATC);
+    if (w) { for (const f of ['nome', 'bairro', 'obs']) if (w[f]) who[f].value = w[f]; if (w.receber) who.receber.value = w.receber; }
     restoring = false;
-    return true;
+    return pedido.pares.length > 0;
   }
-  const shareUrl = () => `${location.origin}${location.pathname}?par=${b64.enc(pack())}#monte`;
+  const shareUrl = () => `${location.origin}${location.pathname}?par=${codificar(pedido)}#monte`;
 
-  /* revisar e mandar pro WhatsApp da loja */
+  /* mensagem pro WhatsApp da loja */
   const WPP = String(CAT.loja?.whatsapp || '').replace(/\D/g, '');
   const WPP_NUM = WPP ? (WPP.startsWith('55') ? WPP : '55' + WPP) : '';
   function message() {
-    const sm = summary(), feet = perFoot();
+    const c = conta();
     const receber = who.receber.value === 'entrega' ? `Entrega${who.bairro.value.trim() ? ` em ${who.bairro.value.trim()}` : ''} (combinar valor)` : 'Retirar na loja';
-    const sizes = state.sizes.map((v, i) => `${state.qty > 1 ? `Par ${i + 1}: ` : ''}${sizeTxt(v)}`).join(' · ');
-    const L = [
-      'Olá, Babuche Storee! Montei meu pedido no site 💖', '',
-      `*Nome:* ${who.nome.value.trim()}`,
-      `*Babuche:* ${state.color.name}${state.qty > 1 ? ` · ${state.qty} pares iguais` : ''}`,
-      `*Numeração:* ${sizes}`, '',
-      '*Botons de cada par:*',
-      ...feet.map((f, i) => `${LADO[i]}: ${f.length ? f.join(', ') : 'sem botons'}`), '',
-      '*Valores (por par):*',
-      `• Babuche ${brl(BASE)}`,
-      ...sm.items.map(it => `• ${it.n}x ${it.nome} (${it.tipo}) ${brl(it.n * it.price)}`),
-      ...(sm.letters.length ? [`• ${sm.letters.length}x letra (${sm.letters.join(' ')}) ${brl(sm.letters.length * sm.lp)}`] : []),
-      '',
-      `*Total estimado:* ${brl(sm.total)}${state.qty > 1 ? ` (${state.qty} x ${brl(sm.unit)})` : ''}`,
-      `*Receber:* ${receber}`,
-      ...(who.obs.value.trim() ? [`*Recado:* ${who.obs.value.trim()}`] : []), '',
-      `Ver meu par montado: ${shareUrl()}`,
-    ];
+    const L = ['Olá, Babuche Storee! Montei meu pedido no site 💖', '', `*Nome:* ${who.nome.value.trim()}`, ''];
+    pedido.pares.forEach((p, i) => {
+      const m = MOD[p.modelo], l = c.linhas[i], pes = porPe(p);
+      L.push(`*Par ${i + 1}:* ${m?.nome} · ${p.cor} · Nº ${sizeTxt(p.tamanho)}`);
+      pes.forEach((f, k) => L.push(`${LADO[k]}: ${f.length ? f.join(', ') : 'sem botons'}`));
+      L.push(`Valor: ${brl(l.subtotal)} (babuche ${brl(l.babuche)}${l.botons.map(b => ` + ${b.n}x ${b.nome} ${brl(b.n * b.price)}`).join('')}${l.letras.length ? ` + ${l.letras.length}x letra ${brl(l.letras.length * l.precoLetra)}` : ''})`, '');
+    });
+    if (c.combos.length) { L.push('*Combos:*', ...c.combos.map(k => `• ${k.nome}${k.vezes > 1 ? ` (${k.vezes}x)` : ''}: −${brl(k.desconto)}`), ''); }
+    L.push(`*Total:* ${brl(c.total)}${c.economia ? ` (economia de ${brl(c.economia)})` : ''}`, `*Receber:* ${receber}`);
+    if (who.obs.value.trim()) L.push(`*Recado:* ${who.obs.value.trim()}`);
+    L.push('', `Ver meu pedido montado: ${shareUrl()}`);
     return L.join('\n');
   }
 
-  /* passo 4: resumo e envio (o link já fica pronto, o toque abre direto) */
+  /* passo 4: o pedido (lista de pares, combos e envio) */
   const sendBtn = $('#send');
+  const SEND_TXT = sendBtn.lastChild.textContent;
   refreshSend = () => {
-    const sm = summary(), feet = perFoot();
-    const row = (t, d) => `<div><dt>${t}</dt><dd>${d}</dd></div>`;
-    $('#recap').innerHTML = `<dl>${[
-      row('Babuche', `${esc(state.color.name)}${state.qty > 1 ? ` · ${state.qty} pares` : ''}`),
-      row('Numeração', state.sizes.map((v, i) => `${state.qty > 1 ? `Par ${i + 1}: ` : ''}${sizeTxt(v)}`).join('<br>')),
-      ...feet.map((f, i) => row(LADO[i], f.length ? esc(f.join(', ')) : 'sem botons')),
-    ].join('')}</dl><p class="recap__total"><span>Total</span><b>${brl(sm.total)}</b></p>`;
+    const c = conta(), lista = $('#pedido');
+    lista.innerHTML = pedido.pares.map((p, i) => {
+      const m = MOD[p.modelo], pes = porPe(p), cor = m?.cores?.find(x => x.nome === p.cor);
+      return `<li class="pedido__par${i === pedido.atual ? ' is-atual' : ''}">
+        <span class="pedido__cor" style="background:${esc(cor?.hex || '#ddd')}"></span>
+        <div class="pedido__info"><b>Par ${i + 1}: ${esc(m?.nome)} ${esc(p.cor.toLowerCase())}</b>
+          <small>Nº ${esc(sizeTxt(p.tamanho))} · ${pes[0].length + pes[1].length ? esc(`${pes[0].length} + ${pes[1].length} botons`) : 'sem botons'}</small></div>
+        <b class="pedido__valor">${brl(c.linhas[i].subtotal)}</b>
+        <div class="pedido__acoes">
+          <button type="button" data-editar="${i}">Editar</button>
+          <button type="button" data-repetir="${i}">Repetir</button>
+          <button type="button" data-remover="${i}" aria-label="Remover par ${i + 1}">Remover</button>
+        </div></li>`;
+    }).join('') || '<li class="pedido__vazio">Nenhum par no pedido.</li>';
+    $$('[data-editar]', lista).forEach(b => b.addEventListener('click', () => { pedido.atual = +b.dataset.editar; trocarPar(); go(0); }));
+    $$('[data-repetir]', lista).forEach(b => b.addEventListener('click', () => { const o = pedido.pares[+b.dataset.repetir]; pedido.pares.push({ ...structuredClone(o), tamanho: '' }); pedido.atual = pedido.pares.length - 1; trocarPar(); go(2); }));
+    $$('[data-remover]', lista).forEach(b => b.addEventListener('click', () => { pedido.pares.splice(+b.dataset.remover, 1); pedido.atual = Math.max(0, Math.min(pedido.atual, pedido.pares.length - 1)); if (pedido.pares.length) trocarPar(); update(); }));
+    $('#combosAplicados').innerHTML = c.combos.length
+      ? c.combos.map(k => `<p class="combo"><span>${esc(k.nome)}${k.vezes > 1 ? ` (${k.vezes}x)` : ''}</span><b>−${brl(k.desconto)}</b></p>`).join('') + `<p class="combo combo--eco">Você economizou ${brl(c.economia)}</p>`
+      : '';
+    const vazio = !pedido.pares.length;
+    sendBtn.setAttribute('aria-disabled', String(vazio));
+    sendBtn.lastChild.textContent = vazio ? ' Monte um par pra enviar' : SEND_TXT;
     const msg = message();
     if (WPP_NUM) {
       sendBtn.href = `https://wa.me/${WPP_NUM}?text=${encodeURIComponent(msg)}`;
@@ -450,6 +478,7 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
     sendBtn._msg = msg;
   };
   sendBtn.addEventListener('click', e => {
+    if (!pedido.pares.length) { e.preventDefault(); toast('Monte um par pra enviar.'); return; }
     if (!who.nome.value.trim()) {
       e.preventDefault();
       toast('Escreva seu nome pra loja saber de quem é o pedido.');
@@ -460,18 +489,28 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
     if (WPP_NUM) toast('Abrindo o WhatsApp da loja…');
     else navigator.clipboard?.writeText(sendBtn._msg).then(() => toast('Pedido copiado! Cole na conversa e envie.'), () => {});
   });
+  $('#outroPar').addEventListener('click', () => {
+    const base = par() || { modelo: MODELOS[0].id, cor: MODELOS[0].cores?.[0]?.nome ?? '' };
+    pedido.pares.push(novoPar(base.modelo, base.cor));
+    pedido.atual = pedido.pares.length - 1;
+    trocarPar(); go(0);
+    toast(`Par ${pedido.pares.length}: escolha o modelo e a cor.`);
+  });
+  // mostra no palco o par atual
+  function trocarPar() { montar(); renderModelos(); renderSwatches(); renderSizes(); paintBabu(); update(); }
 
   /* passo a passo */
   const wiz = $('#wiz'), stepsEl = $$('.wiz__step', wiz), stepBtns = $$('.wiz__steps [data-go]', wiz);
-  const NEXT = ['Próximo', 'Próximo', 'Próximo'];
   let step = 0;
   function go(n, scroll = true) {
     step = Math.max(0, Math.min(3, n));
+    // voltar pra montar sem nenhum par no pedido começa um par novo
+    if (step < 3 && !pedido.pares.length) { pedido.pares.push(novoPar(MODELOS[0].id, MODELOS[0].cores?.[0]?.nome ?? '')); pedido.atual = 0; trocarPar(); }
     stepsEl.forEach((s, k) => (s.hidden = k !== step));
     stepBtns.forEach((b, k) => { b.toggleAttribute('aria-current', k === step); if (k === step) b.setAttribute('aria-current', 'step'); b.classList.toggle('is-done', k < step); });
     $('#wizBack').hidden = step === 0;
     $('#wizNext').hidden = step === 3;
-    $('#wizNext').textContent = NEXT[step] || '';
+    $('#wizNext').textContent = 'Próximo';
     wiz.classList.toggle('is-last', step === 3);
     $('.builder__grid').classList.toggle('on-pins', step === 1);
     if (step === 3) refreshSend();
@@ -491,26 +530,41 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   let tt;
   function toast(t) { const n = $('#toast'); n.textContent = t; n.classList.add('is-on'); clearTimeout(tt); tt = setTimeout(() => n.classList.remove('is-on'), 3400); }
 
-  /* começo: par compartilhado no link > par guardado > exemplo */
-  paintPair(); paintBabu(); if (TABS.length) renderTray(TABS[0]);
+  /* começo: pedido do link > pedido guardado > exemplo */
+  if (TABS.length) renderTray(TABS[0]);
   let started = false;
   const fromLink = new URLSearchParams(location.search).get('par');
   if (fromLink) {
-    try {
-      started = restore(b64.dec(fromLink));
-      if (started) { $('#shared').hidden = false; }
-    } catch (e) { console.warn('Link do par inválido', e); }
+    started = restore(decodificar(fromLink, CATC));
+    if (started) $('#shared').hidden = false; else console.warn('Link do pedido inválido');
   }
-  if (!started) { try { started = restore(JSON.parse(localStorage.getItem('babuche-par') || 'null')); } catch { /* nada guardado */ } }
   if (!started) {
-    // exemplo inicial: 3 em cada pé, como a maioria pede
-    [[`0-${ORDER[0]}`, pick('3d')], [`0-${ORDER[1]}`, pick('emb', 0)], [`0-${ORDER[2]}`, pick('emb', 2)],
-     [`1-${ORDER[0]}`, pick('3d')], [`1-${ORDER[1]}`, pick('emb', 7)]]
-      .filter(([, id]) => INFO[id]).map(([k, id]) => [k, { kind: 'pin', id }])
-      .concat([[`1-${ORDER[2]}`, { kind: 'letter', char: 'M' }]])
-      .forEach(([k, it]) => { state.placed.set(k, it); drawPlaced(k, it, false); });
+    try {
+      const s = JSON.parse(localStorage.getItem('babuche-pedido') || 'null');
+      if (s) started = restore(decodificar(s.t, CATC), s.who);
+      else {
+        // par guardado no formato antigo (um par só)
+        const v1 = JSON.parse(localStorage.getItem('babuche-par') || 'null');
+        if (v1) started = restore(decodificar(btoa(unescape(encodeURIComponent(JSON.stringify(v1)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), CATC), v1.who);
+      }
+    } catch { /* nada guardado */ }
   }
-  paintPair(); paintBabu(); renderSizes(); syncReceber(); go(0, false);
+  if (!started) {
+    const m = MODELOS[0];
+    pedido = { pares: [novoPar(m.id, m.cores?.[0]?.nome ?? '')], atual: 0 };
+  }
+  trocarPar();
+  if (!started) {
+    // exemplo inicial: 3 em cada pé, como a maioria pede (a ordem dos furos já alterna os pés)
+    const ex = [pick('3d'), pick('3d'), pick('emb', 0), pick('emb', 7), pick('emb', 2), '#M'];
+    geo.ordem.slice(0, 6).forEach((k, j) => {
+      const v = ex[j];
+      if (v === '#M') par().botons[k] = { kind: 'letter', char: 'M' };
+      else if (INFO[v]) par().botons[k] = { kind: 'pin', id: v };
+    });
+    montar();
+  }
+  syncReceber(); go(0, false);
   $('#sharedX').addEventListener('click', () => { $('#shared').hidden = true; history.replaceState(null, '', location.pathname + '#monte'); });
 
   /* preços em todo o site */

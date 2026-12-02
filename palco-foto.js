@@ -4,7 +4,7 @@ import { ladoDe } from './carrinho.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent?.appendChild(n); return n; };
-export const RAIO = 0.03; // raio do boton = 3% da largura da foto × escala do furo
+export const RAIO = 0.042; // raio do boton = 4,2% da largura da foto × escala do furo
 
 // filtro de tinta: tons de cinza da foto × cor; o piso de 0.34 evita que cores escuras virem silhueta
 function filtroTinta(svg) {
