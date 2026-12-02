@@ -62,10 +62,11 @@
   </defs>
 </svg>
 
+<p class="aviso" id="aviso" hidden></p>
 <header class="nav" id="top">
   <div class="wrap nav__in">
     <a class="brand" href="#top" aria-label="Babuche Storee, início">
-      <img src="img/logo.jpg" alt="" width="52" height="52">
+      <img data-foto="logo" src="img/logo.jpg" alt="" width="52" height="52">
       <span class="brand__name">Babuche<br>Storee</span>
     </a>
     <nav class="nav__links" aria-label="Seções">
@@ -75,7 +76,7 @@
       <a href="#festas">Festas</a>
       <a href="#visite">Visite</a>
     </nav>
-    <a class="btn btn--green nav__cta" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">WhatsApp</a>
+    <a class="btn btn--green nav__cta" data-link="wpp" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">WhatsApp</a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mmenu" aria-label="Abrir menu"><span></span><span></span><span></span></button>
   </div>
   <nav class="mmenu" id="mmenu" aria-label="Menu">
@@ -84,7 +85,7 @@
     <a href="#precos">Preços</a>
     <a href="#festas">Festas</a>
     <a href="#visite">Visite</a>
-    <a class="btn btn--green" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+    <a class="btn btn--green" data-link="wpp" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">Chamar no WhatsApp</a>
   </nav>
 </header>
 
@@ -96,12 +97,12 @@
     <svg class="cloud c3" viewBox="0 0 120 64" aria-hidden="true"><use href="#nuvem"/></svg>
     <div class="wrap hero__grid">
       <div class="hero__text">
-        <p class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="#FF5A6E" stroke="#3A1D2C" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="#fff" stroke="#3A1D2C" stroke-width="1.6"/></svg>Jardim Amanda · Hortolândia</p>
+        <p class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="#FF5A6E" stroke="#3A1D2C" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="#fff" stroke="#3A1D2C" stroke-width="1.6"/></svg><span data-t="pill">Jardim Amanda · Hortolândia</span></p>
         <h1 id="h1" class="toon">
-          <span class="w">Babuches</span>
-          <span class="w w--pink">personalizadas</span>
+          <span class="w" data-t="titulo1">Babuches</span>
+          <span class="w w--pink" data-t="titulo2">personalizadas</span>
         </h1>
-        <p class="hero__sub">Escolha a cor, os pins e até a inicial de quem vai ganhar. Babuche a partir de <b data-preco="babuche">R$&nbsp;55</b>, para adultos e crianças.</p>
+        <p class="hero__sub" data-t="sub">Escolha a cor, os pins e até a inicial de quem vai ganhar. Babuche a partir de <b data-preco="babuche">R$&nbsp;55</b>, para adultos e crianças.</p>
         <div class="hero__actions">
           <a class="btn btn--pink btn--big" href="#monte">Montar a minha</a>
           <a class="btn btn--white btn--big" href="#vitrine">Ver as prontas</a>
@@ -213,16 +214,22 @@
               <button class="btn btn--white" type="button" id="outroPar"><span aria-hidden="true">+</span> Montar outro par</button>
             </div>
             <div class="combos" id="combosAplicados" aria-live="polite"></div>
+            <div class="quase" id="quaseCombo" aria-live="polite"></div>
             <form class="who" id="who" autocomplete="on" novalidate>
               <label class="fld">Seu nome<input name="nome" autocomplete="name" maxlength="60" placeholder="Como a gente te chama" required></label>
               <div class="fld" role="radiogroup" aria-label="Como quer receber">
                 <span>Como quer receber?</span>
                 <div class="pick2">
-                  <label class="opt"><input type="radio" name="receber" value="retirar" checked><span><b>Retirar na loja</b><small>Jd. Amanda, Hortolândia</small></span></label>
-                  <label class="opt"><input type="radio" name="receber" value="entrega"><span><b>Entrega</b><small>Valor combinado no WhatsApp</small></span></label>
+                  <label class="opt"><input type="radio" name="receber" value="retirar" checked><span><b>Retirar na loja</b><small data-loja="endereco">Av. Cora Coralina, 207</small></span></label>
+                  <label class="opt"><input type="radio" name="receber" value="entrega"><span><b>Entrega</b><small id="entregaTxt">Valor combinado no WhatsApp</small></span></label>
                 </div>
               </div>
+              <label class="fld" id="zonaFld" hidden>Onde entregar<select name="zona"></select></label>
               <label class="fld" id="bairroFld" hidden>Bairro e cidade<input name="bairro" autocomplete="address-level3" maxlength="80" placeholder="Ex.: Jardim Amanda, Hortolândia"></label>
+              <div class="fld" id="pagarFld" role="radiogroup" aria-label="Como quer pagar" hidden>
+                <span>Como quer pagar?</span>
+                <div class="pagar" id="pagar"></div>
+              </div>
               <label class="fld"><span>Recado <small>(opcional)</small></span><textarea name="obs" rows="2" maxlength="300" placeholder="Ex.: é presente pra sexta-feira"></textarea></label>
             </form>
             <div class="recap" id="recap"></div>
@@ -257,8 +264,8 @@
     <div class="wrap">
       <div class="head">
         <p class="label">Vitrine</p>
-        <h2 id="vit-h" class="toon toon--white">Saíram da loja esta semana</h2>
-        <p>Cada par é montado na mão, aqui no Jardim Amanda. Escolha um tema e veja como fica.</p>
+        <h2 id="vit-h" class="toon toon--white" data-t="vitTitulo">Saíram da loja esta semana</h2>
+        <p data-t="vitTexto">Cada par é montado na mão, aqui no Jardim Amanda. Escolha um tema e veja como fica.</p>
       </div>
     </div>
     <div class="wrap">
@@ -283,7 +290,7 @@
         </ul>
         <div class="sheet__foot">
           <p>Tem mais modelos novos toda semana no Instagram.</p>
-          <a class="btn btn--white" href="https://www.instagram.com/babuche_storee/" target="_blank" rel="noopener">Ver no Instagram</a>
+          <a class="btn btn--white" data-link="insta" href="https://www.instagram.com/babuche_storee/" target="_blank" rel="noopener">Ver no Instagram</a>
         </div>
       </div>
     </div>
@@ -295,12 +302,12 @@
     <div class="wrap gift__grid">
       <div class="giftbox">
         <svg class="giftbox__bow" viewBox="0 0 160 90" aria-hidden="true"><path d="M80 60C60 20 18 6 14 34 10 60 54 64 80 60zM80 60C100 20 142 6 146 34 150 60 106 64 80 60z" fill="#FF4B5C" stroke="#3A1D2C" stroke-width="5" stroke-linejoin="round"/><path d="M30 30c4-8 12-10 18-8" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/><ellipse cx="80" cy="60" rx="15" ry="13" fill="#FF6B7A" stroke="#3A1D2C" stroke-width="5"/></svg>
-        <figure class="giftbox__photo"><img src="img/b02.jpg" alt="Dois pares de babuches cinza iguais, um adulto e um infantil, com pompons vermelhos e iniciais" loading="lazy"></figure>
+        <figure class="giftbox__photo"><img data-foto="presente" src="img/b02.jpg" alt="Dois pares de babuches cinza iguais, um adulto e um infantil, com pompons vermelhos e iniciais" loading="lazy"></figure>
       </div>
       <div class="gift__text">
-        <p class="label label--red">Presente de Natal</p>
-        <h2 id="gift-h" class="toon toon--pink">Mãe e filha combinando até no pé</h2>
-        <p>Dois pares iguais, um adulto e um infantil, cada um com a inicial de quem vai usar. A gente monta a dupla com os pins que vocês escolherem.</p>
+        <p class="label label--red" data-t="preEtiqueta">Presente de Natal</p>
+        <h2 id="gift-h" class="toon toon--pink" data-t="preTitulo">Mãe e filha combinando até no pé</h2>
+        <p data-t="preTexto">Dois pares iguais, um adulto e um infantil, cada um com a inicial de quem vai usar. A gente monta a dupla com os pins que vocês escolherem.</p>
         <a class="btn btn--pink btn--big" href="#monte">Montar a minha</a>
       </div>
     </div>
@@ -364,9 +371,9 @@
     <div class="wrap party__grid">
       <div class="party__text">
         <p class="label label--ink">Festas e eventos</p>
-        <h2 id="fes-h" class="toon toon--white">Leve o stand da Babuche pra sua festa</h2>
-        <p>Aniversário, chá, evento da escola ou da empresa: a gente leva babuches, pins e acessórios pra montar no local. Chame no WhatsApp com a data e o número de convidados.</p>
-        <a class="btn btn--white btn--big" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">Pedir orçamento do stand</a>
+        <h2 id="fes-h" class="toon toon--white" data-t="fesTitulo">Leve o stand da Babuche pra sua festa</h2>
+        <p data-t="fesTexto">Aniversário, chá, evento da escola ou da empresa: a gente leva babuches, pins e acessórios pra montar no local. Chame no WhatsApp com a data e o número de convidados.</p>
+        <a class="btn btn--white btn--big" data-link="wpp" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">Pedir orçamento do stand</a>
       </div>
       <div class="party__art" aria-hidden="true">
         <svg viewBox="0 0 360 330">
@@ -392,15 +399,16 @@
     <div class="wrap visit__grid">
       <div class="visit__text">
         <p class="label">Visite a loja</p>
-        <h2 id="vis-h" class="toon toon--white">Venha escolher pessoalmente</h2>
-        <a class="address" href="https://www.google.com/maps/search/?api=1&query=Av.+Cora+Coralina,+207,+Jardim+Amanda,+Hortol%C3%A2ndia+SP" target="_blank" rel="noopener">
-          <b>Av. Cora Coralina, 207</b>
-          <span>Jardim Amanda 2 · Hortolândia/SP</span>
+        <h2 id="vis-h" class="toon toon--white" data-t="visTitulo">Venha escolher pessoalmente</h2>
+        <a class="address" data-link="mapa" href="https://www.google.com/maps/search/?api=1&query=Av.+Cora+Coralina,+207,+Jardim+Amanda,+Hortol%C3%A2ndia+SP" target="_blank" rel="noopener">
+          <b data-loja="endereco">Av. Cora Coralina, 207</b>
+          <span data-loja="bairro">Jardim Amanda 2 · Hortolândia/SP</span>
         </a>
-        <p>Dá pra ver as cores, provar a numeração e escolher os pins com calma. Pra confirmar o horário, chame antes no WhatsApp.</p>
+        <p class="horario" id="horario" hidden></p>
+        <p data-t="visTexto">Dá pra ver as cores, provar a numeração e escolher os pins com calma. Pra confirmar o horário, chame antes no WhatsApp.</p>
         <div class="visit__actions">
-          <a class="btn btn--pink btn--big" href="https://www.google.com/maps/search/?api=1&query=Av.+Cora+Coralina,+207,+Jardim+Amanda,+Hortol%C3%A2ndia+SP" target="_blank" rel="noopener">Abrir no mapa</a>
-          <a class="btn btn--white btn--big" href="https://www.instagram.com/babuche_storee/" target="_blank" rel="noopener">Instagram</a>
+          <a class="btn btn--pink btn--big" data-link="mapa" href="https://www.google.com/maps/search/?api=1&query=Av.+Cora+Coralina,+207,+Jardim+Amanda,+Hortol%C3%A2ndia+SP" target="_blank" rel="noopener">Abrir no mapa</a>
+          <a class="btn btn--white btn--big" data-link="insta" href="https://www.instagram.com/babuche_storee/" target="_blank" rel="noopener">Instagram</a>
         </div>
       </div>
       <div class="shop" aria-hidden="true">
@@ -435,7 +443,7 @@
 <footer class="footer">
   <div class="wrap footer__in">
     <div class="footer__brand">
-      <img src="img/logo.jpg" alt="" width="72" height="72">
+      <img data-foto="logo" src="img/logo.jpg" alt="" width="72" height="72">
       <p><b>Babuche Storee</b><br>Babuches personalizadas, pins e acessórios. Jardim Amanda, Hortolândia/SP.</p>
     </div>
     <nav class="footer__nav" aria-label="Rodapé">
@@ -446,15 +454,15 @@
       <a href="#visite">Visite</a>
     </nav>
     <div class="footer__social">
-      <a href="https://www.instagram.com/babuche_storee/" target="_blank" rel="noopener">Instagram</a>
-      <a href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">WhatsApp</a>
+      <a data-link="insta" href="https://www.instagram.com/babuche_storee/" target="_blank" rel="noopener">Instagram</a>
+      <a data-link="wpp" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">WhatsApp</a>
     </div>
   </div>
   <p class="footer__legal wrap">© <span id="year">2026</span> Babuche Storee</p>
   <p class="footer__credit wrap">Foto base da babuche: <a href="https://commons.wikimedia.org/wiki/File:Crocs-synthetic-clogs.jpg" target="_blank" rel="noopener">Skyeyemx</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-SA 4.0</a>, Wikimedia Commons (recortada e clareada).</p>
 </footer>
 
-<a class="phonebar btn btn--green" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+<a class="phonebar btn btn--green" data-link="wpp" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">Chamar no WhatsApp</a>
 <div class="shared" id="shared" hidden><b id="sharedTxt">Par montado no site</b><button type="button" id="sharedX">Montar o meu</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="ghost" id="ghost" aria-hidden="true"></div>

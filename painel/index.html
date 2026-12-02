@@ -105,6 +105,89 @@
         <ul class="combo-list" id="comboList"></ul>
       </div>
     </section>
+
+    <!-- Site -->
+    <section class="view" data-view="site" hidden>
+      <div class="view__head">
+        <div>
+          <h1>Site</h1>
+          <p class="sub">Textos, fotos, entrega e pagamento. Toque num assunto pra abrir.</p>
+        </div>
+      </div>
+      <form class="cfg" id="siteForm" novalidate>
+        <details class="cfg__box" open>
+          <summary>Entrega e pagamento</summary>
+          <div class="cfg__in">
+            <label class="check"><input type="checkbox" name="retirar"> Cliente pode retirar na loja</label>
+            <label class="check"><input type="checkbox" name="entregar"> A loja entrega</label>
+            <fieldset class="field">
+              <legend>Bairros e valor da entrega <small>(sem bairro, o valor é combinado no WhatsApp)</small></legend>
+              <ul class="linhas" id="bairroList"></ul>
+              <button type="button" class="btn btn--white" id="addBairro"><span aria-hidden="true">+</span> Bairro</button>
+            </fieldset>
+            <label class="field money-field">Entrega grátis acima de <small>(opcional, só pros bairros da lista)</small><span class="money"><i>R$</i><input name="gratisAcima" type="number" inputmode="decimal" min="0" step="0.5"></span></label>
+            <fieldset class="field">
+              <legend>Formas de pagamento <small>(sem nenhuma marcada, o site não pergunta)</small></legend>
+              <div class="chips chips--pick" id="pagPick"></div>
+            </fieldset>
+          </div>
+        </details>
+        <details class="cfg__box">
+          <summary>Aviso no topo</summary>
+          <div class="cfg__in">
+            <label class="check"><input type="checkbox" name="avisoLigado"> Mostrar o aviso</label>
+            <label class="field">Texto<input name="avisoTexto" maxlength="120" placeholder="Ex.: Pedidos de Natal até dia 20/12"></label>
+          </div>
+        </details>
+        <details class="cfg__box">
+          <summary>Fotos do site</summary>
+          <div class="cfg__in fotos" id="fotoList"></div>
+        </details>
+        <details class="cfg__box">
+          <summary>Textos</summary>
+          <div class="cfg__in" id="textoList"></div>
+        </details>
+        <details class="cfg__box">
+          <summary>Partes que aparecem</summary>
+          <div class="cfg__in">
+            <label class="check"><input type="checkbox" name="sec-vitrine"> Vitrine</label>
+            <label class="check"><input type="checkbox" name="sec-presente"> Presente</label>
+            <label class="check"><input type="checkbox" name="sec-festas"> Festas e eventos</label>
+          </div>
+        </details>
+        <details class="cfg__box">
+          <summary>Endereço, horário e Instagram</summary>
+          <div class="cfg__in">
+            <label class="field">Rua e número<input name="endereco" maxlength="80"></label>
+            <label class="field">Bairro e cidade<input name="bairro" maxlength="80"></label>
+            <label class="field">Horário <small>(opcional)</small><textarea name="horario" rows="2" maxlength="160" placeholder="Ex.: Seg a sáb, das 9h às 18h"></textarea></label>
+            <label class="field">Instagram<input name="instagram" maxlength="80" placeholder="@babuche_storee" autocapitalize="none"></label>
+          </div>
+        </details>
+        <details class="cfg__box">
+          <summary>Temas da vitrine</summary>
+          <div class="cfg__in">
+            <p class="sub">São os filtros da vitrine. Tema sem nenhuma foto não aparece.</p>
+            <ul class="linhas" id="temaList"></ul>
+            <button type="button" class="btn btn--white" id="addTema"><span aria-hidden="true">+</span> Tema</button>
+          </div>
+        </details>
+        <details class="cfg__box">
+          <summary>Numerações</summary>
+          <div class="cfg__in">
+            <p class="sub">Separe por vírgula. Número esgotado se marca em cada modelo, na aba Loja.</p>
+            <label class="field">Infantil<textarea name="gradeInfantil" rows="2"></textarea></label>
+            <label class="field">Adulto<textarea name="gradeAdulto" rows="2"></textarea></label>
+          </div>
+        </details>
+        <div class="cfg__salvar"><button class="btn btn--pink btn--wide" type="submit">Salvar o site</button></div>
+      </form>
+      <div class="mgr">
+        <h2>Cópia de segurança</h2>
+        <p class="sub">Baixa um arquivo com tudo que está no painel.</p>
+        <button class="btn btn--white" type="button" id="exportar">Baixar cópia</button>
+      </div>
+    </section>
   </main>
 
   <nav class="tabbar" aria-label="Seções">
@@ -116,6 +199,9 @@
     </button>
     <button type="button" data-go="precos">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10l1.5-5h13L20 10M4 10v9.5h16V10M4 10c0 1.7 1.3 3 3 3s2.7-1.3 2.7-3c0 1.7 1.3 3 2.3 3s2.3-1.3 2.3-3c0 1.7 1 3 2.7 3s3-1.3 3-3M10 19.5v-4h4v4"/></svg>Loja
+    </button>
+    <button type="button" data-go="site">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>Site
     </button>
   </nav>
 </div>
@@ -205,6 +291,7 @@
         <legend>Temas <small>(ajudam nos filtros do site)</small></legend>
         <div class="chips chips--pick" id="tagPick"></div>
       </fieldset>
+      <label class="field money-field">Preço desta babuche pronta <small>(opcional)</small><span class="money"><i>R$</i><input name="precoPost" type="number" inputmode="decimal" min="0" step="0.5"></span></label>
       <label class="field">Link do post no Instagram <small>(opcional)</small><input name="link" type="url" inputmode="url" placeholder="https://www.instagram.com/p/…"></label>
       <label class="field">Descrição da foto <small>(pra quem usa leitor de tela)</small><input name="alt" maxlength="120" placeholder="Ex.: Babuche azul com Stitch e o nome Ana"></label>
     </div>
@@ -245,11 +332,15 @@
     </div>
     <fieldset class="field">
       <legend>Numerações</legend>
-      <label class="check"><input type="checkbox" name="grade" value="Infantil"> Infantil (21/22 a 33/34)</label>
-      <label class="check"><input type="checkbox" name="grade" value="Adulto"> Adulto (35/36 a 43/44)</label>
+      <label class="check"><input type="checkbox" name="grade" value="Infantil"> Infantil</label>
+      <label class="check"><input type="checkbox" name="grade" value="Adulto"> Adulto</label>
     </fieldset>
     <fieldset class="field">
-      <legend>Cores <small>(foto própria é opcional)</small></legend>
+      <legend>Números esgotados <small>(toque no que acabou)</small></legend>
+      <div class="chips chips--pick" id="esgPick"></div>
+    </fieldset>
+    <fieldset class="field">
+      <legend>Cores <small>(foto própria é opcional; “Tem” ou “Acabou” mostra ou esconde no site)</small></legend>
       <ul class="cores" id="corList"></ul>
       <button type="button" class="btn btn--white" id="addCor"><span aria-hidden="true">+</span> Cor</button>
     </fieldset>

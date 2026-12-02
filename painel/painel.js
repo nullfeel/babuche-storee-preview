@@ -1,6 +1,7 @@
 import * as S from '../store.js';
 import { autoMask, wandErase, circleMask, applyMask, bbox } from '../recorte-core.js';
-import { calcularPedido, descreverCombo, ALVO_BOTON } from '../preco.js';
+import { calcularPedido, descreverCombo, ALVO_BOTON, GRADES, definirGrades } from '../preco.js';
+import { iniciarSite, preencherSite } from './site.js';
 import { abrirFuros } from './furos.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -41,7 +42,7 @@ async function showApp() {
 }
 async function load() {
   busy('Carregando…');
-  try { data = await S.listAll(); render(); fillPrices(); busy(); }
+  try { data = await S.listAll(); definirGrades(data.loja.grades); render(); fillPrices(); preencherSite(data); busy(); }
   catch (e) { fail(e, 'carregar o catálogo'); }
 }
 $('#resetDemo').addEventListener('click', async () => {
@@ -82,7 +83,7 @@ function renderPosts() {
     <li><button type="button" class="card ${p.ativo ? '' : 'is-off'}" data-id="${esc(p.id)}">
       <span class="card__img"><img src="${esc(S.fotoUrl(p.foto))}" alt="" loading="lazy"></span>
       <span class="card__name">${esc(p.titulo)}</span>
-      <span class="card__meta">${(p.tags || []).map(t => `<span class="tag">${esc(S.TAGS[t] || t)}</span>`).join('')}</span>
+      <span class="card__meta">${p.preco != null ? `<b>${brl(p.preco)}</b>` : ''}${(p.tags || []).filter(t => data.loja.temas.some(x => x.id === t)).map(t => `<span class="tag">${esc(data.loja.temas.find(x => x.id === t)?.nome || t)}</span>`).join('')}</span>
     </button></li>`).join('')
     : `<li class="empty">Nenhuma foto ainda. Toque em “Nova foto”.</li>`;
   $$('#postGrid .card').forEach(c => c.addEventListener('click', () => openEditor('posts', data.posts.find(p => String(p.id) === c.dataset.id))));
@@ -351,6 +352,7 @@ function fillForm() {
     $('#precoField').hidden = it.preco == null;
   } else {
     form.titulo.value = it.titulo || '';
+    form.precoPost.value = it.preco ?? '';
     form.link.value = it.link || '';
     form.alt.value = it.alt || '';
     ed.tags = [...(it.tags || [])];
@@ -367,7 +369,7 @@ function renderTipo() {
   $$('#tipoSeg button').forEach(b => b.addEventListener('click', () => { ed.tipo = b.dataset.t; renderTipo(); }));
 }
 function renderTags() {
-  $('#tagPick').innerHTML = Object.entries(S.TAGS).map(([k, l]) => `<button type="button" class="chip" data-t="${k}" aria-pressed="${ed.tags.includes(k)}">${l}</button>`).join('');
+  $('#tagPick').innerHTML = data.loja.temas.map(({ id: k, nome: l }) => `<button type="button" class="chip" data-t="${esc(k)}" aria-pressed="${ed.tags.includes(k)}">${esc(l)}</button>`).join('');
   $$('#tagPick .chip').forEach(c => c.addEventListener('click', () => {
     const t = c.dataset.t; ed.tags = ed.tags.includes(t) ? ed.tags.filter(x => x !== t) : [...ed.tags, t]; renderTags();
   }));
@@ -394,7 +396,7 @@ form.addEventListener('submit', async e => {
     if (form.precoProprio.checked && !(preco >= 0)) { toast('Coloque o preço deste boton.'); form.preco.focus(); return; }
     it = { ...base, nome: form.nome.value.trim(), tipo: ed.tipo, preco, ativo: form.ativo.checked };
   } else {
-    it = { ...base, titulo: form.titulo.value.trim(), tags: ed.tags, link: form.link.value.trim() || null, alt: form.alt.value.trim() || null, ativo: form.ativo.checked };
+    it = { ...base, titulo: form.titulo.value.trim(), preco: form.precoPost.value === '' ? null : Math.max(0, Number(form.precoPost.value)), tags: ed.tags, link: form.link.value.trim() || null, alt: form.alt.value.trim() || null, ativo: form.ativo.checked };
   }
   busy(ed.blob ? 'Enviando a foto…' : 'Salvando…');
   try {
@@ -452,6 +454,8 @@ function abrirModelo(m = null) {
   mform.preco.value = em.preco ?? '';
   mform.precoInfantil.value = em.precoInfantil ?? '';
   $$('[name=grade]', mform).forEach(c => (c.checked = (em.grades || []).includes(c.value)));
+  em.esgotados = em.esgotados || [];
+  renderEsg();
   mform.ativo.checked = em.ativo !== false;
   mform.tingir.checked = em.tingir !== false;
   $('#modeloOrder').hidden = !m;
@@ -462,6 +466,14 @@ function abrirModelo(m = null) {
   msheet.showModal();
 }
 $('#newModelo').addEventListener('click', () => abrirModelo());
+
+// números que acabaram, só das numerações marcadas
+function renderEsg() {
+  const nums = $$('[name=grade]:checked', mform).flatMap(c => GRADES[c.value] || []);
+  $('#esgPick').innerHTML = nums.map(n => `<button type="button" class="chip chip--esg" data-n="${esc(n)}" aria-pressed="${em.esgotados.includes(n)}">${esc(n)}</button>`).join('') || '<p class="sub">Marque uma numeração primeiro.</p>';
+  $$('#esgPick .chip').forEach(b => b.addEventListener('click', () => { const n = b.dataset.n; em.esgotados = em.esgotados.includes(n) ? em.esgotados.filter(x => x !== n) : [...em.esgotados, n]; b.setAttribute('aria-pressed', String(em.esgotados.includes(n))); }));
+}
+$$('[name=grade]', mform).forEach(c => c.addEventListener('change', renderEsg));
 
 function montarFuros() {
   furosUI?.destruir();
@@ -475,12 +487,14 @@ function renderCores() {
       <input type="color" name="corHex" value="${esc(c.hex)}" aria-label="Cor">
       <input name="corNome" value="${esc(c.nome)}" maxlength="20" placeholder="Nome da cor" aria-label="Nome da cor">
       <label class="cor-foto" title="Foto nesta cor (opcional)">${c.foto || c._fotoUrl ? `<img src="${esc(c._fotoUrl || S.fotoUrl(c.foto))}" alt="">` : 'Foto'}<input type="file" accept="image/*" data-cor-foto hidden></label>
+      <button type="button" class="cor-tem" data-cor-tem aria-pressed="${!c.esgotada}" aria-label="${esc(c.nome)}: ${c.esgotada ? 'acabou' : 'tem'}">${c.esgotada ? 'Acabou' : 'Tem'}</button>
       <button type="button" class="iconbtn" data-cor-del aria-label="Tirar a cor ${esc(c.nome)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </li>`).join('');
   $$('.cor-row', $('#corList')).forEach(row => {
     const c = em.cores[+row.dataset.i];
     row.querySelector('[name=corHex]').addEventListener('input', e => (c.hex = e.target.value));
     row.querySelector('[name=corNome]').addEventListener('input', e => (c.nome = e.target.value));
+    row.querySelector('[data-cor-tem]').addEventListener('click', () => { c.esgotada = !c.esgotada; renderCores(); });
     row.querySelector('[data-cor-del]').addEventListener('click', () => { if (em.cores.length < 2) { toast('O modelo precisa de pelo menos uma cor.'); return; } em.cores.splice(+row.dataset.i, 1); renderCores(); });
     row.querySelector('[data-cor-foto]').addEventListener('change', async e => {
       const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
@@ -536,12 +550,13 @@ mform.addEventListener('submit', async e => {
   if (!(preco >= 0) || mform.preco.value === '') { toast('Coloque o preço do par.'); mform.preco.focus(); return; }
   if (!grades.length) { toast('Marque pelo menos uma numeração.'); return; }
   if (em.cores.some(c => !c.nome.trim())) { toast('Dê um nome pra cada cor.'); return; }
+  if (em.cores.every(c => c.esgotada)) { toast('Deixe pelo menos uma cor, ou desligue “Mostrar no site”.'); return; }
   if (!em.foto) { toast('Falta a foto do modelo.'); return; }
   busy('Salvando…');
   try {
     const m = { ...em, nome, preco, precoInfantil: pi === '' ? null : Number(pi.replace(',', '.')), grades, ativo: mform.ativo.checked, tingir: mform.tingir.checked };
     if (m._fotoBlob) { m.foto = await S.uploadFoto(m._fotoBlob, 'modelos'); m.mini = null; }
-    m.cores = await Promise.all(m.cores.map(async c => { const x = { nome: c.nome.trim(), hex: c.hex }; if (c._fotoBlob) x.foto = await S.uploadFoto(c._fotoBlob, 'modelos'); else if (c.foto) x.foto = c.foto; return x; }));
+    m.cores = await Promise.all(m.cores.map(async c => { const x = { nome: c.nome.trim(), hex: c.hex }; if (c.esgotada) x.esgotada = true; if (c._fotoBlob) x.foto = await S.uploadFoto(c._fotoBlob, 'modelos'); else if (c.foto) x.foto = c.foto; return x; }));
     for (const k of Object.keys(m)) if (k.startsWith('_')) delete m[k];
     if (!m.mini) delete m.mini;
     const list = [...(data.modelos || [])];
@@ -658,4 +673,5 @@ $('#apagarCombo').addEventListener('click', async () => {
 });
 
 
+iniciarSite({ S, toast, busy, fail, loadImage, toBlob, pronto: loja => { data.loja = loja; definirGrades(loja.grades); renderPosts(); } });
 boot();

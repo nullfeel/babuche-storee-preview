@@ -2,18 +2,13 @@
 // Com o Supabase configurado em config.js, os dados ficam na nuvem.
 // Sem configuração, roda em "modo demonstração": parte do catálogo inicial e salva no próprio aparelho (IndexedDB).
 import { CONFIG } from './config.js';
+import { completarLoja } from './loja.js';
 
 const ROOT = new URL('./', import.meta.url);
 export const TIPOS = {
   emb: { label: 'Emborrachado', curto: 'emborrachado' },
   '3d': { label: '3D', curto: '3D' },
   ouro: { label: 'Dourado e strass', curto: 'dourado' },
-};
-export const TAGS = {
-  personagens: 'Personagens',
-  nomes: 'Nomes e letras',
-  pompons: 'Pompons',
-  lacos: 'Laços e flores',
 };
 export const live = !!(CONFIG.supabaseUrl && CONFIG.supabaseKey);
 export const mode = live ? 'nuvem' : 'demo';
@@ -33,7 +28,7 @@ export function normalizar(d, semente) {
   return {
     ...d,
     precos: { ...(semente.precos || {}), ...(d.precos || {}) },
-    loja: { ...(semente.loja || {}), ...(d.loja || {}) },
+    loja: completarLoja({ ...(semente.loja || {}), ...(d.loja || {}) }),
     pins: d.pins || [],
     posts: d.posts || [],
     modelos: [...(d.modelos ?? semente.modelos ?? [])].sort(byOrder),
@@ -82,7 +77,7 @@ async function rest(path) {
 /* ---------------- leitura pública (site) ---------------- */
 // o site só vê o que está ligado; combo de pares de um modelo apagado ou escondido some junto
 export function publico(d) {
-  const modelos = d.modelos.filter(m => m.ativo), ids = new Set(modelos.map(m => m.id));
+  const modelos = d.modelos.filter(m => m.ativo).map(m => (m.cores ? { ...m, cores: m.cores.filter(c => !c.esgotada) } : m)), ids = new Set(modelos.map(m => m.id));
   return { ...d, modelos, combos: d.combos.filter(c => c.ativo && (c.tipo !== 'pares' || c.alvo === 'todos' || ids.has(c.alvo))) };
 }
 export async function loadCatalog() {
@@ -231,6 +226,9 @@ async function salvarLista(chave, lista) {
 }
 export const saveModelos = modelos => salvarLista('modelos', modelos);
 export const saveCombos = combos => salvarLista('combos', combos);
+
+// cópia de tudo num arquivo (as fotos do modo demonstração vão junto)
+export const exportar = async () => new Blob([JSON.stringify(await listAll(), null, 1)], { type: 'application/json' });
 
 export async function resetDemo() {
   if (!live) await IDB.set('catalogo', await seed());

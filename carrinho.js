@@ -77,7 +77,7 @@ export function limpar(pedido, cat) {
     const cor = m.cores?.some(c => c.nome === p.cor) ? p.cor : (m.cores?.[0]?.nome ?? '');
     const botons = Object.fromEntries(Object.entries(p.botons || {}).filter(([f, b]) => +f < (m.furos?.length || 0) && (b.kind === 'letter' || cat.pins[b.id])));
     const t = p.tamanho || '';
-    const tamanho = t && t !== '?' && m.grades?.length && !m.grades.some(g => GRADES[g]?.includes(t)) ? '' : t;
+    const tamanho = t && t !== '?' && (m.esgotados?.includes(t) || (m.grades?.length && !m.grades.some(g => GRADES[g]?.includes(t)))) ? '' : t;
     return { modelo: p.modelo, cor, tamanho, botons };
   });
   if (!pares.length) {

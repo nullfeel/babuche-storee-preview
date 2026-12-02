@@ -4,6 +4,9 @@ export const GRADES = {
   Adulto: ['35/36', '37/38', '39/40', '41/42', '43/44'],
 };
 
+// numerações mudadas no painel
+export function definirGrades(g) { for (const k of Object.keys(GRADES)) if (g?.[k]?.length) GRADES[k] = g[k]; }
+
 export function precoBabuche(modelo, tamanho) {
   const infantil = GRADES.Infantil.includes(tamanho);
   return infantil && typeof modelo.precoInfantil === 'number' ? modelo.precoInfantil : modelo.preco;
@@ -52,6 +55,21 @@ export function calcularPedido(pares, ctx) {
   let melhor = { usados: [], desconto: 0 };
   for (const o of ordens) { const r = aplicar(o, itens); if (r.desconto > melhor.desconto) melhor = r; }
   return { linhas, combos: melhor.usados, economia: melhor.desconto, subtotal, total: subtotal - melhor.desconto };
+}
+
+// combos ligados em que falta só 1 item, e levar esse item ativa mais um desconto
+export function faltaPraCombo(pares, ctx) {
+  const atual = calcularPedido(pares, ctx).economia;
+  return (ctx.combos || []).filter(c => c.ativo && c.qtd > 1).flatMap(c => {
+    const serve = x => c.alvo === 'todos' || x === c.alvo;
+    const eleg = c.tipo === 'pares'
+      ? pares.filter(p => serve(p.modelo)).map(p => p.modelo)
+      : pares.flatMap(p => Object.values(p.botons || {})).filter(b => serve(b.kind === 'letter' ? 'letra' : ctx.pins[b.id]?.tipo));
+    if (eleg.length % c.qtd !== c.qtd - 1) return [];
+    const extra = c.tipo === 'pares' ? { modelo: eleg[0], cor: '', tamanho: '', botons: {} } : { modelo: '', cor: '', tamanho: '', botons: { 0: eleg[0] } };
+    const ganho = calcularPedido([...pares, extra], ctx).economia - atual;
+    return ganho > 0 ? [{ combo: c, ganho }] : [];
+  });
 }
 
 // frase do combo pra mostrar no site e no painel: "3 pares de Tradicional por R$ 100"

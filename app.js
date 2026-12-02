@@ -1,5 +1,6 @@
 import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
-import { calcularPedido, GRADES, descreverCombo } from './preco.js';
+import { calcularPedido, GRADES, definirGrades, descreverCombo, faltaPraCombo } from './preco.js';
+import { completarLoja, frete, TEXTOS, linkInsta, linkMapa, linkWpp, numeroWpp } from './loja.js';
 import { ordemFuros, ladoDe, novoPar, codificar, decodificar, limpar, LEGADO_ORDEM } from './carrinho.js';
 import { montarPalco } from './palco-foto.js';
 import { fotoDoPedido } from './foto-pedido.js';
@@ -29,6 +30,28 @@ import { fotoDoPedido } from './foto-pedido.js';
     const b = target.match(/\w\w/g).map(h => parseInt(h, 16));
     return '#' + a.map((v, k) => Math.round(v + (b[k] - v) * amt).toString(16).padStart(2, '0')).join('');
   };
+
+  /* ================= Configurações da loja (painel, aba Site) ================= */
+  const LOJA = completarLoja(CAT.loja);
+  definirGrades(LOJA.grades);
+  TEXTOS.forEach(({ k }) => {
+    const t = String(LOJA.textos[k] || '').trim(), n = $(`[data-t="${k}"]`);
+    if (t && n) n.innerHTML = esc(t).replace(/\{preco\}/g, '<b data-preco="babuche"></b>');
+  });
+  $$('[data-loja]').forEach(n => { if (LOJA[n.dataset.loja]) n.textContent = LOJA[n.dataset.loja]; });
+  $$('[data-foto]').forEach(n => { const f = LOJA.fotos[n.dataset.foto]; if (f) { n.src = fotoUrl(f); if (n.dataset.foto === 'presente') n.alt = LOJA.textos.preTitulo || 'Babuches personalizadas pra presente'; } });
+  const LINKS = { wpp: linkWpp(LOJA), insta: linkInsta(LOJA), mapa: linkMapa(LOJA) };
+  $$('[data-link]').forEach(n => (n.href = LINKS[n.dataset.link]));
+  if (LOJA.horario) { $('#horario').textContent = LOJA.horario; $('#horario').hidden = false; }
+  if (LOJA.aviso.ligado && LOJA.aviso.texto.trim()) { $('#aviso').textContent = LOJA.aviso.texto; $('#aviso').hidden = false; }
+  for (const [k, sel] of [['vitrine', '#vitrine'], ['presente', '.gift'], ['festas', '#festas']]) {
+    if (LOJA.secoes[k]) continue;
+    const sec = $(sel), antes = sec.previousElementSibling;
+    // a onda da seção de cima passa a ter a cor da seção que vem agora
+    if (antes && sec.style.getPropertyValue('--next')) antes.style.setProperty('--next', sec.style.getPropertyValue('--next'));
+    if (sec.id) $$(`a[href="#${sec.id}"]`).forEach(a => a.remove());
+    sec.remove();
+  }
 
   /* ================= Dados ================= */
   // reserva, caso a loja ainda não tenha modelos cadastrados
@@ -258,7 +281,7 @@ import { fotoDoPedido } from './foto-pedido.js';
     for (const k of ordemVelha) { const f = livres[ladoDoVelho(k)].shift(); if (f == null) sobrou++; else botons[f] = p.botons[k]; }
     p.modelo = novo.id; p.botons = botons;
     if (!novo.cores?.some(c => c.nome === p.cor)) p.cor = novo.cores?.[0]?.nome ?? '';
-    if (p.tamanho && p.tamanho !== '?' && !(novo.grades || []).some(g => GRADES[g]?.includes(p.tamanho))) p.tamanho = '';
+    if (p.tamanho && p.tamanho !== '?' && (novo.esgotados?.includes(p.tamanho) || !(novo.grades || []).some(g => GRADES[g]?.includes(p.tamanho)))) p.tamanho = '';
     if (sobrou) toast(sobrou === 1 ? 'Um boton não coube neste modelo.' : `${sobrou} botons não couberam neste modelo.`);
     montar(); renderModelos(); renderSwatches(); renderSizes(); paintBabu(); update();
   }
@@ -486,15 +509,17 @@ import { fotoDoPedido } from './foto-pedido.js';
   let shown = 0;
   function update() {
     const c = conta();
+    // no último passo a barra já soma a entrega
+    const taxa = step === 3 ? taxaEntrega(c.total) || 0 : 0, total = c.total + taxa;
     const out = $('#total');
     if (G) {
       const o = { v: shown };
-      G.to(o, { v: c.total, duration: .45, ease: 'power2.out', onUpdate: () => (out.textContent = brl(Math.round(o.v * 100) / 100)), onComplete: () => (out.textContent = brl(c.total)) });
-      if (c.total !== shown) G.fromTo(out, { scale: 1.15, rotation: -3 }, { scale: 1, rotation: 0, duration: .5, ease: 'back.out(3)' });
-    } else out.textContent = brl(c.total);
-    shown = c.total;
+      G.to(o, { v: total, duration: .45, ease: 'power2.out', onUpdate: () => (out.textContent = brl(Math.round(o.v * 100) / 100)), onComplete: () => (out.textContent = brl(total)) });
+      if (total !== shown) G.fromTo(out, { scale: 1.15, rotation: -3 }, { scale: 1, rotation: 0, duration: .5, ease: 'back.out(3)' });
+    } else out.textContent = brl(total);
+    shown = total;
     const n = pedido.pares.length, p = par();
-    const eco = c.economia ? ` · economia ${brlS(c.economia)}` : '';
+    const eco = (c.economia ? ` · economia ${brlS(c.economia)}` : '') + (taxa ? ' · com entrega' : '');
     $('#detail').textContent = n > 1 ? `${n} pares${eco}` : p ? (nBotons(p) ? `${modeloAtual().nome} ${corAtual().nome.toLowerCase()} + ${nBotons(p)} ${nBotons(p) === 1 ? 'boton' : 'botons'}${eco}` : `${modeloAtual().nome} sem personalização`) : 'Nenhum par ainda';
     if (p) {
       const per = porPe(p).map(f => f.length);
@@ -507,7 +532,7 @@ import { fotoDoPedido } from './foto-pedido.js';
   function renderSizes() {
     const p = par(); if (!p) return;
     const grades = (modeloAtual().grades?.length ? modeloAtual().grades : ['Infantil', 'Adulto']).filter(g => GRADES[g]);
-    $('#sizeGrid').innerHTML = grades.map(g => `<p class="sizegrid__h">${g}</p><div class="sizegrid__row">${GRADES[g].map(v => `<button type="button" class="szc" aria-pressed="${p.tamanho === v}" data-v="${v}">${v}</button>`).join('')}</div>`).join('')
+    $('#sizeGrid').innerHTML = grades.map(g => `<p class="sizegrid__h">${g}</p><div class="sizegrid__row">${GRADES[g].map(v => { const fora = modeloAtual().esgotados?.includes(v); return `<button type="button" class="szc" aria-pressed="${p.tamanho === v}" data-v="${esc(v)}"${fora ? ' disabled' : ''}>${esc(v)}${fora ? '<small>esgotado</small>' : ''}</button>`; }).join('')}</div>`).join('')
       + `<button type="button" class="szc szc--help" aria-pressed="${p.tamanho === '?'}" data-v="?">Não sei, quero ajuda</button>`;
     $$('#sizeGrid .szc').forEach(b => b.addEventListener('click', () => {
       par().tamanho = b.dataset.v;
@@ -518,8 +543,30 @@ import { fotoDoPedido } from './foto-pedido.js';
   const sizeTxt = v => (v === '?' ? 'não sei, quero ajuda' : v || 'não escolhido');
 
   /* dados da pessoa */
-  const syncReceber = () => { $('#bairroFld').hidden = who.receber.value !== 'entrega'; };
-  who.addEventListener('change', () => { syncReceber(); save(); refreshSend(); });
+  const ENT = LOJA.entrega, FORA = 'Outro bairro';
+  const modos = [['retirar', ENT.retirar], ['entrega', ENT.entregar]].filter(([, on]) => on).map(([v]) => v);
+  if (!modos.length) modos.push('retirar');
+  $$('[name=receber]', who).forEach(i => (i.closest('.opt').hidden = !modos.includes(i.value)));
+  $('.pick2', who).classList.toggle('pick2--um', modos.length === 1);
+  if (ENT.bairros.length) {
+    who.zona.innerHTML = '<option value="">Escolha o bairro</option>' + ENT.bairros.map(b => `<option value="${esc(b.nome)}">${esc(b.nome)} · ${b.taxa ? brlS(b.taxa) : 'grátis'}</option>`).join('') + `<option value="${FORA}">${FORA} (combinar)</option>`;
+    const menor = Math.min(...ENT.bairros.map(b => b.taxa));
+    $('#entregaTxt').textContent = typeof ENT.gratisAcima === 'number' ? `Grátis acima de ${brlS(ENT.gratisAcima)}` : menor ? `A partir de ${brlS(menor)}` : 'Grátis em alguns bairros';
+  }
+  if (LOJA.pagamentos.length) {
+    $('#pagarFld').hidden = false;
+    $('#pagar').innerHTML = LOJA.pagamentos.map(x => `<label class="opt"><input type="radio" name="pagar" value="${esc(x)}"><span><b>${esc(x)}</b></span></label>`).join('');
+  }
+  const pagarCom = () => $('[name=pagar]:checked', who)?.value || '';
+  const zonaAtual = () => (ENT.bairros.length ? who.zona.value : '');
+  const taxaEntrega = total => frete(LOJA, who.receber.value, zonaAtual(), total);
+  const syncReceber = () => {
+    if (!modos.includes(who.receber.value)) who.receber.value = modos[0];
+    const ent = who.receber.value === 'entrega';
+    $('#zonaFld').hidden = !ent || !ENT.bairros.length;
+    $('#bairroFld').hidden = !ent || (ENT.bairros.length > 0 && zonaAtual() !== FORA);
+  };
+  who.addEventListener('change', () => { syncReceber(); update(); });
   who.addEventListener('input', () => { save(); refreshSend(); });
   who.addEventListener('submit', e => e.preventDefault());
 
@@ -527,24 +574,25 @@ import { fotoDoPedido } from './foto-pedido.js';
   let restoring = false;
   function save() {
     if (restoring) return;
-    try { localStorage.setItem('babuche-pedido', JSON.stringify({ t: codificar(pedido, CATC), who: { nome: who.nome.value, receber: who.receber.value, bairro: who.bairro.value, obs: who.obs.value } })); } catch { /* modo privado */ }
+    try { localStorage.setItem('babuche-pedido', JSON.stringify({ t: codificar(pedido, CATC), who: { nome: who.nome.value, receber: who.receber.value, bairro: who.bairro.value, obs: who.obs.value, zona: zonaAtual(), pagar: pagarCom() } })); } catch { /* modo privado */ }
   }
   function restore(ped, w) {
     if (!ped) return false;
     restoring = true;
     pedido = limpar(ped, CATC);
-    if (w) { for (const f of ['nome', 'bairro', 'obs']) if (w[f]) who[f].value = w[f]; if (w.receber) who.receber.value = w.receber; }
+    if (w) { for (const f of ['nome', 'bairro', 'obs']) if (w[f]) who[f].value = w[f]; if (w.receber) who.receber.value = w.receber; if (w.zona && [...who.zona.options].some(o => o.value === w.zona)) who.zona.value = w.zona; $$('[name=pagar]', who).forEach(i => (i.checked = i.value === w.pagar)); }
     restoring = false;
     return pedido.pares.length > 0;
   }
   const shareUrl = () => `${location.origin}${location.pathname}?par=${codificar(pedido, CATC)}#monte`;
 
   /* mensagem pro WhatsApp da loja */
-  const WPP = String(CAT.loja?.whatsapp || '').replace(/\D/g, '');
-  const WPP_NUM = WPP ? (WPP.startsWith('55') ? WPP : '55' + WPP) : '';
+  const WPP_NUM = numeroWpp(LOJA.whatsapp);
   function message() {
     const c = conta();
-    const receber = who.receber.value === 'entrega' ? `Entrega${who.bairro.value.trim() ? ` em ${who.bairro.value.trim()}` : ''} (combinar valor)` : 'Retirar na loja';
+    const taxa = taxaEntrega(c.total), zona = zonaAtual();
+    const lugar = zona && zona !== FORA ? zona : who.bairro.value.trim();
+    const receber = who.receber.value === 'entrega' ? `Entrega${lugar ? ` em ${lugar}` : ''} (${taxa == null ? 'combinar valor' : taxa ? brl(taxa) : 'grátis'})` : 'Retirar na loja';
     const L = ['Olá, Babuche Storee! Montei meu pedido no site 💖', '', `*Nome:* ${who.nome.value.trim()}`, ''];
     pedido.pares.forEach((p, i) => {
       const m = MOD[p.modelo], l = c.linhas[i], pes = porPe(p);
@@ -553,7 +601,8 @@ import { fotoDoPedido } from './foto-pedido.js';
       L.push(`Valor: ${brl(l.subtotal)} (babuche ${brl(l.babuche)}${l.botons.map(b => ` + ${b.n}x ${b.nome} ${brl(b.n * b.price)}`).join('')}${l.letras.length ? ` + ${l.letras.length}x letra ${brl(l.letras.length * l.precoLetra)}` : ''})`, '');
     });
     if (c.combos.length) { L.push('*Combos:*', ...c.combos.map(k => `• ${k.nome}${k.vezes > 1 ? ` (${k.vezes}x)` : ''}: −${brl(k.desconto)}`), ''); }
-    L.push(`*Total:* ${brl(c.total)}${c.economia ? ` (economia de ${brl(c.economia)})` : ''}`, `*Receber:* ${receber}`);
+    L.push(`*Total:* ${brl(c.total + (taxa || 0))}${taxa ? ' com a entrega' : ''}${c.economia ? ` (economia de ${brl(c.economia)})` : ''}`, `*Receber:* ${receber}`);
+    if (pagarCom()) L.push(`*Pagamento:* ${pagarCom()}`);
     if (who.obs.value.trim()) L.push(`*Recado:* ${who.obs.value.trim()}`);
     L.push('', `Ver meu pedido montado: ${shareUrl()}`);
     return L.join('\n');
@@ -581,16 +630,37 @@ import { fotoDoPedido } from './foto-pedido.js';
     } catch (e) { console.warn(e); toast('Não deu pra montar a foto agora. Pode mandar só o pedido.'); }
     finally { fotoBtn.disabled = false; fotoBtn.lastChild.textContent = txt; }
   });
+  // miniatura do par montado, com a cor e os botons no lugar
+  function miniatura(p) {
+    const m = MOD[p.modelo];
+    if (!m?.foto) return null;
+    const s = el('svg', { viewBox: '0 0 420 270', class: 'pedido__mini', 'aria-hidden': 'true' });
+    const pl = montarPalco(s, m, m.cores?.find(c => c.nome === p.cor) || m.cores?.[0]);
+    for (const [k, b] of Object.entries(p.botons)) {
+      const f = pl.furos[k]; if (!f) continue;
+      const d = f.r * 2;
+      if (b.kind === 'letter') {
+        el('use', { href: '#pin-letra', x: f.x - f.r * .85, y: f.y - f.r * .85, width: d * .85, height: d * .85 }, s);
+        el('text', { x: f.x, y: f.y + f.r * .31, 'text-anchor': 'middle', 'font-family': 'Lilita One, sans-serif', 'font-size': f.r * .9, fill: INK }, s).textContent = b.char;
+      } else if (INFO[b.id]) el('image', { href: INFO[b.id].url, x: f.x - f.r, y: f.y - f.r, width: d, height: d }, s);
+    }
+    return s;
+  }
+  let listaFeita = '';
   const sendBtn = $('#send');
   const SEND_TXT = sendBtn.lastChild.textContent;
   refreshSend = () => {
     const c = conta(), lista = $('#pedido');
+    // digitar o nome não refaz a lista (só muda quando o pedido muda)
+    const chave = codificar(pedido, CATC);
+    if (chave !== listaFeita) {
+    listaFeita = chave;
     lista.innerHTML = pedido.pares.map((p, i) => {
       const m = MOD[p.modelo], pes = porPe(p), cor = m?.cores?.find(x => x.nome === p.cor);
       return `<li class="pedido__par${i === pedido.atual ? ' is-atual' : ''}">
-        <span class="pedido__cor" style="background:${esc(cor?.hex || '#ddd')}"></span>
+        <span class="pedido__foto"><span class="pedido__cor" style="background:${esc(cor?.hex || '#ddd')}"></span></span>
         <div class="pedido__info"><b>Par ${i + 1}: ${esc(m?.nome)} ${esc(p.cor.toLowerCase())}</b>
-          <small>Nº ${esc(sizeTxt(p.tamanho))} · ${pes[0].length + pes[1].length ? esc(`${pes[0].length} + ${pes[1].length} botons`) : 'sem botons'}</small></div>
+          <small>${p.tamanho ? `Nº ${esc(sizeTxt(p.tamanho))}` : '<em>Falta o número</em>'} · ${pes[0].length + pes[1].length ? esc(`${pes[0].length} + ${pes[1].length} botons`) : 'sem botons'}</small></div>
         <b class="pedido__valor">${brl(c.linhas[i].subtotal)}</b>
         <div class="pedido__acoes">
           <button type="button" data-editar="${i}">Editar</button>
@@ -609,10 +679,16 @@ import { fotoDoPedido } from './foto-pedido.js';
       if (pedido.pares.length) trocarPar();
       else { pinsG.innerHTML = ''; alvosG.innerHTML = ''; update(); } // sem pares: o palco fica sem botons
     }));
+    $$('.pedido__foto', lista).forEach((n, i) => { const s = miniatura(pedido.pares[i]); if (s) n.replaceChildren(s); });
+    }
     $('#combosAplicados').innerHTML = c.combos.length
       ? c.combos.map(k => `<p class="combo"><span>${esc(k.nome)}${k.vezes > 1 ? ` (${k.vezes}x)` : ''}</span><b>−${brl(k.desconto)}</b></p>`).join('') + `<p class="combo combo--eco">Você economizou ${brl(c.economia)}</p>`
       : '';
     const vazio = !pedido.pares.length;
+    $('#quaseCombo').innerHTML = faltaPraCombo(pedido.pares, CTX).slice(0, 2).map(q => `<p>${q.combo.tipo === 'pares' ? 'Falta só 1 par' : 'Falta só 1 boton'} pra ativar: <b>${esc(descreverCombo(q.combo, MODELOS))}</b></p>`).join('');
+    const taxa = taxaEntrega(c.total), ent = who.receber.value === 'entrega';
+    $('#recap').hidden = vazio;
+    $('#recap').innerHTML = `<dl><div><dt>${pedido.pares.length === 1 ? '1 par' : `${pedido.pares.length} pares`}</dt><dd>${brl(c.subtotal)}</dd></div>${c.economia ? `<div><dt>Combos</dt><dd>−${brl(c.economia)}</dd></div>` : ''}<div><dt>${ent ? 'Entrega' : 'Retirada'}</dt><dd>${!ent ? 'Grátis, na loja' : taxa == null ? (ENT.bairros.length && !zonaAtual() ? 'Escolha o bairro' : 'A combinar') : taxa ? brl(taxa) : 'Grátis'}</dd></div></dl><p class="recap__total"><span>Total${ent && taxa == null ? ' sem a entrega' : ''}</span><b>${brl(c.total + (taxa || 0))}</b></p>`;
     sendBtn.setAttribute('aria-disabled', String(vazio));
     fotoBtn.hidden = vazio;
     sendBtn.lastChild.textContent = vazio ? ' Monte um par pra enviar' : SEND_TXT;
@@ -621,13 +697,21 @@ import { fotoDoPedido } from './foto-pedido.js';
       sendBtn.href = `https://wa.me/${WPP_NUM}?text=${encodeURIComponent(msg)}`;
       $('#sendNote').textContent = 'O pedido vai pronto pro WhatsApp da loja. Lá, é só tocar em enviar.';
     } else {
-      sendBtn.href = 'https://wa.me/message/SSOZRCM6Q7IFG1';
+      sendBtn.href = LINKS.wpp;
       $('#sendNote').textContent = 'Ao tocar, o pedido é copiado. Na conversa da loja, é só colar e enviar.';
     }
     sendBtn._msg = msg;
   };
   sendBtn.addEventListener('click', e => {
     if (!pedido.pares.length) { e.preventDefault(); toast('Monte um par pra enviar.'); return; }
+    const sem = pedido.pares.findIndex(p => !p.tamanho);
+    if (sem >= 0) {
+      e.preventDefault();
+      pedido.atual = sem; trocarPar(); go(2);
+      toast(pedido.pares.length > 1 ? `Escolha o número do par ${sem + 1}.` : 'Escolha o número da babuche.');
+      return;
+    }
+    if (who.receber.value === 'entrega' && ENT.bairros.length && !zonaAtual()) { e.preventDefault(); toast('Escolha o bairro da entrega.'); who.zona.focus(); return; }
     if (!who.nome.value.trim()) {
       e.preventDefault();
       toast('Escreva seu nome pra loja saber de quem é o pedido.');
@@ -663,7 +747,7 @@ import { fotoDoPedido } from './foto-pedido.js';
     wiz.classList.toggle('is-last', step === 3);
     $('.builder__grid').classList.toggle('on-pins', step === 1);
     if (step !== 1 && escolha) escolher(null);
-    if (step === 3) refreshSend();
+    update();
     if (G) G.fromTo(stepsEl[step], { x: 24, opacity: 0 }, { x: 0, opacity: 1, duration: .35, ease: 'power2.out', clearProps: 'all' });
     if (scroll) {
       const mobile = matchMedia('(max-width: 1060px)').matches;
@@ -714,7 +798,7 @@ import { fotoDoPedido } from './foto-pedido.js';
     });
     montar();
   }
-  syncReceber(); go(0, false);
+  syncReceber(); refreshSend(); go(0, false);
   $('#sharedX').addEventListener('click', () => { $('#shared').hidden = true; history.replaceState(null, '', location.pathname + '#monte'); });
 
   /* preços em todo o site */
@@ -740,8 +824,17 @@ import { fotoDoPedido } from './foto-pedido.js';
 
   /* ================= Cartela de adesivos (vitrine do painel) ================= */
   const sheetList = $('.stickers');
-  if (CAT.posts?.length) {
-    sheetList.innerHTML = CAT.posts.map(p => `<li class="stk" data-tags="${esc((p.tags || []).join(' '))}"><a href="${esc(p.link || 'https://www.instagram.com/babuche_storee/')}" target="_blank" rel="noopener"><span class="stk__img"><img src="${esc(fotoUrl(p.foto))}" alt="${esc(p.alt || p.titulo)}" loading="lazy"></span><span class="stk__name">${esc(p.titulo)}</span></a></li>`).join('');
+  if (sheetList && CAT.posts?.length) {
+    const usados = LOJA.temas.filter(t => CAT.posts.some(p => p.tags?.includes(t.id)));
+    $('.filters').innerHTML = [{ id: 'all', nome: 'Todas' }, ...usados].map((t, k) => `<button type="button" class="fchip" aria-pressed="${k === 0}" data-f="${esc(t.id)}">${esc(t.nome)}</button>`).join('');
+    $('.filters').hidden = !usados.length;
+    const quero = p => `Oi! Quero uma babuche igual à da vitrine do site: ${p.titulo}${p.preco != null ? ` (${brlS(p.preco)})` : ''}`;
+    sheetList.innerHTML = CAT.posts.map((p, i) => `<li class="stk" data-tags="${esc((p.tags || []).join(' '))}"><a href="${esc(/^https?:/i.test(p.link || '') ? p.link : LINKS.insta)}" target="_blank" rel="noopener"><span class="stk__img"><img src="${esc(fotoUrl(p.foto))}" alt="${esc(p.alt || p.titulo)}" loading="lazy"></span><span class="stk__name">${esc(p.titulo)}</span></a><div class="stk__compra">${p.preco != null ? `<b>${brlS(p.preco)}</b>` : ''}<button type="button" class="btn btn--green stk__quero" data-quero="${i}" aria-label="Quero igual: ${esc(p.titulo)}">Quero igual</button></div></li>`).join('');
+    $$('[data-quero]', sheetList).forEach(b => b.addEventListener('click', () => {
+      const t = quero(CAT.posts[+b.dataset.quero]);
+      if (!WPP_NUM) navigator.clipboard?.writeText(t).then(() => toast('Mensagem copiada! Cole na conversa da loja.'), () => {});
+      window.open(linkWpp(LOJA, t), '_blank', 'noopener');
+    }));
   }
   const stks = $$('.stk');
   $$('.fchip').forEach(c => { if (c.dataset.f !== 'all' && !stks.some(s => s.dataset.tags.split(' ').includes(c.dataset.f))) c.hidden = true; });
@@ -860,17 +953,17 @@ import { fotoDoPedido } from './foto-pedido.js';
   $$('section .head').forEach(h => pop(h.children, h));
   pop('.stage', '.builder__grid');
   pop('.wiz', '.builder__grid');
-  pop('.stk', '.stickers', { y: 40, scale: .5, rotation: () => G.utils.random(-18, 18), ease: 'back.out(2)', duration: .7, stagger: .07 });
-  pop('.filters .fchip', '.filters', { y: 20, stagger: .05 });
-  pop('.giftbox', '.gift');
-  G.from('.giftbox__bow', { scale: 0, rotation: -40, duration: .8, ease: 'elastic.out(1, .4)', scrollTrigger: { trigger: '.gift', start: 'top 70%' } });
-  pop('.gift__text > *', '.gift__text');
+  if ($('#vitrine')) pop('.stk', '.stickers', { y: 40, scale: .5, rotation: () => G.utils.random(-18, 18), ease: 'back.out(2)', duration: .7, stagger: .07 });
+  if ($('#vitrine')) pop('.filters .fchip', '.filters', { y: 20, stagger: .05 });
+  if ($('.gift')) pop('.giftbox', '.gift');
+  if ($('.gift')) G.from('.giftbox__bow', { scale: 0, rotation: -40, duration: .8, ease: 'elastic.out(1, .4)', scrollTrigger: { trigger: '.gift', start: 'top 70%' } });
+  if ($('.gift')) pop('.gift__text > *', '.gift__text');
   $$('.tags').forEach(t => pop($$('.ptag', t), t, { y: -60, rotation: () => G.utils.random(-25, 25), ease: 'elastic.out(1, .5)', duration: 1.2, stagger: .1 }));
   if (!$('#promos').hidden) pop('.promo', '.promos', { y: 30, stagger: .1 });
-  pop('.party__text > *', '.party__text');
-  G.from('.balloon', { y: 200, opacity: 0, duration: 1.4, stagger: .15, ease: 'power2.out', scrollTrigger: { trigger: '.party__art', start: 'top 85%' } });
+  if ($('#festas')) pop('.party__text > *', '.party__text');
+  if ($('#festas')) G.from('.balloon', { y: 200, opacity: 0, duration: 1.4, stagger: .15, ease: 'power2.out', scrollTrigger: { trigger: '.party__art', start: 'top 85%' } });
   $$('.balloon').forEach((b, k) => G.to(b, { rotation: k % 2 ? 5 : -5, y: -8, duration: 2 + k * .3, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
-  G.from('#bunting .flag', { scaleY: 0, duration: .6, stagger: .03, ease: 'back.out(3)', scrollTrigger: { trigger: '.party', start: 'top 75%' } });
+  if ($('#festas')) G.from('#bunting .flag', { scaleY: 0, duration: .6, stagger: .03, ease: 'back.out(3)', scrollTrigger: { trigger: '.party', start: 'top 75%' } });
   $$('#bunting .flag').forEach((f, k) => G.to(f, { rotation: k % 2 ? 6 : -6, duration: 1.2 + (k % 4) * .2, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: k * .05 }));
   pop('.visit__text > *', '.visit__text');
   G.from('.shop svg', { y: 80, scale: .7, opacity: 0, duration: 1, ease: 'back.out(1.7)', scrollTrigger: { trigger: '.shop', start: 'top 85%' } });
