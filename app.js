@@ -4,6 +4,7 @@ import { completarLoja, frete, TEXTOS, linkInsta, linkMapa, linkWpp, numeroWpp, 
 import { ordemFuros, ladoDe, novoPar, codificar, decodificar, limpar, LEGADO_ORDEM } from './carrinho.js';
 import { montarPalco } from './palco-foto.js';
 import { fotoDoPedido } from './foto-pedido.js';
+import { assarBoton, botonPronto, FOLGA } from './assar.js';
 
 (async () => {
   const CAT = await loadCatalog();
@@ -70,7 +71,18 @@ import { fotoDoPedido } from './foto-pedido.js';
   CAT.pins.forEach(p => (INFO[p.id] = { ...p, url: fotoUrl(p.foto), price: precoDe(p, PRECOS) }));
   const TABS = Object.keys(PINS).filter(t => PINS[t].length);
   const pick = (t, k = 0) => PINS[t]?.[k]?.id ?? PINS[t]?.[0]?.id;
-  const pinImage = (id, size, parent) => el('image', { href: INFO[id].url, x: -size / 2, y: -size / 2, width: size, height: size, filter: 'url(#sticker)', preserveAspectRatio: 'xMidYMid meet' }, parent);
+  // boton com contorno: usa a imagem pronta; enquanto ela não existe, o filtro faz o mesmo desenho
+  function pinImage(id, size, parent) {
+    const url = INFO[id].url, n = el('image', { preserveAspectRatio: 'xMidYMid meet' }, parent);
+    const por = (href, lado) => { n.setAttribute('href', href); n.setAttribute('x', -lado / 2); n.setAttribute('y', -lado / 2); n.setAttribute('width', lado); n.setAttribute('height', lado); };
+    const pronto = botonPronto(url);
+    if (pronto) { por(pronto, size * FOLGA); return n; }
+    por(url, size); n.setAttribute('filter', 'url(#sticker)');
+    assarBoton(url).then(u => { n.removeAttribute('filter'); por(u, size * FOLGA); }, () => { /* fica com o filtro */ });
+    return n;
+  }
+  // a mesma imagem pronta nas listas, no lugar de cinco sombras CSS por boton
+  const assarImg = img => assarBoton(img.getAttribute('src')).then(u => { img.src = u; img.classList.add('assado'); }, () => {});
   const ALL_PINS = Object.keys(INFO);
 
   // modelos, cores e combos, vindos do painel
@@ -307,6 +319,7 @@ import { fotoDoPedido } from './foto-pedido.js';
       b.type = 'button'; b.className = 'pinbtn'; b.dataset.pin = p.id;
       b.setAttribute('aria-label', `Colocar ${info.nome}, ${TIPOS[p.tipo].curto}, ${brl(info.price)}`);
       b.innerHTML = `<img src="${esc(info.url)}" alt="" draggable="false" loading="lazy"><span>${esc(info.nome)}</span>${comPreco || p.preco != null ? `<em>${brlS(info.price)}</em>` : ''}`;
+      assarImg($('img', b));
       bindDrag(b, { kind: 'pin', id: p.id });
       tray.appendChild(b);
     });
@@ -690,7 +703,7 @@ import { fotoDoPedido } from './foto-pedido.js';
     const c = conta(), lista = $('#pedido');
     // digitar o nome não refaz a lista (só muda quando o pedido muda)
     const chave = codificar(pedido, CATC);
-    if (chave !== listaFeita) {
+    if (step === 3 && chave !== listaFeita) {
     listaFeita = chave;
     lista.innerHTML = pedido.pares.map((p, i) => {
       const m = MOD[p.modelo], pes = porPe(p), cor = m?.cores?.find(x => x.nome === p.cor);
@@ -861,7 +874,7 @@ import { fotoDoPedido } from './foto-pedido.js';
     $('#promos').hidden = false;
     $('#promos .promos__list').innerHTML = CAT.combos.map(c => { const f = descreverCombo(c, MODELOS); return `<li class="promo"><b>${esc(f)}</b>${c.nome && !c.nome.includes(String(c.preco)) ? `<small>${esc(c.nome)}</small>` : ''}</li>`; }).join('');
   }
-  $$('[data-icon]').forEach(n => { const id = pick(n.dataset.icon); if (id) n.innerHTML = `<img src="${esc(INFO[id].url)}" alt="">`; });
+  $$('[data-icon]').forEach(n => { const id = pick(n.dataset.icon); if (id) { n.innerHTML = `<img src="${esc(INFO[id].url)}" alt="">`; assarImg(n.firstChild); } });
   update();
 
   /* ================= Cartela de adesivos (vitrine do painel) ================= */
@@ -871,7 +884,7 @@ import { fotoDoPedido } from './foto-pedido.js';
     $('.filters').innerHTML = [{ id: 'all', nome: 'Todas' }, ...usados].map((t, k) => `<button type="button" class="fchip" aria-pressed="${k === 0}" data-f="${esc(t.id)}">${esc(t.nome)}</button>`).join('');
     $('.filters').hidden = !usados.length;
     const quero = p => `Oi! Quero uma babuche igual à da vitrine do site: ${p.titulo}${p.preco != null ? ` (${brlS(p.preco)})` : ''}`;
-    sheetList.innerHTML = CAT.posts.map((p, i) => `<li class="stk" data-tags="${esc((p.tags || []).join(' '))}"><a href="${esc(/^https?:/i.test(p.link || '') ? p.link : LINKS.insta)}" target="_blank" rel="noopener"><span class="stk__img"><img src="${esc(fotoUrl(p.foto))}" alt="${esc(p.alt || p.titulo)}" loading="lazy"></span><span class="stk__name">${esc(p.titulo)}</span></a><div class="stk__compra">${p.preco != null ? `<b>${brlS(p.preco)}</b>` : ''}<button type="button" class="btn btn--green stk__quero" data-quero="${i}" aria-label="Quero igual: ${esc(p.titulo)}">Quero igual</button></div></li>`).join('');
+    sheetList.innerHTML = CAT.posts.map((p, i) => `<li class="stk" data-tags="${esc((p.tags || []).join(' '))}"><a href="${esc(/^https?:/i.test(p.link || '') ? p.link : LINKS.insta)}" target="_blank" rel="noopener"><span class="stk__img"><img src="${esc(fotoUrl(p.foto))}" alt="${esc(p.alt || p.titulo)}" loading="lazy" decoding="async"></span><span class="stk__name">${esc(p.titulo)}</span></a><div class="stk__compra">${p.preco != null ? `<b>${brlS(p.preco)}</b>` : ''}<button type="button" class="btn btn--green stk__quero" data-quero="${i}" aria-label="Quero igual: ${esc(p.titulo)}">Quero igual</button></div></li>`).join('');
     $$('[data-quero]', sheetList).forEach(b => b.addEventListener('click', () => {
       const t = quero(CAT.posts[+b.dataset.quero]);
       if (!WPP_NUM) navigator.clipboard?.writeText(t).then(() => toast('Mensagem copiada! Cole na conversa da loja.'), () => {});
@@ -977,13 +990,24 @@ import { fotoDoPedido } from './foto-pedido.js';
     .from('.cloud', { x: i => (i % 2 ? 120 : -120), opacity: 0, duration: 1.2, stagger: .1 }, 0);
 
   // vida própria: respira, pisca, nuvens e brilhos
-  G.to('.babu__body', { scaleY: 1.025, duration: 1.4, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 2.2 });
+  // animação que não para só roda enquanto a parte dela está na tela
+  const celular = matchMedia('(pointer: coarse)').matches;
+  const lacos = new Map();
+  const olho = new IntersectionObserver(es => es.forEach(e => lacos.get(e.target).forEach(t => t.paused(!e.isIntersecting))));
+  function laco(parte, alvo, vars) {
+    const onde = $(parte); if (!onde) return;
+    const t = G.to(alvo, { yoyo: true, repeat: -1, ease: 'sine.inOut', ...vars });
+    if (!lacos.has(onde)) lacos.set(onde, []);
+    lacos.get(onde).push(t); olho.observe(onde);
+  }
+  // respirar redesenha a foto inteira a cada quadro: fica só no computador
+  if (!celular) laco('.hero', '.babu__body', { scaleY: 1.025, duration: 1.4, delay: 2.2 });
   const blink = () => { G.to('.babu__eyes', { scaleY: .1, duration: .07, yoyo: true, repeat: 1, ease: 'power1.inOut' }); G.delayedCall(G.utils.random(2, 4.5), blink); };
   if ($('.babu__eyes')) G.delayedCall(2.6, blink);
-  G.to('.bubble', { y: -8, duration: 1.1, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 2.4 });
-  $$('.cloud').forEach((c, k) => G.to(c, { x: k % 2 ? -40 : 40, duration: 6 + k * 2, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
-  $$('.spark').forEach((s, k) => G.to(s, { rotation: 180, scale: 1.2, duration: 1.6 + k * .4, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
-  G.to('.price-sticker', { rotation: 18, duration: 1.8, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 2.4 });
+  laco('.hero', '.bubble', { y: -8, duration: 1.1, delay: 2.4 });
+  $$('.cloud').forEach((c, k) => laco('.hero', c, { x: k % 2 ? -40 : 40, duration: 6 + k * 2 }));
+  $$('.spark').forEach((s, k) => laco('.hero', s, { rotation: 180, scale: 1.2, duration: 1.6 + k * .4 }));
+  laco('.hero', '.price-sticker', { rotation: 18, duration: 1.8, delay: 2.4 });
 
   // olhos seguem o mouse
   if ($('.babu__eyes') && matchMedia('(pointer: fine)').matches) {
@@ -1010,9 +1034,9 @@ import { fotoDoPedido } from './foto-pedido.js';
   if (!$('#promos').hidden) pop('.promo', '.promos', { y: 30, stagger: .1 });
   if ($('#festas')) pop('.party__text > *', '.party__text');
   if ($('#festas')) G.from('.balloon', { y: 200, opacity: 0, duration: 1.4, stagger: .15, ease: 'power2.out', scrollTrigger: { trigger: '.party__art', start: 'top 85%' } });
-  $$('.balloon').forEach((b, k) => G.to(b, { rotation: k % 2 ? 5 : -5, y: -8, duration: 2 + k * .3, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
-  if ($('#festas')) G.from('#bunting .flag', { scaleY: 0, duration: .6, stagger: .03, ease: 'back.out(3)', scrollTrigger: { trigger: '.party', start: 'top 75%' } });
-  $$('#bunting .flag').forEach((f, k) => G.to(f, { rotation: k % 2 ? 6 : -6, duration: 1.2 + (k % 4) * .2, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: k * .05 }));
+  if (!celular) $$('.balloon').forEach((b, k) => laco('#festas', b, { rotation: k % 2 ? 5 : -5, y: -8, duration: 2 + k * .3 }));
+  if ($('#festas')) G.from('#bunting .flag', { scaleY: 0, transformOrigin: '50% 0%', duration: .6, stagger: .03, ease: 'back.out(3)', scrollTrigger: { trigger: '.party', start: 'top 75%' } });
+  if (!celular) $$('#bunting .flag').forEach((f, k) => laco('#festas', f, { rotation: k % 2 ? 6 : -6, transformOrigin: '50% 0%', duration: 1.2 + (k % 4) * .2, delay: k * .05 }));
   pop('.visit__text > *', '.visit__text');
   G.from('.shop svg', { y: 80, scale: .7, opacity: 0, duration: 1, ease: 'back.out(1.7)', scrollTrigger: { trigger: '.shop', start: 'top 85%' } });
   G.from('.awning', { scaleY: 0, transformOrigin: '50% 0%', duration: .7, ease: 'back.out(3)', scrollTrigger: { trigger: '.shop', start: 'top 70%' } });

@@ -97,13 +97,13 @@ async function semFuros(p) {
 async function hero(p, tag) {
   await prepara(p, []);
   await p.goto(URL0 + '?r=' + Date.now()); await p.waitForSelector('#babu.babu--foto image');
-  assert.match(await p.getAttribute('#babu image', 'href'), /base-3x4/);
+  assert.match(await p.getAttribute('#babu image', 'data-foto'), /base-3x4/);
   await p.waitForTimeout(2600);
   const n0 = await p.locator('#babuPins > g').count();
   assert.equal(n0, 5, 'chuva de botons no topo');
   await p.click('#babu'); await p.waitForTimeout(300);
   assert.equal(await p.locator('#babuPins > g').count(), n0 + 1);
-  const cor = () => p.evaluate(() => { const i = document.querySelector('#babu image'); return document.querySelector(i.getAttribute('filter').slice(4, -1) + ' feFlood').getAttribute('flood-color'); });
+  const cor = () => p.getAttribute('#babu .palco image >> nth=-1', 'data-cor').catch(() => null);
   const antes = await cor();
   await p.click('#swatches .swatch:has-text("Verde")');
   assert.notEqual(await cor(), antes, 'topo acompanha a cor escolhida');
@@ -232,6 +232,19 @@ async function vitrineCurta(p, tag) {
   assert.equal(await vis(), esperado, 'filtro mostra todas do tema');
 }
 
+async function leveza(p, tag) {
+  await prepara(p, []);
+  await p.goto(URL0 + '?r=' + Date.now()); await p.waitForSelector('#babu.babu--foto image');
+  await p.evaluate(() => document.querySelector('#verExemplo').click());
+  await p.waitForTimeout(4500);
+  assert.equal(await p.locator('#babu image[filter], #pair image[filter]').count(), 0, 'imagens prontas, sem efeito ao vivo');
+  assert.equal(await p.locator('#pair .palco image').count(), 1, 'uma foto só no palco');
+  const rodando = () => p.evaluate(() => gsap.globalTimeline.getChildren(true, true, false).filter(t => t.repeat() === -1 && !t.paused()).length);
+  assert.ok(await rodando() > 0, 'topo continua com vida');
+  await p.evaluate(() => scrollTo({ top: document.querySelector('#precos').offsetTop + 200, behavior: 'instant' })); await p.waitForTimeout(1200);
+  assert.equal(await rodando(), 0, 'nada anima fora da tela');
+}
+
 async function precos(p, tag) {
   await prepara(p, []);
   await p.goto(URL0 + '?r=' + Date.now() + '#precos'); await p.waitForSelector('#precoModelos .ptag');
@@ -263,6 +276,7 @@ async function precos(p, tag) {
     await nomesEBusca(p, tag);
     await comecoLiso(p, tag);
     await vitrineCurta(p, tag);
+    await leveza(p, tag);
     await precos(p, tag);
     await fotoMontagem(ctx, tag);
     await hero(p, tag);

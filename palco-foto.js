@@ -1,6 +1,7 @@
 // Palco do montador com a foto do modelo: foto tingida na cor escolhida (ou a foto daquela cor) e os furos em coordenadas do SVG.
 import { fotoUrl } from './store.js';
 import { ladoDe } from './carrinho.js';
+import { assarTinta, tintaPronta } from './assar.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent?.appendChild(n); return n; };
@@ -31,14 +32,29 @@ export function montarPalco(svg, modelo, cor) {
   if (h > VH - 16) { h = VH - 16; w = h * a; }
   const x = (VW - w) / 2, y = (VH - h) / 2;
   const g = el('g', { class: 'palco' }, svg.querySelector('#shoes') || svg);
-  const img = el('image', { x, y, width: w, height: h, preserveAspectRatio: 'none' }, g);
+  let img = el('image', { x, y, width: w, height: h, preserveAspectRatio: 'none' }, g);
   const filtro = filtroTinta(svg);
 
+  // mostra na hora com o filtro e troca pela foto já pintada assim que ela fica pronta (sem piscar)
+  let vez = 0, chegando = null;
+  function trocar(url, minha) {
+    const nova = img.cloneNode(); nova.removeAttribute('filter'); nova.setAttribute('href', url);
+    chegando?.remove(); chegando = nova;
+    const fim = () => { if (chegando !== nova) return; chegando = null; if (minha !== vez) { nova.remove(); return; } img.remove(); img = nova; };
+    nova.addEventListener('load', fim, { once: true });
+    nova.addEventListener('error', () => { if (chegando === nova) chegando = null; nova.remove(); }, { once: true });
+    img.after(nova);
+  }
   function setCor(c) {
-    if (c?.foto) { img.setAttribute('href', fotoUrl(c.foto)); img.removeAttribute('filter'); return; }
-    img.setAttribute('href', fotoUrl(modelo.foto));
-    if (modelo.tingir !== false && c?.hex) { filtro.querySelector('feFlood').setAttribute('flood-color', c.hex); img.setAttribute('filter', `url(#${filtro.id})`); }
-    else img.removeAttribute('filter');
+    const minha = ++vez, foto = fotoUrl(c?.foto || modelo.foto);
+    chegando?.remove(); chegando = null;
+    img.setAttribute('data-foto', foto); img.setAttribute('data-cor', c?.hex || '');
+    if (c?.foto || modelo.tingir === false || !c?.hex) { img.setAttribute('href', foto); img.removeAttribute('filter'); return; }
+    const pronta = tintaPronta(foto, c.hex);
+    if (pronta) { trocar(pronta, minha); return; }
+    filtro.querySelector('feFlood').setAttribute('flood-color', c.hex);
+    img.setAttribute('href', foto); img.setAttribute('filter', `url(#${filtro.id})`);
+    assarTinta(foto, c.hex).then(url => { if (minha === vez) trocar(url, minha); }, () => { /* fica com o filtro */ });
   }
   setCor(cor);
 

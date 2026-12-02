@@ -1,20 +1,10 @@
 // Foto da montagem: desenha cada par do pedido numa imagem só, pra cliente mandar pra loja junto com o texto.
 import { fotoUrl } from './store.js';
 import { RAIO } from './palco-foto.js';
+import { tingir } from './assar.js';
+export { tingir };
 
 const INK = '#3A1D2C';
-
-// mesma conta do filtro #tinta do site: cinza da foto × .7 + .34, multiplicado pela cor
-export function tingir(data, hex) {
-  const c = hex.replace('#', '').match(/\w\w/g).map(h => parseInt(h, 16) / 255);
-  for (let i = 0; i < data.length; i += 4) {
-    if (!data[i + 3]) continue;
-    const cinza = (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
-    const v = Math.min(1, cinza * 0.7 + 0.34);
-    data[i] = v * c[0] * 255; data[i + 1] = v * c[1] * 255; data[i + 2] = v * c[2] * 255;
-  }
-  return data;
-}
 
 const carregar = src => new Promise((ok, erro) => {
   const img = new Image();
