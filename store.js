@@ -80,7 +80,11 @@ async function rest(path) {
 }
 
 /* ---------------- leitura pública (site) ---------------- */
-const publico = d => ({ ...d, modelos: d.modelos.filter(m => m.ativo), combos: d.combos.filter(c => c.ativo) });
+// o site só vê o que está ligado; combo de pares de um modelo apagado ou escondido some junto
+export function publico(d) {
+  const modelos = d.modelos.filter(m => m.ativo), ids = new Set(modelos.map(m => m.id));
+  return { ...d, modelos, combos: d.combos.filter(c => c.ativo && (c.tipo !== 'pares' || c.alvo === 'todos' || ids.has(c.alvo))) };
+}
 export async function loadCatalog() {
   try {
     if (live) {

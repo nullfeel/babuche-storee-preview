@@ -555,9 +555,14 @@ mform.addEventListener('submit', async e => {
 });
 $('#apagarModelo').addEventListener('click', async () => {
   if ((data.modelos || []).length < 2) { toast('O site precisa de pelo menos um modelo.'); return; }
-  if (!confirm(`Apagar o modelo “${em.nome}”? Não dá pra desfazer.`)) return;
+  const orfaos = (data.combos || []).filter(c => c.tipo === 'pares' && c.alvo === em.id);
+  if (!confirm(`Apagar o modelo “${em.nome}”?${orfaos.length ? ` ${orfaos.length === 1 ? 'O combo dele também sai' : `Os ${orfaos.length} combos dele também saem`}.` : ''} Não dá pra desfazer.`)) return;
   busy('Apagando…');
-  try { const list = data.modelos.filter(x => x.id !== em.id); await S.saveModelos(list); data.modelos = list; msheet.close(); renderModelos(); busy(); toast('Modelo apagado.'); }
+  try {
+    const list = data.modelos.filter(x => x.id !== em.id); await S.saveModelos(list); data.modelos = list;
+    if (orfaos.length) { const cs = data.combos.filter(c => !orfaos.includes(c)); await S.saveCombos(cs); data.combos = cs; }
+    msheet.close(); renderModelos(); renderCombos(); busy(); toast('Modelo apagado.');
+  }
   catch (err) { fail(err, 'apagar o modelo'); }
 });
 $$('[data-mmove]').forEach(b => b.addEventListener('click', async () => {

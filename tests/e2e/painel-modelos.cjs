@@ -45,6 +45,21 @@ const SHOTS = process.env.SHOTS || '/tmp';
   await p.waitForSelector('#modeloSheet:not([open])', { state: 'attached' });
   await p.waitForTimeout(300);
 
+  // nome de combo comprido não estoura a tela; apagar o modelo leva os combos dele
+  await p.click('#newCombo');
+  await p.fill('#comboForm [name=nome]', 'Promoção especialíssima de dia das mães combinando tudo');
+  await p.selectOption('#comboForm [name=alvo]', 'plataforma');
+  await p.fill('#comboForm [name=qtd]', '2'); await p.fill('#comboForm [name=preco]', '120');
+  await p.click('#comboForm [type=submit]');
+  await p.waitForSelector('#comboSheet:not([open])', { state: 'attached' });
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'painel sem rolagem lateral');
+  assert.ok(await p.evaluate(() => [...document.querySelectorAll('.combo-row')].every(r => r.scrollWidth <= r.clientWidth + 1)), 'combo cabe no cartão');
+  await p.click('#modelList .mcard[data-id="plataforma"]');
+  await p.click('#apagarModelo');
+  await p.waitForSelector('#modeloSheet:not([open])', { state: 'attached' });
+  assert.equal(await p.locator('.combo-row:has-text("especialíssima")').count(), 0, 'combo do modelo apagado saiu');
+  assert.ok(await p.locator('.combo-row:has-text("2 Tradicional por R$90")').count(), 'outros combos ficam');
+
   // site reflete
   const s = await ctx.newPage(); s.on('pageerror', e => errs.push('site: ' + e.message));
   await s.goto('http://localhost:8765/?r=' + Date.now() + '#monte');
