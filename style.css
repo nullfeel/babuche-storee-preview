@@ -545,3 +545,5 @@ section { position: relative; }
 .wiz__send[aria-disabled="true"] { filter: grayscale(1); opacity: .6; pointer-events: auto; }
 @media (max-width: 420px) { .modelos { gap: 6px; } .modelo { font-size: 13px; padding: 8px 4px 10px; } }
 .stage:has(#pair.is-foto) #pair { margin-top: 46px; }
+.footer__credit { margin-top: 6px; font-size: 12px; opacity: .7; }
+.footer__credit a { color: inherit; }
