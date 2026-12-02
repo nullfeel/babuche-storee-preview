@@ -106,6 +106,52 @@ async function hero(p, tag) {
   await p.screenshot({ path: `${SHOTS}/hero-${tag}.png` });
 }
 
+async function furoEscolhido(p, tag) {
+  await prepara(p, []);
+  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]');
+  await next(p); await p.click('#clear'); await p.waitForTimeout(500);
+  const toque = async k => {
+    const b = await p.locator('#pair .alvo').nth(k).boundingBox();
+    const x = b.x + b.width / 2, y = b.y + b.height / 2;
+    if (tag === 'm') await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
+    await p.waitForTimeout(250);
+  };
+  const ult = await p.locator('#pair .alvo').count() - 1;
+  await toque(ult);
+  assert.equal(await p.isVisible('#stageAcao'), true, 'aviso de furo escolhido');
+  assert.match(await p.textContent('#stageAcao'), /boton/);
+  await p.click('#tray .pinbtn >> nth=0'); await p.waitForTimeout(700);
+  assert.equal(await p.locator(`#pins .placed[data-key="${ult}"]`).count(), 1, 'boton foi pro furo tocado');
+  assert.equal(await p.isVisible('#stageAcao'), false);
+  // tocar no boton seleciona; tocar noutro furo muda ele de lugar
+  await p.click(`#pins .placed[data-key="${ult}"]`, { force: true }); await p.waitForTimeout(250);
+  assert.match(await p.textContent('#stageAcao'), /Tirar/);
+  await toque(5); await p.waitForTimeout(700);
+  assert.equal(await p.locator('#pins .placed[data-key="5"]').count(), 1, 'boton mudou de furo');
+  assert.equal(await p.locator('#pins .placed').count(), 1);
+  // tirar
+  await p.click('#pins .placed[data-key="5"]', { force: true }); await p.waitForTimeout(250);
+  await p.click('#stageTirar'); await p.waitForTimeout(600);
+  assert.equal(await p.locator('#pins .placed').count(), 0);
+}
+
+async function nomesEBusca(p, tag) {
+  await prepara(p, []);
+  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]');
+  await next(p); await p.waitForTimeout(400);
+  const cortados = await p.$$eval('#tray .pinbtn span', ss => ss.filter(s => s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1).map(s => s.textContent));
+  assert.deepEqual(cortados, [], 'nomes inteiros');
+  await p.fill('#buscaBoton', 'minnie');
+  await p.waitForTimeout(200);
+  const achados = await p.$$eval('#tray .pinbtn span', ss => ss.map(s => s.textContent));
+  assert.ok(achados.length >= 2 && achados.every(n => /minnie/i.test(n)), 'busca: ' + achados);
+  await p.click('#tray .pinbtn >> nth=0'); await p.waitForTimeout(300);
+  await p.fill('#buscaBoton', 'xyzxyz'); await p.waitForTimeout(200);
+  assert.match(await p.textContent('#tray'), /Nenhum boton/);
+  await p.fill('#buscaBoton', ''); await p.waitForTimeout(200);
+  assert.ok(await p.locator('#tray .pinbtn').count() > 2, 'volta pra aba');
+}
+
 async function precos(p, tag) {
   await prepara(p, []);
   await p.goto(URL0 + '?r=' + Date.now() + '#precos'); await p.waitForSelector('#precoModelos .ptag');
@@ -133,6 +179,8 @@ async function precos(p, tag) {
     await linkV1(p);
     await variosPares(p);
     await semFuros(p);
+    await furoEscolhido(p, tag);
+    await nomesEBusca(p, tag);
     await precos(p, tag);
     await hero(p, tag);
     assert.deepEqual(errs, []);

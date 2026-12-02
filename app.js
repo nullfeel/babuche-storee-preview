@@ -158,6 +158,7 @@ import { montarPalco } from './palco-foto.js';
   const alvosG = el('g', { class: 'alvos' }, svg);
   const pinsG = el('g', { id: 'pins' }, svg);
   let parts = [], geo = null, palco = null;
+  let escolha = null; // lugar escolhido na babuche: { furo: k } ou { pin: k }
 
   function desenharDesenho() {
     parts = [];
@@ -188,6 +189,7 @@ import { montarPalco } from './palco-foto.js';
   // monta o palco do par atual: foto do modelo (ou o desenho) e os botons dele
   function montar() {
     const m = modeloAtual();
+    if (escolha) escolher(null);
     palco?.destruir(); palco = null;
     shoesG.innerHTML = ''; alvosG.innerHTML = ''; pinsG.innerHTML = '';
     if (m.foto) {
@@ -262,20 +264,36 @@ import { montarPalco } from './palco-foto.js';
   tabsEl.style.gridTemplateColumns = `repeat(${TABS.length + 1}, minmax(0, 1fr))`;
   tabsEl.innerHTML = TABS.map((t, k) => `<button type="button" role="tab" aria-selected="${k === 0}" data-tab="${t}">${t === 'ouro' ? 'Dourado' : t === 'emb' ? 'Borracha' : TIPOS[t].label}<b>${brlS(PRECOS[t])}</b></button>`).join('')
     + `<button type="button" role="tab" aria-selected="false" data-tab="letras">Letras<b>${brlS(PLETRA)}</b></button>`;
-  function renderTray(tab) {
+  let abaAtual = TABS[0];
+  function renderTray(tab, lista = PINS[tab] || [], comPreco = false) {
+    if (tab) abaAtual = tab;
     tray.innerHTML = '';
     tray.scrollTop = 0;
-    (PINS[tab] || []).forEach(p => {
+    if (!lista.length) tray.innerHTML = '<p class="tray__vazio">Nenhum boton com esse nome. Tente outra palavra.</p>';
+    lista.forEach(p => {
       const info = INFO[p.id];
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'pinbtn'; b.dataset.pin = p.id;
       b.setAttribute('aria-label', `Colocar ${info.nome}, ${TIPOS[p.tipo].curto}, ${brl(info.price)}`);
-      b.innerHTML = `<img src="${esc(info.url)}" alt="" draggable="false" loading="lazy"><span>${esc(info.nome)}</span>${p.preco != null ? `<em>${brlS(info.price)}</em>` : ''}`;
+      b.innerHTML = `<img src="${esc(info.url)}" alt="" draggable="false" loading="lazy"><span>${esc(info.nome)}</span>${comPreco || p.preco != null ? `<em>${brlS(info.price)}</em>` : ''}`;
       bindDrag(b, { kind: 'pin', id: p.id });
       tray.appendChild(b);
     });
   }
+  // busca pelo nome, em todos os tipos
+  const busca = $('#buscaBoton');
+  const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  busca.hidden = ALL_PINS.length <= 12;
+  busca.addEventListener('input', () => {
+    const q = semAcento(busca.value.trim());
+    const letras = $('.tabs [data-tab="letras"]');
+    if (!q) { $$('.tabs [role=tab]').forEach(x => x.setAttribute('aria-selected', String(x.dataset.tab === abaAtual))); return renderTray(abaAtual); }
+    $$('.tabs [role=tab]').forEach(x => x.setAttribute('aria-selected', 'false'));
+    tray.hidden = false; $('#letters').hidden = true;
+    renderTray(null, CAT.pins.filter(p => INFO[p.id] && semAcento(p.nome).includes(q)), true);
+  });
   $$('.tabs [role=tab]').forEach(t => t.addEventListener('click', () => {
+    if (busca.value) busca.value = '';
     $$('.tabs [role=tab]').forEach(x => x.setAttribute('aria-selected', String(x === t)));
     const letras = t.dataset.tab === 'letras';
     tray.hidden = letras; $('#letters').hidden = !letras;
@@ -293,14 +311,52 @@ import { montarPalco } from './palco-foto.js';
       const t = el('text', { x: 0, y: r * .31, 'text-anchor': 'middle', 'font-family': 'Lilita One, sans-serif', 'font-size': r * .9, fill: INK }, inner);
       t.textContent = item.char;
     } else pinImage(item.id, r * 2, inner);
-    g.setAttribute('aria-label', `Tirar ${item.kind === 'letter' ? 'letra ' + item.char : INFO[item.id].nome}`);
-    const rm = () => removeAt(k);
-    g.addEventListener('click', rm);
-    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rm(); } });
+    g.setAttribute('aria-label', `${item.kind === 'letter' ? 'Letra ' + item.char : INFO[item.id].nome}: mudar de lugar ou tirar`);
+    g.addEventListener('click', e => { e.stopPropagation(); tocarPin(k); });
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocarPin(k); } });
     if (G && animate) G.fromTo(inner, { y: -60, scale: .4, rotation: -50 }, { y: 0, scale: 1, rotation: 0, duration: .6, ease: 'back.out(2.4)' });
   }
   function placeAt(k, item) { par().botons[k] = item; drawPlaced(k, item); update(); }
+
+  // escolher o lugar: toque num furo vazio e depois num boton; toque num boton colocado pra mudar de lugar ou tirar
+  function escolher(e) {
+    if (escolha?.furo != null) geo?.alvo(escolha.furo)?.classList.remove('is-escolhido');
+    if (escolha?.pin != null) $(`[data-key="${escolha.pin}"]`, pinsG)?.classList.remove('is-escolhido');
+    escolha = e;
+    const bar = $('#stageAcao');
+    if (!e) { bar.hidden = true; return; }
+    const furo = e.furo != null;
+    (furo ? geo.alvo(e.furo) : $(`[data-key="${e.pin}"]`, pinsG))?.classList.add('is-escolhido');
+    $('#stageAcaoTxt').textContent = furo ? 'Furo escolhido. Agora toque num boton da lista.' : 'Toque noutro furo pra mudar de lugar, ou:';
+    $('#stageTirar').hidden = furo;
+    bar.hidden = false;
+    if (G) G.fromTo(bar, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: .25, ease: 'power2.out', clearProps: 'all' });
+  }
+  function mover(de, para) {
+    const a = par().botons[de], b = par().botons[para];
+    delete par().botons[de];
+    $(`[data-key="${de}"]`, pinsG)?.remove();
+    if (b) { par().botons[de] = b; drawPlaced(de, b); }
+    par().botons[para] = a; drawPlaced(para, a); update();
+  }
+  function tocarPin(k) {
+    if (escolha?.pin === k) return escolher(null);
+    if (escolha?.pin != null) { const de = escolha.pin; escolher(null); return mover(de, k); }
+    escolher(null); escolher({ pin: k });
+  }
+  svg.addEventListener('click', e => {
+    if (!geo?.n || e.target.closest('.placed')) return;
+    const k = nearest(e.clientX, e.clientY);
+    if (k == null) return escolher(null);
+    if (par().botons[k]) return tocarPin(k);
+    if (escolha?.pin != null) { const de = escolha.pin; escolher(null); return mover(de, k); }
+    escolher(escolha?.furo === k ? null : { furo: k });
+  });
+  $('#stageTirar').addEventListener('click', () => { const k = escolha?.pin; escolher(null); if (k != null) removeAt(k); });
+  $('#stageCancelar').addEventListener('click', () => escolher(null));
+
   function removeAt(k) {
+    if (escolha?.pin === k) escolher(null);
     const g = $(`[data-key="${k}"]`, pinsG);
     delete par().botons[k]; update();
     if (!g) return;
@@ -310,6 +366,8 @@ import { montarPalco } from './palco-foto.js';
   }
   function autoPlace(item) {
     if (!geo.n) return toast('Este modelo ainda não tem furos marcados.');
+    if (escolha?.furo != null && !par().botons[escolha.furo]) { const k = escolha.furo; escolher(null); return placeAt(k, item); }
+    if (escolha) escolher(null);
     for (const k of geo.ordem) if (!par().botons[k]) return placeAt(k, item);
     toast(`Os ${geo.n} furos estão ocupados! Toque num boton pra tirar.`);
   }
@@ -539,6 +597,7 @@ import { montarPalco } from './palco-foto.js';
     $('#wizNext').textContent = 'Próximo';
     wiz.classList.toggle('is-last', step === 3);
     $('.builder__grid').classList.toggle('on-pins', step === 1);
+    if (step !== 1 && escolha) escolher(null);
     if (step === 3) refreshSend();
     if (G) G.fromTo(stepsEl[step], { x: 24, opacity: 0 }, { x: 0, opacity: 1, duration: .35, ease: 'power2.out', clearProps: 'all' });
     if (scroll) {

@@ -165,7 +165,8 @@
             <span class="chip chip--ink" id="stageCount">6 botons</span>
           </div>
           <svg id="pair" viewBox="0 0 460 440" role="img" aria-label="Prévia do par de babuches"><g id="shoes"></g></svg>
-          
+          <div class="stage__acao" id="stageAcao" hidden aria-live="polite"><span id="stageAcaoTxt"></span><button type="button" class="btn btn--white" id="stageTirar" hidden>Tirar</button><button type="button" class="stage__x" id="stageCancelar" aria-label="Cancelar">&times;</button></div>
+
         </div>
 
         <div class="panel wiz" id="wiz">
@@ -185,9 +186,10 @@
 
           <section class="wiz__step" data-step="1" aria-labelledby="q1" hidden>
             <h3 class="wiz__q" id="q1">Escolha os botons</h3>
-            <p class="wiz__tip">Toque pra colocar e toque na babuche pra tirar. A maioria coloca <b>3 em cada pé</b>.</p>
+            <p class="wiz__tip">Toque num boton pra colocar. Quer num lugar certo? Toque antes no furo da babuche. A maioria coloca <b>3 em cada pé</b>.</p>
             <p class="wiz__warn" id="semFuros" hidden>Este modelo ainda não tem furos marcados. Pode seguir sem botons, ou falar com a loja no WhatsApp.</p>
             <div class="tabs" role="tablist" aria-label="Tipos de boton" id="tabs"></div>
+            <input type="search" class="busca" id="buscaBoton" placeholder="Buscar boton (ex.: Minnie)" aria-label="Buscar boton pelo nome" enterkeyhint="search" hidden>
             <div class="tray" id="tray"></div>
             <form class="letters" id="letters" autocomplete="off" hidden>
               <label for="letterInput">Escreva a inicial ou o nome <small><span data-preco="letra">R$ 5</span> cada letra</small></label>
