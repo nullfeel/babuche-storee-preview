@@ -171,8 +171,9 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   const sw = $('#swatches');
   COLORS.forEach((c, k) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'swatch'; b.style.background = c.hex;
-    b.setAttribute('aria-label', c.name); b.setAttribute('aria-pressed', String(k === 0)); b.title = c.name;
+    b.type = 'button'; b.className = 'swatch';
+    b.innerHTML = `<i style="background:${c.hex}"></i><span>${c.name}</span>`;
+    b.setAttribute('aria-pressed', String(k === 0));
     b.addEventListener('click', () => {
       state.color = c;
       $$('.swatch', sw).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
@@ -185,8 +186,9 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   /* bandeja */
   const tray = $('#tray');
   const tabsEl = $('#tabs');
-  tabsEl.style.gridTemplateColumns = `repeat(${Math.max(1, TABS.length)}, 1fr)`;
-  tabsEl.innerHTML = TABS.map((t, k) => `<button type="button" role="tab" aria-selected="${k === 0}" data-tab="${t}">${t === 'ouro' ? 'Dourado' : TIPOS[t].label}<b>${brlS(PRECOS[t])}</b></button>`).join('');
+  tabsEl.style.gridTemplateColumns = `repeat(${TABS.length + 1}, minmax(0, 1fr))`;
+  tabsEl.innerHTML = TABS.map((t, k) => `<button type="button" role="tab" aria-selected="${k === 0}" data-tab="${t}">${t === 'ouro' ? 'Dourado' : t === 'emb' ? 'Borracha' : TIPOS[t].label}<b>${brlS(PRECOS[t])}</b></button>`).join('')
+    + `<button type="button" role="tab" aria-selected="false" data-tab="letras">Letras<b>${brlS(PRECOS.letra ?? 5)}</b></button>`;
   function renderTray(tab) {
     tray.innerHTML = '';
     tray.scrollTop = 0;
@@ -202,7 +204,9 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   }
   $$('.tabs [role=tab]').forEach(t => t.addEventListener('click', () => {
     $$('.tabs [role=tab]').forEach(x => x.setAttribute('aria-selected', String(x === t)));
-    renderTray(t.dataset.tab);
+    const letras = t.dataset.tab === 'letras';
+    tray.hidden = letras; $('#letters').hidden = !letras;
+    if (letras) setTimeout(() => $('#letterInput').focus(), 50); else renderTray(t.dataset.tab);
   }));
 
   /* colocar e tirar */
@@ -292,6 +296,7 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
 
   /* ================= pedido completo ================= */
   const LADO = ['Pé esquerdo', 'Pé direito'];
+  let refreshSend = () => {};
   state.qty = 1; state.sizes = [''];
   const who = $('#who');
 
@@ -328,33 +333,42 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
     $('#detail').textContent = (count ? `Babuche ${state.color.name.toLowerCase()} + ${count} ${count === 1 ? 'boton' : 'botons'}` : 'Babuche sem personalização') + pares;
     const per = [0, 1].map(si => [...state.placed.keys()].filter(k => k.startsWith(si + '-')).length);
     $('#stageCount').textContent = count ? `${per[0]} + ${per[1]} botons` : '0 botons';
-    save();
+    save(); refreshSend();
   }
 
-  /* quantidade e numeração */
-  const sizesEl = $('#sizes'), sizeTpl = $('#sizeTpl');
+  /* quantidade e numeração (toque no número) */
+  const SIZES = { Infantil: ['21/22', '23/24', '25/26', '27/28', '29/30', '31/32', '33/34'], Adulto: ['35/36', '37/38', '39/40', '41/42', '43/44'] };
+  let curPair = 0;
   function renderSizes() {
     state.sizes.length = state.qty;
-    sizesEl.innerHTML = '';
-    for (let i = 0; i < state.qty; i++) {
-      const n = sizeTpl.content.firstElementChild.cloneNode(true);
-      $('.size__n', n).textContent = state.qty > 1 ? `Par ${i + 1}` : 'Numeração';
-      const sel = $('select', n); sel.value = state.sizes[i] || '';
-      sel.setAttribute('aria-label', `Numeração do par ${i + 1}`);
-      sel.addEventListener('change', () => { state.sizes[i] = sel.value; save(); });
-      sizesEl.appendChild(n);
-    }
+    for (let i = 0; i < state.qty; i++) state.sizes[i] = state.sizes[i] || '';
+    curPair = Math.min(curPair, state.qty - 1);
+    const pt = $('#pairTabs');
+    pt.hidden = state.qty < 2;
+    pt.innerHTML = state.sizes.map((v, i) => `<button type="button" role="tab" aria-selected="${i === curPair}" data-p="${i}">Par ${i + 1}<b>${v || '—'}</b></button>`).join('');
+    $$('button', pt).forEach(b => b.addEventListener('click', () => { curPair = +b.dataset.p; renderSizes(); }));
+    const cur = state.sizes[curPair];
+    $('#sizeGrid').innerHTML = Object.entries(SIZES).map(([g, list]) => `<p class="sizegrid__h">${g}</p><div class="sizegrid__row">${list.map(v => `<button type="button" class="szc" aria-pressed="${cur === v}" data-v="${v}">${v}</button>`).join('')}</div>`).join('')
+      + `<button type="button" class="szc szc--help" aria-pressed="${cur === '?'}" data-v="?">Não sei, quero ajuda</button>`;
+    $$('#sizeGrid .szc').forEach(b => b.addEventListener('click', () => {
+      state.sizes[curPair] = b.dataset.v;
+      const nextEmpty = state.sizes.findIndex(v => !v); // já pula pro próximo par sem número
+      if (nextEmpty >= 0) curPair = nextEmpty;
+      renderSizes(); save();
+      if (G) G.fromTo(b, { scale: .85 }, { scale: 1, duration: .35, ease: 'back.out(3)' });
+    }));
     $('#qty').textContent = state.qty;
     $('#qtyMinus').disabled = state.qty <= 1; $('#qtyPlus').disabled = state.qty >= 6;
   }
-  const setQty = q => { state.qty = Math.max(1, Math.min(6, q)); renderSizes(); update(); if (G) G.fromTo('#qty', { scale: 1.5 }, { scale: 1, duration: .4, ease: 'back.out(3)' }); };
+  const sizeTxt = v => (!v || v === '?' ? 'não sei, quero ajuda' : v);
+  const setQty = q => { const n = Math.max(1, Math.min(6, q)); state.qty = n; state.sizes.length = n; const e = [...Array(n).keys()].find(i => !state.sizes[i]); curPair = e ?? Math.min(curPair, n - 1); renderSizes(); update(); if (G) G.fromTo('#qty', { scale: 1.5 }, { scale: 1, duration: .4, ease: 'back.out(3)' }); };
   $('#qtyMinus').addEventListener('click', () => setQty(state.qty - 1));
   $('#qtyPlus').addEventListener('click', () => setQty(state.qty + 1));
 
   /* dados da pessoa */
   const syncReceber = () => { $('#bairroFld').hidden = who.receber.value !== 'entrega'; };
-  who.addEventListener('change', () => { syncReceber(); save(); });
-  who.addEventListener('input', save);
+  who.addEventListener('change', () => { syncReceber(); save(); refreshSend(); });
+  who.addEventListener('input', () => { save(); refreshSend(); });
   who.addEventListener('submit', e => e.preventDefault());
 
   $('#clear').addEventListener('click', () => [...state.placed.keys()].forEach(removeAt));
@@ -394,7 +408,7 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   function message() {
     const sm = summary(), feet = perFoot();
     const receber = who.receber.value === 'entrega' ? `Entrega${who.bairro.value.trim() ? ` em ${who.bairro.value.trim()}` : ''} (combinar valor)` : 'Retirar na loja';
-    const sizes = state.sizes.map((v, i) => `${state.qty > 1 ? `Par ${i + 1}: ` : ''}${v || 'não sei, quero ajuda'}`).join(' · ');
+    const sizes = state.sizes.map((v, i) => `${state.qty > 1 ? `Par ${i + 1}: ` : ''}${sizeTxt(v)}`).join(' · ');
     const L = [
       'Olá, Babuche Storee! Montei meu pedido no site 💖', '',
       `*Nome:* ${who.nome.value.trim()}`,
@@ -415,47 +429,64 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
     return L.join('\n');
   }
 
-  const review = $('#review');
-  $('#order').addEventListener('click', () => {
+  /* passo 4: resumo e envio (o link já fica pronto, o toque abre direto) */
+  const sendBtn = $('#send');
+  refreshSend = () => {
+    const sm = summary(), feet = perFoot();
+    const row = (t, d) => `<div><dt>${t}</dt><dd>${d}</dd></div>`;
+    $('#recap').innerHTML = `<dl>${[
+      row('Babuche', `${esc(state.color.name)}${state.qty > 1 ? ` · ${state.qty} pares` : ''}`),
+      row('Numeração', state.sizes.map((v, i) => `${state.qty > 1 ? `Par ${i + 1}: ` : ''}${sizeTxt(v)}`).join('<br>')),
+      ...feet.map((f, i) => row(LADO[i], f.length ? esc(f.join(', ')) : 'sem botons')),
+    ].join('')}</dl><p class="recap__total"><span>Total</span><b>${brl(sm.total)}</b></p>`;
+    const msg = message();
+    if (WPP_NUM) {
+      sendBtn.href = `https://wa.me/${WPP_NUM}?text=${encodeURIComponent(msg)}`;
+      $('#sendNote').textContent = 'O pedido vai pronto pro WhatsApp da loja. Lá, é só tocar em enviar.';
+    } else {
+      sendBtn.href = 'https://wa.me/message/SSOZRCM6Q7IFG1';
+      $('#sendNote').textContent = 'Ao tocar, o pedido é copiado. Na conversa da loja, é só colar e enviar.';
+    }
+    sendBtn._msg = msg;
+  };
+  sendBtn.addEventListener('click', e => {
     if (!who.nome.value.trim()) {
-      toast('Falta só o seu nome no passo 4.');
-      who.nome.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setTimeout(() => who.nome.focus({ preventScroll: true }), 450);
+      e.preventDefault();
+      toast('Escreva seu nome pra loja saber de quem é o pedido.');
+      who.nome.focus();
+      if (G) G.fromTo(who.nome, { x: -8 }, { x: 0, duration: .5, ease: 'elastic.out(1.2, .3)' });
       return;
     }
-    const sm = summary(), feet = perFoot();
-    // miniatura do par
-    const pair = $('#pair').cloneNode(true); pair.removeAttribute('id'); pair.setAttribute('aria-hidden', 'true');
-    $$('.is-target', pair).forEach(n => n.classList.remove('is-target'));
-    $('#revPair').replaceChildren(pair);
-    const row = (t, d) => `<div><dt>${t}</dt><dd>${d}</dd></div>`;
-    const recv = who.receber.value === 'entrega' ? `Entrega${who.bairro.value.trim() ? `, ${esc(who.bairro.value.trim())}` : ''}` : 'Retirar na loja';
-    $('#revList').innerHTML = [
-      row('Nome', esc(who.nome.value.trim())),
-      row('Babuche', `${esc(state.color.name)}${state.qty > 1 ? ` · ${state.qty} pares` : ''}`),
-      row('Numeração', state.sizes.map((v, i) => `${state.qty > 1 ? `Par ${i + 1}: ` : ''}${v || 'quero ajuda'}`).join('<br>')),
-      ...feet.map((f, i) => row(LADO[i], f.length ? esc(f.join(', ')) : 'sem botons')),
-      row('Receber', recv),
-      ...(who.obs.value.trim() ? [row('Recado', esc(who.obs.value.trim()))] : []),
-    ].join('');
-    $('#revTotal').textContent = brl(sm.total);
-    const msg = message(), send = $('#revSend');
-    if (WPP_NUM) {
-      send.href = `https://wa.me/${WPP_NUM}?text=${encodeURIComponent(msg)}`;
-      send.onclick = () => toast('Abrindo o WhatsApp da loja…');
-      $('#revNote').textContent = 'O pedido vai pronto pro WhatsApp da loja. Lá, é só tocar em enviar.';
-    } else {
-      send.href = 'https://wa.me/message/SSOZRCM6Q7IFG1';
-      send.onclick = () => { navigator.clipboard?.writeText(msg).then(() => toast('Pedido copiado! Cole na conversa e envie.'), () => {}); };
-      $('#revNote').textContent = 'Ao tocar, o pedido é copiado. Na conversa da loja, é só colar e enviar.';
-    }
-    review.showModal();
-    if (G) G.from('.review__in > *', { y: 20, opacity: 0, duration: .4, stagger: .05, ease: 'back.out(2)', clearProps: 'all' });
+    if (WPP_NUM) toast('Abrindo o WhatsApp da loja…');
+    else navigator.clipboard?.writeText(sendBtn._msg).then(() => toast('Pedido copiado! Cole na conversa e envie.'), () => {});
   });
-  const closeReview = () => review.close();
-  $('#revClose').addEventListener('click', closeReview);
-  $('#revBack').addEventListener('click', closeReview);
-  review.addEventListener('click', e => { if (e.target === review) closeReview(); });
+
+  /* passo a passo */
+  const wiz = $('#wiz'), stepsEl = $$('.wiz__step', wiz), stepBtns = $$('.wiz__steps [data-go]', wiz);
+  const NEXT = ['Próximo', 'Próximo', 'Próximo'];
+  let step = 0;
+  function go(n, scroll = true) {
+    step = Math.max(0, Math.min(3, n));
+    stepsEl.forEach((s, k) => (s.hidden = k !== step));
+    stepBtns.forEach((b, k) => { b.toggleAttribute('aria-current', k === step); if (k === step) b.setAttribute('aria-current', 'step'); b.classList.toggle('is-done', k < step); });
+    $('#wizBack').hidden = step === 0;
+    $('#wizNext').hidden = step === 3;
+    $('#wizNext').textContent = NEXT[step] || '';
+    wiz.classList.toggle('is-last', step === 3);
+    $('.builder__grid').classList.toggle('on-pins', step === 1);
+    if (step === 3) refreshSend();
+    if (G) G.fromTo(stepsEl[step], { x: 24, opacity: 0 }, { x: 0, opacity: 1, duration: .35, ease: 'power2.out', clearProps: 'all' });
+    if (scroll) {
+      const mobile = matchMedia('(max-width: 1060px)').matches;
+      const target = mobile ? wiz : $('.builder__grid');
+      // no celular, no passo dos botons o par fica grudado em cima: desconta a altura dele
+      const y = target.getBoundingClientRect().top + scrollY - 84 - (mobile && step === 1 ? $('.stage').offsetHeight + 8 : 0);
+      if (Math.abs(y - scrollY) > 40) scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+    }
+  }
+  stepBtns.forEach((b, k) => b.addEventListener('click', () => go(k)));
+  $('#wizNext').addEventListener('click', () => go(step + 1));
+  $('#wizBack').addEventListener('click', () => go(step - 1));
 
   let tt;
   function toast(t) { const n = $('#toast'); n.textContent = t; n.classList.add('is-on'); clearTimeout(tt); tt = setTimeout(() => n.classList.remove('is-on'), 3400); }
@@ -479,7 +510,7 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
       .concat([[`1-${ORDER[2]}`, { kind: 'letter', char: 'M' }]])
       .forEach(([k, it]) => { state.placed.set(k, it); drawPlaced(k, it, false); });
   }
-  paintPair(); paintBabu(); renderSizes(); syncReceber();
+  paintPair(); paintBabu(); renderSizes(); syncReceber(); go(0, false);
   $('#sharedX').addEventListener('click', () => { $('#shared').hidden = true; history.replaceState(null, '', location.pathname + '#monte'); });
 
   /* preços em todo o site */
@@ -552,7 +583,10 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) links.forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + en.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
   $$('main section[id]').forEach(s => io.observe(s));
   const bar = $('.phonebar');
-  new IntersectionObserver(([en]) => bar.classList.toggle('is-on', !en.isIntersecting)).observe($('.hero'));
+  // a barra do WhatsApp some no topo e dentro do montador (lá o pedido tem botão próprio)
+  const vis = { hero: true, monte: false };
+  const io2 = new IntersectionObserver(es => { es.forEach(en => (vis[en.target.id === 'monte' ? 'monte' : 'hero'] = en.isIntersecting)); bar.classList.toggle('is-on', !vis.hero && !vis.monte); });
+  io2.observe($('.hero')); io2.observe($('#monte'));
   $('#year').textContent = new Date().getFullYear();
 
   /* ================= Movimento ================= */
@@ -605,7 +639,7 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   const pop = (targets, trigger, extra = {}) => G.from(targets, { y: 50, scale: .85, opacity: 0, duration: .7, ease: 'back.out(1.8)', stagger: .08, clearProps: 'transform,opacity', ...extra, scrollTrigger: { trigger, start: 'top 82%' } });
   $$('section .head').forEach(h => pop(h.children, h));
   pop('.stage', '.builder__grid');
-  pop('.panel > *', '.panel');
+  pop('.wiz', '.builder__grid');
   pop('.stk', '.stickers', { y: 40, scale: .5, rotation: () => G.utils.random(-18, 18), ease: 'back.out(2)', duration: .7, stagger: .07 });
   pop('.filters .fchip', '.filters', { y: 20, stagger: .05 });
   pop('.giftbox', '.gift');
