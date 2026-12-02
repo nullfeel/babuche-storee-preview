@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Painel · Babuche Storee</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFF4E8">
+  <link rel="icon" href="../img/logo.jpg">
+  <link rel="apple-touch-icon" href="../img/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="painel.css">
+</head>
+<body>
+
+<!-- ===== Entrar ===== -->
+<section class="login" id="login" hidden>
+  <div class="login__card">
+    <img class="login__logo" src="../img/logo.jpg" alt="Babuche Storee">
+    <h1>Painel da loja</h1>
+    <p>Entre pra postar fotos e botons no site.</p>
+    <form id="loginForm">
+      <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+      <label>Senha<input type="password" name="senha" autocomplete="current-password" required></label>
+      <p class="err" id="loginErr" role="alert"></p>
+      <button class="btn btn--pink btn--wide" type="submit">Entrar</button>
+    </form>
+  </div>
+</section>
+
+<!-- ===== App ===== -->
+<div class="app" id="app" hidden>
+  <header class="top">
+    <img src="../img/logo.jpg" alt="" class="top__logo">
+    <div class="top__title">Babuche <span>Painel</span></div>
+    <a class="top__link" href="../" target="_blank" rel="noopener">Ver site</a>
+    <button class="top__link" id="logout" type="button">Sair</button>
+  </header>
+
+  <div class="demo" id="demoBar" hidden>
+    <b>Modo demonstração.</b> O que você postar fica salvo só neste aparelho.
+    <button type="button" id="resetDemo">Voltar ao exemplo</button>
+  </div>
+
+  <main class="views">
+    <!-- Botons -->
+    <section class="view" data-view="pins">
+      <div class="view__head">
+        <div>
+          <h1>Botons</h1>
+          <p class="sub" id="pinsSub">Aparecem no “Monte a sua” do site.</p>
+        </div>
+        <button class="btn btn--pink" type="button" id="newPin"><span aria-hidden="true">+</span> Novo boton</button>
+      </div>
+      <div class="chips" id="pinFilter" role="group" aria-label="Filtrar por tipo"></div>
+      <ul class="grid grid--pins" id="pinGrid"></ul>
+    </section>
+
+    <!-- Vitrine -->
+    <section class="view" data-view="posts" hidden>
+      <div class="view__head">
+        <div>
+          <h1>Vitrine</h1>
+          <p class="sub">Fotos das babuches prontas. As primeiras aparecem primeiro no site.</p>
+        </div>
+        <button class="btn btn--pink" type="button" id="newPost"><span aria-hidden="true">+</span> Nova foto</button>
+      </div>
+      <ul class="grid grid--posts" id="postGrid"></ul>
+    </section>
+
+    <!-- Preços -->
+    <section class="view" data-view="precos" hidden>
+      <div class="view__head">
+        <div>
+          <h1>Preços</h1>
+          <p class="sub">Valem pro montador e pra tabela de preços do site. Um boton pode ter preço próprio.</p>
+        </div>
+      </div>
+      <form class="prices" id="priceForm">
+        <label class="price"><span>Babuche sem personalização</span><span class="money"><i>R$</i><input name="babuche" type="number" inputmode="decimal" min="0" step="0.5" required></span></label>
+        <label class="price"><span>Boton emborrachado</span><span class="money"><i>R$</i><input name="emb" type="number" inputmode="decimal" min="0" step="0.5" required></span></label>
+        <label class="price"><span>Boton 3D</span><span class="money"><i>R$</i><input name="3d" type="number" inputmode="decimal" min="0" step="0.5" required></span></label>
+        <label class="price"><span>Dourado e strass</span><span class="money"><i>R$</i><input name="ouro" type="number" inputmode="decimal" min="0" step="0.5" required></span></label>
+        <label class="price"><span>Cada letra do nome</span><span class="money"><i>R$</i><input name="letra" type="number" inputmode="decimal" min="0" step="0.5" required></span></label>
+        <button class="btn btn--pink btn--wide" type="submit">Salvar preços</button>
+      </form>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Seções">
+    <button type="button" data-go="pins" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 10.5h.01M15.5 10.5h.01M8.5 14.5c2 2 5 2 7 0"/></svg>Botons
+    </button>
+    <button type="button" data-go="posts">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>Vitrine
+    </button>
+    <button type="button" data-go="precos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.5l8-8h7.5a1.5 1.5 0 011.5 1.5v7.5l-8 8z"/><circle cx="15.5" cy="8.5" r="1.6"/></svg>Preços
+    </button>
+  </nav>
+</div>
+
+<!-- ===== Editor (folha de baixo) ===== -->
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet__bar">
+    <button type="button" class="iconbtn" id="sheetBack" aria-label="Voltar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h2 id="sheetTitle">Novo boton</h2>
+    <button type="button" class="iconbtn" id="sheetClose" aria-label="Fechar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <ol class="steps" id="steps" aria-hidden="true"></ol>
+
+  <!-- passo: foto -->
+  <div class="step" data-step="foto">
+    <div class="tip" id="photoTip"></div>
+    <div class="pick">
+      <label class="btn btn--pink btn--wide">
+        <input type="file" accept="image/*" capture="environment" class="file" data-file>
+        Tirar foto agora
+      </label>
+      <label class="btn btn--white btn--wide">
+        <input type="file" accept="image/*" class="file" data-file>
+        Escolher da galeria
+      </label>
+    </div>
+  </div>
+
+  <!-- passo: enquadrar -->
+  <div class="step" data-step="crop" hidden>
+    <p class="hint">Arraste e aproxime com dois dedos até o <span data-what>boton</span> ficar no quadrado.</p>
+    <div class="crop" id="crop">
+      <canvas id="cropCanvas"></canvas>
+      <div class="crop__frame" aria-hidden="true"></div>
+    </div>
+    <label class="zoom"><span>Zoom</span><input type="range" id="zoom" min="1" max="5" step="0.01" value="1"></label>
+    <button class="btn btn--pink btn--wide" type="button" id="cropOk">Continuar</button>
+  </div>
+
+  <!-- passo: fundo -->
+  <div class="step" data-step="fundo" hidden>
+    <div class="seg" role="radiogroup" aria-label="Como recortar" id="cutMode">
+      <button type="button" role="radio" aria-checked="true" data-mode="auto">Tirar fundo</button>
+      <button type="button" role="radio" aria-checked="false" data-mode="round">Redondo</button>
+      <button type="button" role="radio" aria-checked="false" data-mode="none">Sem recorte</button>
+    </div>
+    <div class="cut" id="cutWrap">
+      <canvas id="cutCanvas" aria-label="Prévia do boton recortado"></canvas>
+      <span class="cut__badge" id="eraseBadge" hidden>Toque no que sobrou pra apagar</span>
+    </div>
+    <div class="cut__tools" id="autoTools">
+      <label class="zoom"><span>Fundo</span><input type="range" id="tol" min="12" max="90" step="1" value="40" aria-label="Quanto do fundo tirar"></label>
+      <div class="row">
+        <button class="btn btn--white" type="button" id="eraseBtn" aria-pressed="false">Apagar sobra</button>
+        <button class="btn btn--white" type="button" id="undoBtn" disabled>Desfazer</button>
+      </div>
+    </div>
+    <button class="btn btn--pink btn--wide" type="button" id="cutOk">Ficou bom</button>
+  </div>
+
+  <!-- passo: dados -->
+  <form class="step" data-step="dados" id="dataForm" hidden>
+    <div class="preview" id="preview"><img alt="" id="previewImg"></div>
+    <button type="button" class="link" id="changePhoto">Trocar foto</button>
+
+    <div data-for="pins">
+      <label class="field">Nome<input name="nome" maxlength="40" placeholder="Ex.: Stitch" required></label>
+      <fieldset class="field">
+        <legend>Tipo</legend>
+        <div class="seg seg--3" id="tipoSeg" role="radiogroup"></div>
+      </fieldset>
+      <label class="check"><input type="checkbox" name="precoProprio"> Este boton tem preço diferente</label>
+      <label class="field money-field" hidden id="precoField">Preço deste boton<span class="money"><i>R$</i><input name="preco" type="number" inputmode="decimal" min="0" step="0.5"></span></label>
+    </div>
+
+    <div data-for="posts">
+      <label class="field">Nome curto<input name="titulo" maxlength="28" placeholder="Ex.: Stitch + nome" required></label>
+      <fieldset class="field">
+        <legend>Temas <small>(ajudam nos filtros do site)</small></legend>
+        <div class="chips chips--pick" id="tagPick"></div>
+      </fieldset>
+      <label class="field">Link do post no Instagram <small>(opcional)</small><input name="link" type="url" inputmode="url" placeholder="https://www.instagram.com/p/…"></label>
+      <label class="field">Descrição da foto <small>(pra quem usa leitor de tela)</small><input name="alt" maxlength="120" placeholder="Ex.: Babuche azul com Stitch e o nome Ana"></label>
+    </div>
+
+    <label class="check"><input type="checkbox" name="ativo" checked> Mostrar no site</label>
+
+    <div class="order" id="orderRow" hidden>
+      <span>Posição</span>
+      <button type="button" class="btn btn--white" data-move="-1">← Antes</button>
+      <button type="button" class="btn btn--white" data-move="1">Depois →</button>
+    </div>
+
+    <button class="btn btn--pink btn--wide" type="submit" id="saveBtn">Salvar</button>
+    <button class="btn btn--danger btn--wide" type="button" id="deleteBtn" hidden>Apagar</button>
+  </form>
+</dialog>
+
+<div class="busy" id="busy" hidden><div class="busy__card"><span class="spinner"></span><span id="busyText">Salvando…</span></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="painel.js"></script>
+</body>
+</html>

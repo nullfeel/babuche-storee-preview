@@ -1,5 +1,9 @@
-(() => {
-  const BASE = 55;
+import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
+
+(async () => {
+  const CAT = await loadCatalog();
+  const PRECOS = CAT.precos;
+  const BASE = PRECOS.babuche ?? 55;
   const INK = '#3A1D2C';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const G = typeof window.gsap !== 'undefined' && !reduce ? window.gsap : null;
@@ -7,6 +11,9 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const NS = 'http://www.w3.org/2000/svg';
   const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const brlS = v => 'R$ ' + (Number(v) % 1 ? Number(v).toFixed(2).replace('.', ',') : Number(v || 0));
+  const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const unwait = () => document.documentElement.classList.remove('wait');
   const el = (tag, attrs = {}, parent) => {
     const n = document.createElementNS(NS, tag);
     for (const k in attrs) n.setAttribute(k, attrs[k]);
@@ -30,14 +37,15 @@
     { name: 'Azul bebê', hex: '#A8D8FF' },
     { name: 'Lilás', hex: '#D2B8F5' },
   ];
-  const PINS = {
-    emb: [['coracao', 'Coração'], ['estrela', 'Estrela'], ['flor', 'Flor'], ['laco', 'Laço'], ['bola', 'Bola'], ['raio', 'Raio'], ['sorriso', 'Carinha'], ['borboleta', 'Borboleta']],
-    '3d': [['pompom', 'Pompom'], ['pompom-azul', 'Pompom azul'], ['laco3d', 'Laço 3D'], ['ursinho', 'Ursinho'], ['cereja', 'Cereja']],
-    ouro: [['brilho', 'Brilho'], ['coroa', 'Coroa'], ['coracao-ouro', 'Coração'], ['borboleta-ouro', 'Borboleta']],
-  };
-  const TYPE = { emb: { label: 'emborrachado', price: 5 }, '3d': { label: '3D', price: 20 }, ouro: { label: 'dourado', price: 5 } };
+  // botons reais, vindos do painel da loja
+  const PINS = {};
+  for (const t in TIPOS) PINS[t] = [];
+  CAT.pins.forEach(p => PINS[p.tipo]?.push(p));
   const INFO = {};
-  for (const t in PINS) PINS[t].forEach(([id, name]) => (INFO[id] = { id, name, type: t }));
+  CAT.pins.forEach(p => (INFO[p.id] = { ...p, url: fotoUrl(p.foto), price: precoDe(p, PRECOS) }));
+  const TABS = Object.keys(PINS).filter(t => PINS[t].length);
+  const pick = (t, k = 0) => PINS[t]?.[k]?.id ?? PINS[t]?.[0]?.id;
+  const pinImage = (id, size, parent) => el('image', { href: INFO[id].url, x: -size / 2, y: -size / 2, width: size, height: size, filter: 'url(#sticker)', preserveAspectRatio: 'xMidYMid meet' }, parent);
   const ALL_PINS = Object.keys(INFO);
 
   const state = { color: COLORS[0], placed: new Map() };
@@ -70,10 +78,11 @@
   }
 
   function babuPin(i, id, from) {
+    if (!INFO[id]) return;
     const [x, y] = BABU_HOLES[i];
     const g = el('g', { transform: `translate(${x} ${y})` }, babuPins);
     const inner = el('g', {}, g);
-    el('use', { href: `#pin-${id}`, x: -19, y: -19, width: 38, height: 38 }, inner);
+    pinImage(id, 38, inner);
     babuFill.set(i, g);
     if (G) {
       if (from === 'rain') G.fromTo(inner, { y: -420, rotation: -120 }, { y: 0, rotation: 0, duration: .9, ease: 'bounce.out', delay: Math.random() * .2 });
@@ -172,14 +181,19 @@
 
   /* bandeja */
   const tray = $('#tray');
+  const tabsEl = $('#tabs');
+  tabsEl.style.gridTemplateColumns = `repeat(${Math.max(1, TABS.length)}, 1fr)`;
+  tabsEl.innerHTML = TABS.map((t, k) => `<button type="button" role="tab" aria-selected="${k === 0}" data-tab="${t}">${t === 'ouro' ? 'Dourado' : TIPOS[t].label}<b>${brlS(PRECOS[t])}</b></button>`).join('');
   function renderTray(tab) {
     tray.innerHTML = '';
-    PINS[tab].forEach(([id, name]) => {
+    tray.scrollTop = 0;
+    (PINS[tab] || []).forEach(p => {
+      const info = INFO[p.id];
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'pinbtn'; b.dataset.pin = id;
-      b.setAttribute('aria-label', `Colocar ${name}, ${TYPE[tab].label}, ${brl(TYPE[tab].price)}`);
-      b.innerHTML = `<svg viewBox="-20 -20 40 40" aria-hidden="true"><use x="-20" y="-20" width="40" height="40" href="#pin-${id}"/></svg><span>${name}</span>`;
-      bindDrag(b, { kind: 'pin', id });
+      b.type = 'button'; b.className = 'pinbtn'; b.dataset.pin = p.id;
+      b.setAttribute('aria-label', `Colocar ${info.nome}, ${TIPOS[p.tipo].curto}, ${brl(info.price)}`);
+      b.innerHTML = `<img src="${esc(info.url)}" alt="" draggable="false" loading="lazy"><span>${esc(info.nome)}</span>${p.preco != null ? `<em>${brlS(info.price)}</em>` : ''}`;
+      bindDrag(b, { kind: 'pin', id: p.id });
       tray.appendChild(b);
     });
   }
@@ -196,13 +210,13 @@
     $(`[data-key="${key}"]`, pinsG)?.remove();
     const g = el('g', { class: 'placed', 'data-key': key, transform: `translate(${x} ${y})`, role: 'button', tabindex: 0 }, pinsG);
     const inner = el('g', {}, g);
-    const size = item.kind === 'letter' ? 30 : 36;
-    el('use', { href: item.kind === 'letter' ? '#pin-letra' : `#pin-${item.id}`, x: -size / 2, y: -size / 2, width: size, height: size }, inner);
+    if (item.kind === 'letter') el('use', { href: '#pin-letra', x: -15, y: -15, width: 30, height: 30 }, inner);
+    else pinImage(item.id, 40, inner);
     if (item.kind === 'letter') {
       const t = el('text', { x: 0, y: 5.5, 'text-anchor': 'middle', 'font-family': 'Lilita One, sans-serif', 'font-size': 16, fill: INK }, inner);
       t.textContent = item.char;
     }
-    g.setAttribute('aria-label', `Tirar ${item.kind === 'letter' ? 'letra ' + item.char : INFO[item.id].name}`);
+    g.setAttribute('aria-label', `Tirar ${item.kind === 'letter' ? 'letra ' + item.char : INFO[item.id].nome}`);
     const rm = () => removeAt(key);
     g.addEventListener('click', rm);
     g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rm(); } });
@@ -247,7 +261,7 @@
       if (!start || e.pointerId !== start.id || start.type === 'touch') return; // no celular, toque coloca
       if (!dragging && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) {
         dragging = true; btn.setPointerCapture(e.pointerId);
-        ghost.innerHTML = btn.querySelector('svg').outerHTML; ghost.style.display = 'block';
+        ghost.innerHTML = btn.querySelector('img').outerHTML; ghost.style.display = 'block';
       }
       if (dragging) { ghost.style.transform = `translate(${e.clientX - 32}px, ${e.clientY - 32}px) rotate(-10deg)`; setTarget(nearest(e.clientX, e.clientY)); }
     });
@@ -281,8 +295,9 @@
       else counts.set(it.id, (counts.get(it.id) || 0) + 1);
     }
     let total = BASE; const lines = [];
-    counts.forEach((n, id) => { const t = TYPE[INFO[id].type]; total += n * t.price; lines.push(`${n}x ${INFO[id].name} (${t.label}, ${brl(t.price)} cada)`); });
-    if (letters.length) { total += letters.length * 5; lines.push(`Letras douradas: ${letters.join(' ')} (${brl(5)} cada)`); }
+    counts.forEach((n, id) => { const p = INFO[id]; total += n * p.price; lines.push(`${n}x ${p.nome} (${TIPOS[p.tipo].curto}, ${brl(p.price)} cada)`); });
+    const lp = PRECOS.letra ?? 5;
+    if (letters.length) { total += letters.length * lp; lines.push(`Letras douradas: ${letters.join(' ')} (${brl(lp)} cada)`); }
     return { total, lines, count: state.placed.size };
   }
   let shown = BASE;
@@ -318,15 +333,24 @@
   function toast(t) { const n = $('#toast'); n.textContent = t; n.classList.add('is-on'); clearTimeout(tt); tt = setTimeout(() => n.classList.remove('is-on'), 3400); }
 
   /* exemplo inicial no par */
-  paintPair(); paintBabu(); renderTray('emb');
-  [[`0-${ORDER[0]}`, { kind: 'pin', id: 'laco3d' }], [`1-${ORDER[0]}`, { kind: 'pin', id: 'laco3d' }], [`0-${ORDER[3]}`, { kind: 'pin', id: 'coracao' }],
-   [`1-${ORDER[4]}`, { kind: 'pin', id: 'estrela' }], [`0-${ORDER[7]}`, { kind: 'pin', id: 'flor' }], [`1-${ORDER[6]}`, { kind: 'letter', char: 'M' }]]
+  paintPair(); paintBabu(); if (TABS.length) renderTray(TABS[0]);
+  [[`0-${ORDER[0]}`, pick('3d')], [`1-${ORDER[0]}`, pick('3d')], [`0-${ORDER[3]}`, pick('emb', 0)], [`1-${ORDER[4]}`, pick('emb', 2)], [`0-${ORDER[7]}`, pick('ouro', 0)]]
+    .filter(([, id]) => INFO[id]).map(([k, id]) => [k, { kind: 'pin', id }])
+    .concat([[`1-${ORDER[6]}`, { kind: 'letter', char: 'M' }]])
     .forEach(([k, it]) => { state.placed.set(k, it); drawPlaced(k, it, false); });
+
+  /* preços em todo o site */
+  $$('[data-preco]').forEach(n => { const v = PRECOS[n.dataset.preco]; if (v != null) n.textContent = brlS(v); });
+  $$('[data-icon]').forEach(n => { const id = pick(n.dataset.icon); if (id) n.innerHTML = `<img src="${esc(INFO[id].url)}" alt="">`; });
   update();
 
-  /* ================= Cartela de adesivos ================= */
-  const stks = $$('.stk');
+  /* ================= Cartela de adesivos (vitrine do painel) ================= */
   const sheetList = $('.stickers');
+  if (CAT.posts?.length) {
+    sheetList.innerHTML = CAT.posts.map(p => `<li class="stk" data-tags="${esc((p.tags || []).join(' '))}"><a href="${esc(p.link || 'https://www.instagram.com/babuche_storee/')}" target="_blank" rel="noopener"><span class="stk__img"><img src="${esc(fotoUrl(p.foto))}" alt="${esc(p.alt || p.titulo)}" loading="lazy"></span><span class="stk__name">${esc(p.titulo)}</span></a></li>`).join('');
+  }
+  const stks = $$('.stk');
+  $$('.fchip').forEach(c => { if (c.dataset.f !== 'all' && !stks.some(s => s.dataset.tags.split(' ').includes(c.dataset.f))) c.hidden = true; });
   let filtering = null;
   function applyFilter(f) {
     const match = s => f === 'all' || s.dataset.tags.split(' ').includes(f);
@@ -389,14 +413,17 @@
   $('#year').textContent = new Date().getFullYear();
 
   /* ================= Movimento ================= */
+  const BABU_START = [[0, pick('emb', 0)], [5, pick('ouro', 0)], [7, pick('emb', 6)], [2, pick('3d', 0)], [10, pick('3d', 2)]];
   if (!G) {
-    [[0, 'coracao'], [5, 'estrela'], [7, 'flor'], [2, 'laco3d']].forEach(([i, id]) => babuPin(i, id));
+    unwait();
+    BABU_START.slice(0, 4).forEach(([i, id]) => babuPin(i, id));
     return;
   }
   G.registerPlugin(ScrollTrigger);
 
   // entrada: a Babu cai, amassa e os pins chovem
   const tl = G.timeline({ defaults: { ease: 'power3.out', clearProps: 'transform,opacity' } });
+  G.delayedCall(0, unwait);
   tl.from('.pill', { y: -30, opacity: 0, duration: .5, ease: 'back.out(2)' })
     .from('.hero h1 .w', { y: 60, scale: .6, rotation: () => G.utils.random(-8, 8), opacity: 0, duration: .7, stagger: .12, ease: 'back.out(2.2)' }, '<.1')
     .from('.hero__sub', { y: 20, opacity: 0, duration: .5 }, '-=.3')
@@ -405,7 +432,7 @@
     .to('.babu__body', { scaleY: .8, scaleX: 1.12, duration: .12, ease: 'power2.out' }, .9)
     .to('.babu__body', { scaleY: 1, scaleX: 1, duration: .8, ease: 'elastic.out(1.2, .3)' }, 1.02)
     .from('.babu__shadow', { scale: .3, opacity: 0, transformOrigin: '50% 50%', duration: .7, ease: 'power2.in' }, .2)
-    .call(() => [[0, 'coracao'], [5, 'estrela'], [7, 'flor'], [2, 'laco3d'], [10, 'pompom']].forEach(([i, id], k) => setTimeout(() => babuPin(i, id, 'rain'), k * 140)), null, 1.1)
+    .call(() => BABU_START.forEach(([i, id], k) => setTimeout(() => babuPin(i, id, 'rain'), k * 140)), null, 1.1)
     .from('.bubble', { scale: 0, rotation: -20, duration: .5, ease: 'back.out(3)' }, 1.9)
     .from('.price-sticker', { scale: 0, rotation: -90, duration: .6, ease: 'back.out(2.5)' }, 1.6)
     .from('.spark', { scale: 0, duration: .5, stagger: .1, ease: 'back.out(3)' }, 1.4)

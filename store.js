@@ -1,0 +1,203 @@
+// Catálogo da loja (botons, vitrine e preços), lido pelo site e editado pelo painel.
+// Com o Supabase configurado em config.js, os dados ficam na nuvem.
+// Sem configuração, roda em "modo demonstração": parte do catálogo inicial e salva no próprio aparelho (IndexedDB).
+import { CONFIG } from './config.js';
+
+const ROOT = new URL('./', import.meta.url);
+export const TIPOS = {
+  emb: { label: 'Emborrachado', curto: 'emborrachado' },
+  '3d': { label: '3D', curto: '3D' },
+  ouro: { label: 'Dourado e strass', curto: 'dourado' },
+};
+export const TAGS = {
+  personagens: 'Personagens',
+  nomes: 'Nomes e letras',
+  pompons: 'Pompons',
+  lacos: 'Laços e flores',
+};
+export const live = !!(CONFIG.supabaseUrl && CONFIG.supabaseKey);
+export const mode = live ? 'nuvem' : 'demo';
+
+// caminho relativo (catálogo inicial) vira URL a partir da raiz do site
+export const fotoUrl = f => (!f ? '' : /^(https?:|data:|blob:)/.test(f) ? f : new URL(f, ROOT).href);
+export const precoDe = (pin, precos) => (pin.preco ?? precos[pin.tipo] ?? 0);
+
+async function seed() {
+  const r = await fetch(new URL('data/catalogo.json', ROOT));
+  return r.json();
+}
+const byOrder = (a, b) => (a.ordem ?? 0) - (b.ordem ?? 0);
+
+/* ---------------- demonstração (IndexedDB) ---------------- */
+const IDB = {
+  db: null,
+  open() {
+    if (this.db) return Promise.resolve(this.db);
+    return new Promise((res, rej) => {
+      const q = indexedDB.open('babuche-demo', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('kv');
+      q.onsuccess = () => res((this.db = q.result));
+      q.onerror = () => rej(q.error);
+    });
+  },
+  async get(k) { const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+  async set(k, v) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); },
+};
+const blobToDataUrl = b => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); });
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+async function demoData() {
+  let d = null;
+  try { d = await IDB.get('catalogo'); } catch { /* sem IndexedDB: só leitura */ }
+  return d || seed();
+}
+
+/* ---------------- nuvem (Supabase) ---------------- */
+let sb = null;
+async function client() {
+  if (sb) return sb;
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
+  sb = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
+  return sb;
+}
+async function rest(path) {
+  const r = await fetch(`${CONFIG.supabaseUrl}/rest/v1/${path}`, { headers: { apikey: CONFIG.supabaseKey, Authorization: `Bearer ${CONFIG.supabaseKey}` } });
+  if (!r.ok) throw new Error(`Supabase ${r.status}`);
+  return r.json();
+}
+
+/* ---------------- leitura pública (site) ---------------- */
+export async function loadCatalog() {
+  try {
+    if (live) {
+      const [pins, posts, aj] = await Promise.all([
+        rest('pins?select=*&ativo=eq.true&order=ordem.asc'),
+        rest('posts?select=*&ativo=eq.true&order=ordem.asc'),
+        rest('ajustes?select=precos&id=eq.1'),
+      ]);
+      const base = await seed();
+      return { precos: { ...base.precos, ...(aj[0]?.precos || {}) }, pins, posts };
+    }
+    const d = await demoData();
+    return { precos: d.precos, pins: d.pins.filter(p => p.ativo).sort(byOrder), posts: d.posts.filter(p => p.ativo).sort(byOrder) };
+  } catch (e) {
+    console.warn('Catálogo: usando o inicial.', e);
+    return seed();
+  }
+}
+
+/* ---------------- painel ---------------- */
+export const auth = {
+  async session() {
+    if (!live) return { demo: true };
+    const { data } = await (await client()).auth.getSession();
+    return data.session;
+  },
+  async signIn(email, password) {
+    const { error } = await (await client()).auth.signInWithPassword({ email, password });
+    if (error) throw new Error(error.message.includes('Invalid') ? 'E-mail ou senha incorretos.' : error.message);
+  },
+  async signOut() { if (live) await (await client()).auth.signOut(); },
+};
+
+// lista completa (inclui ocultos)
+export async function listAll() {
+  if (live) {
+    const c = await client();
+    const [p, q, a] = await Promise.all([
+      c.from('pins').select('*').order('ordem'),
+      c.from('posts').select('*').order('ordem'),
+      c.from('ajustes').select('precos').eq('id', 1).maybeSingle(),
+    ]);
+    for (const r of [p, q, a]) if (r.error) throw r.error;
+    const base = await seed();
+    return { precos: { ...base.precos, ...(a.data?.precos || {}) }, pins: p.data, posts: q.data };
+  }
+  const d = structuredClone(await demoData());
+  d.pins.sort(byOrder); d.posts.sort(byOrder);
+  return d;
+}
+
+async function upload(blob, pasta) {
+  if (!live) return blobToDataUrl(blob);
+  const c = await client();
+  const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
+  const path = `${pasta}/${uid()}.${ext}`;
+  const { error } = await c.storage.from('fotos').upload(path, blob, { contentType: blob.type, cacheControl: '31536000' });
+  if (error) throw error;
+  return c.storage.from('fotos').getPublicUrl(path).data.publicUrl;
+}
+
+async function removeFile(url) {
+  if (!live || !url || !url.includes('/storage/v1/object/public/fotos/')) return;
+  const path = decodeURIComponent(url.split('/object/public/fotos/')[1]);
+  await (await client()).storage.from('fotos').remove([path]);
+}
+
+// kind: 'pins' | 'posts'
+export async function saveItem(kind, item, blob) {
+  const it = { ...item };
+  const old = it.foto;
+  if (blob) it.foto = await upload(blob, kind);
+  if (live) {
+    const c = await client();
+    if (!it.id) {
+      delete it.id;
+      if (it.ordem == null) {
+        const { data } = await c.from(kind).select('ordem').order('ordem', { ascending: false }).limit(1);
+        it.ordem = (data?.[0]?.ordem ?? -1) + 1;
+      }
+    }
+    const { data, error } = await c.from(kind).upsert(it).select().single();
+    if (error) throw error;
+    if (blob && old && old !== it.foto) removeFile(old).catch(() => {});
+    return data;
+  }
+  const d = await listAll();
+  const list = d[kind];
+  if (!it.id) { it.id = uid(); it.ordem = list.reduce((m, x) => Math.max(m, x.ordem ?? 0), -1) + 1; list.push(it); }
+  else list.splice(list.findIndex(x => x.id === it.id), 1, it);
+  await IDB.set('catalogo', d);
+  return it;
+}
+
+export async function deleteItem(kind, item) {
+  if (live) {
+    const { error } = await (await client()).from(kind).delete().eq('id', item.id);
+    if (error) throw error;
+    await removeFile(item.foto).catch(() => {});
+    return;
+  }
+  const d = await listAll();
+  d[kind] = d[kind].filter(x => x.id !== item.id);
+  await IDB.set('catalogo', d);
+}
+
+// recebe os ids na nova ordem
+export async function reorder(kind, ids) {
+  if (live) {
+    const c = await client();
+    const res = await Promise.all(ids.map((id, i) => c.from(kind).update({ ordem: i }).eq('id', id)));
+    const bad = res.find(r => r.error);
+    if (bad) throw bad.error;
+    return;
+  }
+  const d = await listAll();
+  d[kind].forEach(x => (x.ordem = ids.indexOf(x.id)));
+  await IDB.set('catalogo', d);
+}
+
+export async function savePrecos(precos) {
+  if (live) {
+    const { error } = await (await client()).from('ajustes').upsert({ id: 1, precos });
+    if (error) throw error;
+    return;
+  }
+  const d = await listAll();
+  d.precos = precos;
+  await IDB.set('catalogo', d);
+}
+
+export async function resetDemo() {
+  if (!live) await IDB.set('catalogo', await seed());
+}
