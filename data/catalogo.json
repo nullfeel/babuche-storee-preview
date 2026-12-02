@@ -315,5 +315,469 @@
  ],
  "loja": {
   "whatsapp": ""
- }
+ },
+ "modelos": [
+  {
+   "id": "tradicional",
+   "nome": "Tradicional",
+   "preco": 55,
+   "precoInfantil": null,
+   "grades": [
+    "Infantil",
+    "Adulto"
+   ],
+   "ativo": true,
+   "ordem": 0,
+   "foto": "img/modelos/base-3x4.webp",
+   "mini": "img/modelos/base-3x4-mini.webp",
+   "tingir": true,
+   "divisa": 0.343,
+   "furos": [
+    {
+     "x": 0.1786,
+     "y": 0.3557,
+     "s": 0.78
+    },
+    {
+     "x": 0.205,
+     "y": 0.2862,
+     "s": 0.66
+    },
+    {
+     "x": 0.2357,
+     "y": 0.3638,
+     "s": 0.8
+    },
+    {
+     "x": 0.1193,
+     "y": 0.3581,
+     "s": 0.76
+    },
+    {
+     "x": 0.0621,
+     "y": 0.3835,
+     "s": 0.76
+    },
+    {
+     "x": 0.18,
+     "y": 0.4276,
+     "s": 0.82
+    },
+    {
+     "x": 0.1207,
+     "y": 0.4589,
+     "s": 0.84
+    },
+    {
+     "x": 0.06,
+     "y": 0.4311,
+     "s": 0.78
+    },
+    {
+     "x": 0.5607,
+     "y": 0.4577,
+     "s": 0.8
+    },
+    {
+     "x": 0.555,
+     "y": 0.5435,
+     "s": 0.88
+    },
+    {
+     "x": 0.6164,
+     "y": 0.5342,
+     "s": 0.9
+    },
+    {
+     "x": 0.45,
+     "y": 0.562,
+     "s": 0.86
+    },
+    {
+     "x": 0.5371,
+     "y": 0.6315,
+     "s": 0.95
+    },
+    {
+     "x": 0.5993,
+     "y": 0.6222,
+     "s": 0.98
+    },
+    {
+     "x": 0.6807,
+     "y": 0.6512,
+     "s": 1
+    },
+    {
+     "x": 0.4893,
+     "y": 0.6802,
+     "s": 0.95
+    },
+    {
+     "x": 0.5564,
+     "y": 0.7138,
+     "s": 1
+    },
+    {
+     "x": 0.6236,
+     "y": 0.701,
+     "s": 1
+    }
+   ],
+   "cores": [
+    {
+     "nome": "Rosa",
+     "hex": "#FF9EC6"
+    },
+    {
+     "nome": "Rosa bebê",
+     "hex": "#FFD6CF"
+    },
+    {
+     "nome": "Branco",
+     "hex": "#FBF8F4"
+    },
+    {
+     "nome": "Cinza",
+     "hex": "#A3A7AF"
+    },
+    {
+     "nome": "Preto",
+     "hex": "#45434D"
+    },
+    {
+     "nome": "Verde",
+     "hex": "#33C172"
+    },
+    {
+     "nome": "Azul bebê",
+     "hex": "#A8D8FF"
+    },
+    {
+     "nome": "Lilás",
+     "hex": "#D2B8F5"
+    }
+   ]
+  },
+  {
+   "id": "plataforma",
+   "nome": "Plataforma",
+   "preco": 70,
+   "precoInfantil": null,
+   "grades": [
+    "Adulto"
+   ],
+   "ativo": true,
+   "ordem": 1,
+   "foto": "img/modelos/base-3x4.webp",
+   "mini": "img/modelos/base-3x4-mini.webp",
+   "tingir": true,
+   "divisa": 0.343,
+   "furos": [
+    {
+     "x": 0.1786,
+     "y": 0.3557,
+     "s": 0.78
+    },
+    {
+     "x": 0.205,
+     "y": 0.2862,
+     "s": 0.66
+    },
+    {
+     "x": 0.2357,
+     "y": 0.3638,
+     "s": 0.8
+    },
+    {
+     "x": 0.1193,
+     "y": 0.3581,
+     "s": 0.76
+    },
+    {
+     "x": 0.0621,
+     "y": 0.3835,
+     "s": 0.76
+    },
+    {
+     "x": 0.18,
+     "y": 0.4276,
+     "s": 0.82
+    },
+    {
+     "x": 0.1207,
+     "y": 0.4589,
+     "s": 0.84
+    },
+    {
+     "x": 0.06,
+     "y": 0.4311,
+     "s": 0.78
+    },
+    {
+     "x": 0.5607,
+     "y": 0.4577,
+     "s": 0.8
+    },
+    {
+     "x": 0.555,
+     "y": 0.5435,
+     "s": 0.88
+    },
+    {
+     "x": 0.6164,
+     "y": 0.5342,
+     "s": 0.9
+    },
+    {
+     "x": 0.45,
+     "y": 0.562,
+     "s": 0.86
+    },
+    {
+     "x": 0.5371,
+     "y": 0.6315,
+     "s": 0.95
+    },
+    {
+     "x": 0.5993,
+     "y": 0.6222,
+     "s": 0.98
+    },
+    {
+     "x": 0.6807,
+     "y": 0.6512,
+     "s": 1
+    },
+    {
+     "x": 0.4893,
+     "y": 0.6802,
+     "s": 0.95
+    },
+    {
+     "x": 0.5564,
+     "y": 0.7138,
+     "s": 1
+    },
+    {
+     "x": 0.6236,
+     "y": 0.701,
+     "s": 1
+    }
+   ],
+   "cores": [
+    {
+     "nome": "Rosa",
+     "hex": "#FF9EC6"
+    },
+    {
+     "nome": "Rosa bebê",
+     "hex": "#FFD6CF"
+    },
+    {
+     "nome": "Branco",
+     "hex": "#FBF8F4"
+    },
+    {
+     "nome": "Cinza",
+     "hex": "#A3A7AF"
+    },
+    {
+     "nome": "Preto",
+     "hex": "#45434D"
+    },
+    {
+     "nome": "Verde",
+     "hex": "#33C172"
+    },
+    {
+     "nome": "Azul bebê",
+     "hex": "#A8D8FF"
+    },
+    {
+     "nome": "Lilás",
+     "hex": "#D2B8F5"
+    }
+   ]
+  },
+  {
+   "id": "costa",
+   "nome": "Marca Costa",
+   "preco": 70,
+   "precoInfantil": null,
+   "grades": [
+    "Adulto"
+   ],
+   "ativo": true,
+   "ordem": 2,
+   "foto": "img/modelos/base-3x4.webp",
+   "mini": "img/modelos/base-3x4-mini.webp",
+   "tingir": true,
+   "divisa": 0.343,
+   "furos": [
+    {
+     "x": 0.1786,
+     "y": 0.3557,
+     "s": 0.78
+    },
+    {
+     "x": 0.205,
+     "y": 0.2862,
+     "s": 0.66
+    },
+    {
+     "x": 0.2357,
+     "y": 0.3638,
+     "s": 0.8
+    },
+    {
+     "x": 0.1193,
+     "y": 0.3581,
+     "s": 0.76
+    },
+    {
+     "x": 0.0621,
+     "y": 0.3835,
+     "s": 0.76
+    },
+    {
+     "x": 0.18,
+     "y": 0.4276,
+     "s": 0.82
+    },
+    {
+     "x": 0.1207,
+     "y": 0.4589,
+     "s": 0.84
+    },
+    {
+     "x": 0.06,
+     "y": 0.4311,
+     "s": 0.78
+    },
+    {
+     "x": 0.5607,
+     "y": 0.4577,
+     "s": 0.8
+    },
+    {
+     "x": 0.555,
+     "y": 0.5435,
+     "s": 0.88
+    },
+    {
+     "x": 0.6164,
+     "y": 0.5342,
+     "s": 0.9
+    },
+    {
+     "x": 0.45,
+     "y": 0.562,
+     "s": 0.86
+    },
+    {
+     "x": 0.5371,
+     "y": 0.6315,
+     "s": 0.95
+    },
+    {
+     "x": 0.5993,
+     "y": 0.6222,
+     "s": 0.98
+    },
+    {
+     "x": 0.6807,
+     "y": 0.6512,
+     "s": 1
+    },
+    {
+     "x": 0.4893,
+     "y": 0.6802,
+     "s": 0.95
+    },
+    {
+     "x": 0.5564,
+     "y": 0.7138,
+     "s": 1
+    },
+    {
+     "x": 0.6236,
+     "y": 0.701,
+     "s": 1
+    }
+   ],
+   "cores": [
+    {
+     "nome": "Rosa",
+     "hex": "#FF9EC6"
+    },
+    {
+     "nome": "Rosa bebê",
+     "hex": "#FFD6CF"
+    },
+    {
+     "nome": "Branco",
+     "hex": "#FBF8F4"
+    },
+    {
+     "nome": "Cinza",
+     "hex": "#A3A7AF"
+    },
+    {
+     "nome": "Preto",
+     "hex": "#45434D"
+    },
+    {
+     "nome": "Verde",
+     "hex": "#33C172"
+    },
+    {
+     "nome": "Azul bebê",
+     "hex": "#A8D8FF"
+    },
+    {
+     "nome": "Lilás",
+     "hex": "#D2B8F5"
+    }
+   ]
+  }
+ ],
+ "combos": [
+  {
+   "id": "c-trad3",
+   "nome": "3 babuches Tradicional por R$100",
+   "tipo": "pares",
+   "alvo": "tradicional",
+   "qtd": 3,
+   "preco": 100,
+   "ativo": false
+  },
+  {
+   "id": "c-plat2",
+   "nome": "2 Plataformas por R$100",
+   "tipo": "pares",
+   "alvo": "plataforma",
+   "qtd": 2,
+   "preco": 100,
+   "ativo": false
+  },
+  {
+   "id": "c-costa2",
+   "nome": "2 Marca Costa por R$100",
+   "tipo": "pares",
+   "alvo": "costa",
+   "qtd": 2,
+   "preco": 100,
+   "ativo": false
+  },
+  {
+   "id": "c-emb3",
+   "nome": "3 botons emborrachados por R$10",
+   "tipo": "botons",
+   "alvo": "emb",
+   "qtd": 3,
+   "preco": 10,
+   "ativo": false
+  }
+ ]
 }
