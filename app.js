@@ -290,19 +290,30 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
     inp.value = ''; inp.blur();
   });
 
-  /* total e pedido */
+  /* ================= pedido completo ================= */
+  const LADO = ['Pé esquerdo', 'Pé direito'];
+  state.qty = 1; state.sizes = [''];
+  const who = $('#who');
+
   function summary() {
     const counts = new Map(); const letters = [];
     for (const it of state.placed.values()) {
       if (it.kind === 'letter') letters.push(it.char);
-      else counts.set(it.id, (counts.get(it.id) || 0) + 1);
+      else if (INFO[it.id]) counts.set(it.id, (counts.get(it.id) || 0) + 1);
     }
-    let total = BASE; const lines = [];
-    counts.forEach((n, id) => { const p = INFO[id]; total += n * p.price; lines.push(`${n}x ${p.nome} (${TIPOS[p.tipo].curto}, ${brl(p.price)} cada)`); });
+    let unit = BASE; const items = [];
+    counts.forEach((n, id) => { const p = INFO[id]; unit += n * p.price; items.push({ n, nome: p.nome, tipo: TIPOS[p.tipo].curto, price: p.price }); });
     const lp = PRECOS.letra ?? 5;
-    if (letters.length) { total += letters.length * lp; lines.push(`Letras douradas: ${letters.join(' ')} (${brl(lp)} cada)`); }
-    return { total, lines, count: state.placed.size };
+    if (letters.length) unit += letters.length * lp;
+    return { unit, total: unit * state.qty, items, letters, lp, count: state.placed.size };
   }
+  // o que vai em cada pé, na ordem dos furos
+  function perFoot() {
+    return [0, 1].map(si => [...state.placed.entries()].filter(([k]) => k.startsWith(si + '-'))
+      .sort((a, b) => ORDER.indexOf(+a[0].split('-')[1]) - ORDER.indexOf(+b[0].split('-')[1]))
+      .map(([, it]) => (it.kind === 'letter' ? `letra ${it.char}` : INFO[it.id]?.nome)).filter(Boolean));
+  }
+
   let shown = BASE;
   function update() {
     const { total, count } = summary();
@@ -313,37 +324,163 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
       if (total !== shown) G.fromTo(out, { scale: 1.15, rotation: -3 }, { scale: 1, rotation: 0, duration: .5, ease: 'back.out(3)' });
     } else out.textContent = brl(total);
     shown = total;
-    $('#detail').textContent = count ? `Babuche ${state.color.name.toLowerCase()} + ${count} ${count === 1 ? 'boton' : 'botons'}` : 'Babuche sem personalização';
+    const pares = state.qty > 1 ? ` · ${state.qty} pares` : '';
+    $('#detail').textContent = (count ? `Babuche ${state.color.name.toLowerCase()} + ${count} ${count === 1 ? 'boton' : 'botons'}` : 'Babuche sem personalização') + pares;
     const per = [0, 1].map(si => [...state.placed.keys()].filter(k => k.startsWith(si + '-')).length);
     $('#stageCount').textContent = count ? `${per[0]} + ${per[1]} botons` : '0 botons';
+    save();
   }
+
+  /* quantidade e numeração */
+  const sizesEl = $('#sizes'), sizeTpl = $('#sizeTpl');
+  function renderSizes() {
+    state.sizes.length = state.qty;
+    sizesEl.innerHTML = '';
+    for (let i = 0; i < state.qty; i++) {
+      const n = sizeTpl.content.firstElementChild.cloneNode(true);
+      $('.size__n', n).textContent = state.qty > 1 ? `Par ${i + 1}` : 'Numeração';
+      const sel = $('select', n); sel.value = state.sizes[i] || '';
+      sel.setAttribute('aria-label', `Numeração do par ${i + 1}`);
+      sel.addEventListener('change', () => { state.sizes[i] = sel.value; save(); });
+      sizesEl.appendChild(n);
+    }
+    $('#qty').textContent = state.qty;
+    $('#qtyMinus').disabled = state.qty <= 1; $('#qtyPlus').disabled = state.qty >= 6;
+  }
+  const setQty = q => { state.qty = Math.max(1, Math.min(6, q)); renderSizes(); update(); if (G) G.fromTo('#qty', { scale: 1.5 }, { scale: 1, duration: .4, ease: 'back.out(3)' }); };
+  $('#qtyMinus').addEventListener('click', () => setQty(state.qty - 1));
+  $('#qtyPlus').addEventListener('click', () => setQty(state.qty + 1));
+
+  /* dados da pessoa */
+  const syncReceber = () => { $('#bairroFld').hidden = who.receber.value !== 'entrega'; };
+  who.addEventListener('change', () => { syncReceber(); save(); });
+  who.addEventListener('input', save);
+  who.addEventListener('submit', e => e.preventDefault());
+
   $('#clear').addEventListener('click', () => [...state.placed.keys()].forEach(removeAt));
+
+  /* guardar o par (recarregar não perde) e link do par montado */
+  const b64 = { enc: o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+    dec: t => JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/'))))) };
+  const pack = () => ({ c: COLORS.indexOf(state.color), p: [...state.placed].map(([k, it]) => [k, it.kind === 'letter' ? '#' + it.char : it.id]), q: state.qty, s: state.sizes });
+  let restoring = false;
+  function save() {
+    if (restoring) return;
+    try { localStorage.setItem('babuche-par', JSON.stringify({ ...pack(), who: { nome: who.nome.value, receber: who.receber.value, bairro: who.bairro.value, obs: who.obs.value } })); } catch { /* modo privado */ }
+  }
+  function restore(d) {
+    if (!d || !Array.isArray(d.p)) return false;
+    restoring = true;
+    const c = COLORS[d.c] || COLORS[0];
+    state.color = c;
+    $$('.swatch', sw).forEach((x, k) => x.setAttribute('aria-pressed', String(COLORS[k] === c)));
+    [...state.placed.keys()].forEach(k => { state.placed.delete(k); $(`[data-key="${k}"]`, pinsG)?.remove(); });
+    d.p.forEach(([k, v]) => {
+      const it = String(v).startsWith('#') ? { kind: 'letter', char: String(v).slice(1, 2) } : { kind: 'pin', id: v };
+      if (it.kind === 'pin' && !INFO[it.id]) return; // boton que saiu do catálogo
+      state.placed.set(k, it); drawPlaced(k, it, false);
+    });
+    state.qty = Math.max(1, Math.min(6, d.q || 1)); state.sizes = Array.isArray(d.s) ? d.s.slice(0, state.qty) : [''];
+    if (d.who) for (const f of ['nome', 'bairro', 'obs']) if (d.who[f]) who[f].value = d.who[f];
+    if (d.who?.receber) who.receber.value = d.who.receber;
+    restoring = false;
+    return true;
+  }
+  const shareUrl = () => `${location.origin}${location.pathname}?par=${b64.enc(pack())}#monte`;
+
+  /* revisar e mandar pro WhatsApp da loja */
+  const WPP = String(CAT.loja?.whatsapp || '').replace(/\D/g, '');
+  const WPP_NUM = WPP ? (WPP.startsWith('55') ? WPP : '55' + WPP) : '';
+  function message() {
+    const sm = summary(), feet = perFoot();
+    const receber = who.receber.value === 'entrega' ? `Entrega${who.bairro.value.trim() ? ` em ${who.bairro.value.trim()}` : ''} (combinar valor)` : 'Retirar na loja';
+    const sizes = state.sizes.map((v, i) => `${state.qty > 1 ? `Par ${i + 1}: ` : ''}${v || 'não sei, quero ajuda'}`).join(' · ');
+    const L = [
+      'Olá, Babuche Storee! Montei meu pedido no site 💖', '',
+      `*Nome:* ${who.nome.value.trim()}`,
+      `*Babuche:* ${state.color.name}${state.qty > 1 ? ` · ${state.qty} pares iguais` : ''}`,
+      `*Numeração:* ${sizes}`, '',
+      '*Botons de cada par:*',
+      ...feet.map((f, i) => `${LADO[i]}: ${f.length ? f.join(', ') : 'sem botons'}`), '',
+      '*Valores (por par):*',
+      `• Babuche ${brl(BASE)}`,
+      ...sm.items.map(it => `• ${it.n}x ${it.nome} (${it.tipo}) ${brl(it.n * it.price)}`),
+      ...(sm.letters.length ? [`• ${sm.letters.length}x letra (${sm.letters.join(' ')}) ${brl(sm.letters.length * sm.lp)}`] : []),
+      '',
+      `*Total estimado:* ${brl(sm.total)}${state.qty > 1 ? ` (${state.qty} x ${brl(sm.unit)})` : ''}`,
+      `*Receber:* ${receber}`,
+      ...(who.obs.value.trim() ? [`*Recado:* ${who.obs.value.trim()}`] : []), '',
+      `Ver meu par montado: ${shareUrl()}`,
+    ];
+    return L.join('\n');
+  }
+
+  const review = $('#review');
   $('#order').addEventListener('click', () => {
-    const { total, lines } = summary();
-    const size = $('#size').value;
-    const msg = [
-      'Oi! Montei minha babuche no site da Babuche Storee:',
-      `• Cor: ${state.color.name}`,
-      ...(lines.length ? lines.map(l => `• ${l}`) : ['• Sem botons por enquanto']),
-      `• Numeração: ${size || 'quero ajuda pra escolher'}`,
-      `Total estimado: ${brl(total)}`,
-    ].join('\n');
-    // a cópia começa dentro do clique; o link abre o WhatsApp na mesma hora
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(msg).then(() => toast('Pedido copiado! Cole na conversa do WhatsApp.'), () => toast('Abrindo o WhatsApp…'));
-    else toast('Abrindo o WhatsApp…');
+    if (!who.nome.value.trim()) {
+      toast('Falta só o seu nome no passo 4.');
+      who.nome.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => who.nome.focus({ preventScroll: true }), 450);
+      return;
+    }
+    const sm = summary(), feet = perFoot();
+    // miniatura do par
+    const pair = $('#pair').cloneNode(true); pair.removeAttribute('id'); pair.setAttribute('aria-hidden', 'true');
+    $$('.is-target', pair).forEach(n => n.classList.remove('is-target'));
+    $('#revPair').replaceChildren(pair);
+    const row = (t, d) => `<div><dt>${t}</dt><dd>${d}</dd></div>`;
+    const recv = who.receber.value === 'entrega' ? `Entrega${who.bairro.value.trim() ? `, ${esc(who.bairro.value.trim())}` : ''}` : 'Retirar na loja';
+    $('#revList').innerHTML = [
+      row('Nome', esc(who.nome.value.trim())),
+      row('Babuche', `${esc(state.color.name)}${state.qty > 1 ? ` · ${state.qty} pares` : ''}`),
+      row('Numeração', state.sizes.map((v, i) => `${state.qty > 1 ? `Par ${i + 1}: ` : ''}${v || 'quero ajuda'}`).join('<br>')),
+      ...feet.map((f, i) => row(LADO[i], f.length ? esc(f.join(', ')) : 'sem botons')),
+      row('Receber', recv),
+      ...(who.obs.value.trim() ? [row('Recado', esc(who.obs.value.trim()))] : []),
+    ].join('');
+    $('#revTotal').textContent = brl(sm.total);
+    const msg = message(), send = $('#revSend');
+    if (WPP_NUM) {
+      send.href = `https://wa.me/${WPP_NUM}?text=${encodeURIComponent(msg)}`;
+      send.onclick = () => toast('Abrindo o WhatsApp da loja…');
+      $('#revNote').textContent = 'O pedido vai pronto pro WhatsApp da loja. Lá, é só tocar em enviar.';
+    } else {
+      send.href = 'https://wa.me/message/SSOZRCM6Q7IFG1';
+      send.onclick = () => { navigator.clipboard?.writeText(msg).then(() => toast('Pedido copiado! Cole na conversa e envie.'), () => {}); };
+      $('#revNote').textContent = 'Ao tocar, o pedido é copiado. Na conversa da loja, é só colar e enviar.';
+    }
+    review.showModal();
+    if (G) G.from('.review__in > *', { y: 20, opacity: 0, duration: .4, stagger: .05, ease: 'back.out(2)', clearProps: 'all' });
   });
+  const closeReview = () => review.close();
+  $('#revClose').addEventListener('click', closeReview);
+  $('#revBack').addEventListener('click', closeReview);
+  review.addEventListener('click', e => { if (e.target === review) closeReview(); });
 
   let tt;
   function toast(t) { const n = $('#toast'); n.textContent = t; n.classList.add('is-on'); clearTimeout(tt); tt = setTimeout(() => n.classList.remove('is-on'), 3400); }
 
-  /* exemplo inicial no par */
+  /* começo: par compartilhado no link > par guardado > exemplo */
   paintPair(); paintBabu(); if (TABS.length) renderTray(TABS[0]);
-  // exemplo inicial: 3 em cada pé, como a maioria pede
-  [[`0-${ORDER[0]}`, pick('3d')], [`0-${ORDER[1]}`, pick('emb', 0)], [`0-${ORDER[2]}`, pick('emb', 2)],
-   [`1-${ORDER[0]}`, pick('3d')], [`1-${ORDER[1]}`, pick('emb', 7)]]
-    .filter(([, id]) => INFO[id]).map(([k, id]) => [k, { kind: 'pin', id }])
-    .concat([[`1-${ORDER[2]}`, { kind: 'letter', char: 'M' }]])
-    .forEach(([k, it]) => { state.placed.set(k, it); drawPlaced(k, it, false); });
+  let started = false;
+  const fromLink = new URLSearchParams(location.search).get('par');
+  if (fromLink) {
+    try {
+      started = restore(b64.dec(fromLink));
+      if (started) { $('#shared').hidden = false; }
+    } catch (e) { console.warn('Link do par inválido', e); }
+  }
+  if (!started) { try { started = restore(JSON.parse(localStorage.getItem('babuche-par') || 'null')); } catch { /* nada guardado */ } }
+  if (!started) {
+    // exemplo inicial: 3 em cada pé, como a maioria pede
+    [[`0-${ORDER[0]}`, pick('3d')], [`0-${ORDER[1]}`, pick('emb', 0)], [`0-${ORDER[2]}`, pick('emb', 2)],
+     [`1-${ORDER[0]}`, pick('3d')], [`1-${ORDER[1]}`, pick('emb', 7)]]
+      .filter(([, id]) => INFO[id]).map(([k, id]) => [k, { kind: 'pin', id }])
+      .concat([[`1-${ORDER[2]}`, { kind: 'letter', char: 'M' }]])
+      .forEach(([k, it]) => { state.placed.set(k, it); drawPlaced(k, it, false); });
+  }
+  paintPair(); paintBabu(); renderSizes(); syncReceber();
+  $('#sharedX').addEventListener('click', () => { $('#shared').hidden = true; history.replaceState(null, '', location.pathname + '#monte'); });
 
   /* preços em todo o site */
   $$('[data-preco]').forEach(n => { const v = PRECOS[n.dataset.preco]; if (v != null) n.textContent = brlS(v); });

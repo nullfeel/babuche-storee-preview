@@ -73,13 +73,13 @@ export async function loadCatalog() {
       const [pins, posts, aj] = await Promise.all([
         rest('pins?select=*&ativo=eq.true&order=ordem.asc'),
         rest('posts?select=*&ativo=eq.true&order=ordem.asc'),
-        rest('ajustes?select=precos&id=eq.1'),
+        rest('ajustes?select=precos,loja&id=eq.1'),
       ]);
       const base = await seed();
-      return { precos: { ...base.precos, ...(aj[0]?.precos || {}) }, pins, posts };
+      return { precos: { ...base.precos, ...(aj[0]?.precos || {}) }, loja: { ...base.loja, ...(aj[0]?.loja || {}) }, pins, posts };
     }
     const d = await demoData();
-    return { precos: d.precos, pins: d.pins.filter(p => p.ativo).sort(byOrder), posts: d.posts.filter(p => p.ativo).sort(byOrder) };
+    return { precos: d.precos, loja: d.loja || {}, pins: d.pins.filter(p => p.ativo).sort(byOrder), posts: d.posts.filter(p => p.ativo).sort(byOrder) };
   } catch (e) {
     console.warn('Catálogo: usando o inicial.', e);
     return seed();
@@ -107,11 +107,11 @@ export async function listAll() {
     const [p, q, a] = await Promise.all([
       c.from('pins').select('*').order('ordem'),
       c.from('posts').select('*').order('ordem'),
-      c.from('ajustes').select('precos').eq('id', 1).maybeSingle(),
+      c.from('ajustes').select('precos,loja').eq('id', 1).maybeSingle(),
     ]);
     for (const r of [p, q, a]) if (r.error) throw r.error;
     const base = await seed();
-    return { precos: { ...base.precos, ...(a.data?.precos || {}) }, pins: p.data, posts: q.data };
+    return { precos: { ...base.precos, ...(a.data?.precos || {}) }, loja: { ...base.loja, ...(a.data?.loja || {}) }, pins: p.data, posts: q.data };
   }
   const d = structuredClone(await demoData());
   d.pins.sort(byOrder); d.posts.sort(byOrder);
@@ -187,14 +187,14 @@ export async function reorder(kind, ids) {
   await IDB.set('catalogo', d);
 }
 
-export async function savePrecos(precos) {
+export async function saveAjustes(precos, loja) {
   if (live) {
-    const { error } = await (await client()).from('ajustes').upsert({ id: 1, precos });
+    const { error } = await (await client()).from('ajustes').upsert({ id: 1, precos, loja });
     if (error) throw error;
     return;
   }
   const d = await listAll();
-  d.precos = precos;
+  d.precos = precos; d.loja = loja;
   await IDB.set('catalogo', d);
 }
 

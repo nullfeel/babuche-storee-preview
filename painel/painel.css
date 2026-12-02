@@ -209,3 +209,7 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
   .tabbar button { min-width: 76px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.price--wpp { display: grid; gap: 8px; }
+.price--wpp span small { display: block; font-weight: 700; color: var(--ink-2); font-size: 13px; }
+.prices__h { font: 400 24px/1 var(--display); margin-top: 8px; }

@@ -87,13 +87,23 @@ function renderPosts() {
 }
 
 /* ---------------- preços ---------------- */
-function fillPrices() { const f = $('#priceForm'); for (const k of ['babuche', 'emb', '3d', 'ouro', 'letra']) f.elements[k].value = data.precos[k] ?? ''; }
+const fmtTel = v => { const d = String(v || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); return d.length >= 10 ? `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}` : d; };
+function fillPrices() {
+  const f = $('#priceForm');
+  for (const k of ['babuche', 'emb', '3d', 'ouro', 'letra']) f.elements[k].value = data.precos[k] ?? '';
+  f.elements.whatsapp.value = fmtTel(data.loja?.whatsapp);
+}
+$('#priceForm').elements.whatsapp.addEventListener('blur', e => (e.target.value = fmtTel(e.target.value)));
 $('#priceForm').addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.currentTarget, precos = {};
   for (const k of ['babuche', 'emb', '3d', 'ouro', 'letra']) precos[k] = Number(String(f.elements[k].value).replace(',', '.'));
-  busy('Salvando preços…');
-  try { await S.savePrecos(precos); data.precos = precos; renderPins(); busy(); toast(S.live ? 'Preços salvos! Já valem no site.' : 'Preços salvos neste aparelho.'); }
+  let tel = f.elements.whatsapp.value.replace(/\D/g, '');
+  if (tel && !/^(55)?\d{10,11}$/.test(tel)) { toast('Confira o WhatsApp: DDD + número.'); f.elements.whatsapp.focus(); return; }
+  if (tel && !tel.startsWith('55')) tel = '55' + tel;
+  const loja = { ...(data.loja || {}), whatsapp: tel };
+  busy('Salvando…');
+  try { await S.saveAjustes(precos, loja); data.precos = precos; data.loja = loja; renderPins(); busy(); toast(S.live ? 'Salvo! Já vale no site.' : 'Salvo neste aparelho.'); }
   catch (err) { fail(err, 'salvar os preços'); }
 });
 

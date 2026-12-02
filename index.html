@@ -188,12 +188,41 @@
           </fieldset>
 
           <fieldset class="box">
-            <legend><span class="n">3</span>Numeração</legend>
-            <select id="size" aria-label="Numeração">
-              <option value="">Escolher depois no WhatsApp</option>
-              <optgroup label="Infantil"><option>21/22</option><option>23/24</option><option>25/26</option><option>27/28</option><option>29/30</option><option>31/32</option><option>33/34</option></optgroup>
-              <optgroup label="Adulto"><option>35/36</option><option>37/38</option><option>39/40</option><option>41/42</option><option>43/44</option></optgroup>
-            </select>
+            <legend><span class="n">3</span>Quantos pares e numeração</legend>
+            <div class="qty">
+              <span class="qty__label">Pares iguais a este</span>
+              <div class="stepper">
+                <button type="button" id="qtyMinus" aria-label="Menos um par">−</button>
+                <output id="qty" aria-live="polite">1</output>
+                <button type="button" id="qtyPlus" aria-label="Mais um par">+</button>
+              </div>
+            </div>
+            <div class="sizes" id="sizes"></div>
+            <template id="sizeTpl">
+              <label class="size"><span class="size__n">Par 1</span>
+                <select aria-label="Numeração do par">
+                  <option value="">Não sei, quero ajuda</option>
+                  <optgroup label="Infantil"><option>21/22</option><option>23/24</option><option>25/26</option><option>27/28</option><option>29/30</option><option>31/32</option><option>33/34</option></optgroup>
+                  <optgroup label="Adulto"><option>35/36</option><option>37/38</option><option>39/40</option><option>41/42</option><option>43/44</option></optgroup>
+                </select>
+              </label>
+            </template>
+          </fieldset>
+
+          <fieldset class="box">
+            <legend><span class="n">4</span>Seus dados</legend>
+            <form class="who" id="who" autocomplete="on" novalidate>
+              <label class="fld">Seu nome<input name="nome" autocomplete="name" maxlength="60" placeholder="Como a gente te chama" required></label>
+              <div class="fld" role="radiogroup" aria-label="Como quer receber">
+                <span>Como quer receber</span>
+                <div class="pick2">
+                  <label class="opt"><input type="radio" name="receber" value="retirar" checked><span><b>Retirar na loja</b><small>Jd. Amanda, Hortolândia</small></span></label>
+                  <label class="opt"><input type="radio" name="receber" value="entrega"><span><b>Entrega</b><small>Valor combinado no WhatsApp</small></span></label>
+                </div>
+              </div>
+              <label class="fld" id="bairroFld" hidden>Bairro e cidade<input name="bairro" autocomplete="address-level3" maxlength="80" placeholder="Ex.: Jardim Amanda, Hortolândia"></label>
+              <label class="fld"><span>Recado <small>(opcional)</small></span><textarea name="obs" rows="2" maxlength="300" placeholder="Ex.: é presente pra sexta-feira"></textarea></label>
+            </form>
           </fieldset>
 
           <div class="total">
@@ -204,7 +233,7 @@
             </div>
             <div class="total__actions">
               <button class="btn btn--white" id="clear" type="button">Limpar</button>
-              <a class="btn btn--green" id="order" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">Pedir no WhatsApp</a>
+              <button class="btn btn--green" id="order" type="button">Revisar e pedir</button>
             </div>
           </div>
         </div>
@@ -405,6 +434,24 @@
 </footer>
 
 <a class="phonebar btn btn--green" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+<dialog class="review" id="review" aria-labelledby="revH">
+  <div class="review__in">
+    <button class="review__x" type="button" id="revClose" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="revH" class="toon toon--pink">Seu pedido</h2>
+    <div class="review__pair" id="revPair"></div>
+    <dl class="review__list" id="revList"></dl>
+    <div class="review__total"><span>Total estimado</span><b id="revTotal">R$ 0</b></div>
+    <p class="review__note" id="revNote">O pedido vai pronto pro WhatsApp da loja. É só tocar em enviar lá.</p>
+    <div class="review__actions">
+      <a class="btn btn--green btn--big" id="revSend" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22"><path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 2.9 2.9 0 00-.9 2.2 5 5 0 001.1 2.7 11.5 11.5 0 004.4 3.9c1.6.7 2.3.8 3.1.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.3c0-.1-.2-.2-.5-.3z"/></svg>
+        Enviar pelo WhatsApp
+      </a>
+      <button class="btn btn--white" type="button" id="revBack">Mudar alguma coisa</button>
+    </div>
+  </div>
+</dialog>
+<div class="shared" id="shared" hidden><b id="sharedTxt">Par montado no site</b><button type="button" id="sharedX">Montar o meu</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="ghost" id="ghost" aria-hidden="true"></div>
 
