@@ -53,18 +53,20 @@ function open(mask, w, h, r) {
   return out;
 }
 
-function largest(mask, w, h) {
+// partes: 1 = só o maior pedaço; 0.25 = também os que têm pelo menos 25% do maior (os dois pés da babuche)
+function largest(mask, w, h, partes = 1) {
   const N = w * h, lab = new Int32Array(N).fill(-1), q = new Int32Array(N);
-  let best = -1, bestN = 0, L = 0;
+  let best = -1, bestN = 0, L = 0; const tam = [];
   for (let s = 0; s < N; s++) {
     if (!mask[s] || lab[s] >= 0) continue;
     let qh = 0, qt = 0, n = 0; q[qt++] = s; lab[s] = L;
     while (qh < qt) { const i = q[qh++]; n++; for (const j of nb4(i, w, N)) if (j >= 0 && mask[j] && lab[j] < 0) { lab[j] = L; q[qt++] = j; } }
+    tam[L] = n;
     if (n > bestN) { bestN = n; best = L; }
     L++;
   }
   const out = new Uint8Array(N);
-  for (let i = 0; i < N; i++) out[i] = lab[i] === best ? 1 : 0;
+  for (let i = 0; i < N; i++) out[i] = lab[i] >= 0 && (lab[i] === best || (partes < 1 && tam[lab[i]] >= bestN * partes)) ? 1 : 0;
   // fecha buracos internos pequenos (furos de luz dentro do boton) — mantém buracos grandes
   return out;
 }
@@ -73,7 +75,7 @@ function largest(mask, w, h) {
  * Calcula a máscara do boton. Retorna Uint8Array (1 = boton).
  * tol: quanto maior, mais cor de fundo é removida.
  */
-export function autoMask(d, w, h, tol = 40) {
+export function autoMask(d, w, h, tol = 40, partes = 1) {
   const N = w * h, dist = bgDistance(d, w, h);
   const bg = new Uint8Array(N), q = new Int32Array(N);
   let qh = 0, qt = 0;
@@ -82,7 +84,7 @@ export function autoMask(d, w, h, tol = 40) {
   let fg = new Uint8Array(N);
   for (let i = 0; i < N; i++) fg[i] = bg[i] ? 0 : 1;
   fg = open(fg, w, h, Math.max(1, Math.round(Math.min(w, h) / 110)));
-  return { mask: largest(fg, w, h), dist, tol };
+  return { mask: largest(fg, w, h, partes), dist, tol };
 }
 
 /** Varinha: apaga a região parecida e conectada ao ponto tocado. */

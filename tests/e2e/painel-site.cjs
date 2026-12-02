@@ -16,8 +16,8 @@ const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
   await p.click('.tabbar [data-go="precos"]'); await p.fill('[name=whatsapp]', '(19) 98888-7777'); await p.click('#priceForm [type=submit]'); await p.waitForTimeout(400);
   // esgotados
   await p.click('#modelList .mcard[data-id="tradicional"]');
-  await p.click('#esgPick [data-n="37/38"]'); await p.click('.cor-row >> nth=1 >> [data-cor-tem]');
-  await p.locator('#esgPick').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${SHOTS}/s-modelo.png` });
+  await p.click('[data-etapa="2"]'); await p.click('#esgPick [data-n="37/38"]'); await p.click('[data-etapa="3"]'); await p.click('.cor-row >> nth=1 >> [data-cor-tem]');
+  await p.screenshot({ path: `${SHOTS}/s-modelo.png` });
   await p.click('#modeloForm [type=submit]'); await p.waitForSelector('#modeloSheet:not([open])', { state: 'attached' }); await p.waitForTimeout(300);
   // preço na vitrine
   await p.click('.tabbar [data-go="posts"]'); await p.click('#postGrid .card >> nth=0'); await p.fill('[name=precoPost]', '90'); await p.click('#saveBtn');

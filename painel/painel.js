@@ -5,6 +5,7 @@ import { iniciarSite, preencherSite } from './site.js';
 import { renderInicio } from './inicio.js';
 import { iniciarLote, pintarLote, sairLote, tocou } from './lote.js';
 import { abrirFuros } from './furos.js';
+import { iniciarGuia } from './guia.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -43,6 +44,7 @@ async function showApp() {
   $('#logout').hidden = !S.live;
   await load();
   irPara(location.hash.slice(1) || 'inicio');
+  if (data.loja) iniciarGuia({ dados: () => data, ir, fim: () => ir({ go: 'inicio' }) });
 }
 async function load() {
   busy('Carregando…');
@@ -503,6 +505,7 @@ function abrirModelo(m = null) {
   $('#modeloFotoTxt').textContent = em.foto ? 'Trocar a foto do modelo' : 'Subir a foto do modelo';
   renderCores();
   montarFuros();
+  irEtapa(0);
   msheet.showModal();
 }
 $('#newModelo').addEventListener('click', () => abrirModelo());
@@ -515,10 +518,26 @@ function renderEsg() {
 }
 $$('[name=grade]', mform).forEach(c => c.addEventListener('change', renderEsg));
 
+// etapas: Foto, Furos, Preço, Cores
+let etapaM = 0;
+function irEtapa(n) {
+  etapaM = Math.max(0, Math.min(3, n));
+  $$('[data-passo-modelo]', mform).forEach(x => (x.hidden = +x.dataset.passoModelo !== etapaM));
+  $$('[data-etapa]', mform).forEach(b => (+b.dataset.etapa === etapaM ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
+  $('#mProximo').hidden = etapaM === 3;
+  msheet.scrollTop = 0;
+}
+$$('[data-etapa]', mform).forEach(b => b.addEventListener('click', () => irEtapa(+b.dataset.etapa)));
+$('#mProximo').addEventListener('click', () => irEtapa(etapaM + 1));
+// Enter num campo não salva o modelo pela metade
+mform.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox]):not([type=file])')) { e.preventDefault(); e.target.blur(); } });
+
 function montarFuros() {
   furosUI?.destruir();
   const amostras = data.pins.filter(p => p.ativo).slice(0, 8).map(p => S.fotoUrl(p.foto));
-  furosUI = abrirFuros($('#furosBox'), em, () => {}, { amostras });
+  const outros = (data.modelos || []).filter(m => m.id !== em.id && m.furos?.length);
+  furosUI = abrirFuros($('#furosBox'), em, () => {}, { amostras, outros, avisar: toast });
+  const pv = $('#modeloPrevia'); pv.hidden = !em.foto; if (em.foto) pv.src = S.fotoUrl(em.foto);
 }
 
 function renderCores() {
@@ -553,11 +572,14 @@ async function prepararFotoModelo(file) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, w, h);
   const id = g.getImageData(0, 0, w, h);
-  const mask = autoMask(id.data, w, h, 40).mask;
+  // foto que já vem recortada (PNG sem fundo): usa o recorte dela
+  let vazios = 0; for (let i = 3; i < id.data.length; i += 4) if (id.data[i] < 20) vazios++;
+  const recortada = vazios > w * h * 0.05;
+  const mask = recortada ? Uint8Array.from({ length: w * h }, (_, i) => (id.data[i * 4 + 3] >= 20 ? 1 : 0)) : autoMask(id.data, w, h, 40, 0.25).mask;
   const bb = bbox(mask, w, h);
   let out = c, semFundo = false;
   if (bb && bb.w * bb.h > w * h * 0.1) {
-    g.putImageData(new ImageData(applyMask(id.data, w, h, mask), w, h), 0, 0);
+    if (!recortada) g.putImageData(new ImageData(applyMask(id.data, w, h, mask), w, h), 0, 0);
     out = document.createElement('canvas'); out.width = bb.w; out.height = bb.h;
     out.getContext('2d').drawImage(c, bb.x, bb.y, bb.w, bb.h, 0, 0, bb.w, bb.h);
     semFundo = true;
@@ -576,7 +598,7 @@ $('#modeloFoto').addEventListener('change', async e => {
     mform.tingir.checked = r.semFundo;
     if (em.furos.length && !confirm('Foto nova: apagar os furos marcados na foto antiga?')) { /* mantém */ } else em.furos = [];
     busy(); montarFuros(); $('#modeloFotoTxt').textContent = 'Trocar a foto do modelo';
-    toast(r.semFundo ? 'Pronto! Agora toque nos furos da foto.' : 'Não consegui tirar o fundo; a foto fica inteira.');
+    toast(r.semFundo ? 'Pronto! Na próxima etapa, marque os furos.' : 'Não consegui tirar o fundo; a foto fica inteira.');
   } catch (err) { fail(err, 'abrir essa foto'); }
 });
 
@@ -586,12 +608,12 @@ mform.addEventListener('submit', async e => {
   const preco = Number(String(mform.preco.value).replace(',', '.'));
   const pi = String(mform.precoInfantil.value).trim();
   const grades = $$('[name=grade]:checked', mform).map(c => c.value);
-  if (!nome) { toast('Dê um nome ao modelo.'); mform.nome.focus(); return; }
-  if (!(preco >= 0) || mform.preco.value === '') { toast('Coloque o preço do par.'); mform.preco.focus(); return; }
-  if (!grades.length) { toast('Marque pelo menos uma numeração.'); return; }
-  if (em.cores.some(c => !c.nome.trim())) { toast('Dê um nome pra cada cor.'); return; }
-  if (em.cores.every(c => c.esgotada)) { toast('Deixe pelo menos uma cor, ou desligue “Mostrar no site”.'); return; }
-  if (!em.foto) { toast('Falta a foto do modelo.'); return; }
+  if (!em.foto) { irEtapa(0); toast('Falta a foto do modelo.'); return; }
+  if (!nome) { irEtapa(2); toast('Dê um nome ao modelo.'); mform.nome.focus(); return; }
+  if (!(preco >= 0) || mform.preco.value === '') { irEtapa(2); toast('Coloque o preço do par.'); mform.preco.focus(); return; }
+  if (!grades.length) { irEtapa(2); toast('Marque pelo menos uma numeração.'); return; }
+  if (em.cores.some(c => !c.nome.trim())) { irEtapa(3); toast('Dê um nome pra cada cor.'); return; }
+  if (em.cores.every(c => c.esgotada)) { irEtapa(3); toast('Deixe pelo menos uma cor, ou desligue “Mostrar no site”.'); return; }
   busy('Salvando…');
   try {
     const m = { ...em, nome, preco, precoInfantil: pi === '' ? null : Number(pi.replace(',', '.')), grades, ativo: mform.ativo.checked, tingir: mform.tingir.checked };

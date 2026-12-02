@@ -43,6 +43,11 @@
     <button type="button" id="resetDemo">Voltar ao exemplo</button>
   </div>
 
+  <div class="guia" id="guia" role="region" aria-label="Passo a passo" hidden>
+    <div aria-live="polite"><small id="guiaPasso"></small><b id="guiaTitulo"></b><p id="guiaDica"></p></div>
+    <div class="guia__acoes"><button type="button" class="guia__sair" id="guiaSair">Sair</button><button type="button" class="btn btn--white" id="guiaIr">Ver onde fica</button><button type="button" class="btn btn--white" id="guiaProximo">Pular</button></div>
+  </div>
+
   <main class="views">
     <!-- Início -->
     <section class="view" data-view="inicio">
@@ -52,6 +57,7 @@
           <div class="ini__txt">
             <h1>Sua loja</h1>
             <p id="iniFrase"></p>
+            <button type="button" class="btn btn--white" id="guiaComecar">Começar passo a passo</button>
           </div>
           <ul class="ini__resumo" id="iniResumo"></ul>
         </div>
@@ -368,14 +374,25 @@
     <button type="button" class="iconbtn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <form class="step" id="modeloForm" novalidate>
-    <div id="furosBox"></div>
+    <nav class="metapas" aria-label="Etapas do modelo">
+      <button type="button" data-etapa="0" aria-current="step"><i aria-hidden="true">1</i>Foto</button>
+      <button type="button" data-etapa="1"><i aria-hidden="true">2</i>Furos</button>
+      <button type="button" data-etapa="2"><i aria-hidden="true">3</i>Preço</button>
+      <button type="button" data-etapa="3"><i aria-hidden="true">4</i>Cores</button>
+    </nav>
+    <section class="metapa" data-passo-modelo="0" aria-label="Foto">
+    <img class="mprevia" id="modeloPrevia" alt="Foto do modelo" hidden>
     <label class="btn btn--white btn--wide">
       <input type="file" accept="image/*" class="file" id="modeloFoto">
       <span id="modeloFotoTxt">Trocar a foto do modelo</span>
     </label>
     <p class="hint">Foto da babuche <b>lisa, sem botons</b>, de lado como no Instagram, num fundo liso. O fundo sai sozinho.</p>
     <label class="check"><input type="checkbox" name="tingir"> Pintar a foto nas cores que não têm foto própria</label>
-
+    </section>
+    <section class="metapa" data-passo-modelo="1" aria-label="Furos" hidden>
+    <div id="furosBox"></div>
+    </section>
+    <section class="metapa" data-passo-modelo="2" aria-label="Preço e tamanhos" hidden>
     <label class="field">Nome<input name="nome" maxlength="30" placeholder="Ex.: Plataforma" required></label>
     <div class="row2">
       <label class="field money-field">Preço do par<span class="money"><i>R$</i><input name="preco" type="number" inputmode="decimal" min="0" step="0.5" required></span></label>
@@ -390,6 +407,8 @@
       <legend>Números esgotados <small>(toque no que acabou)</small></legend>
       <div class="chips chips--pick" id="esgPick"></div>
     </fieldset>
+    </section>
+    <section class="metapa" data-passo-modelo="3" aria-label="Cores" hidden>
     <fieldset class="field">
       <legend>Cores <small>(foto própria é opcional; “Tem” ou “Acabou” mostra ou esconde no site)</small></legend>
       <ul class="cores" id="corList"></ul>
@@ -401,9 +420,13 @@
       <button type="button" class="btn btn--white" data-mmove="-1">← Antes</button>
       <button type="button" class="btn btn--white" data-mmove="1">Depois →</button>
     </div>
-    <button class="btn btn--pink btn--wide" type="submit">Salvar modelo</button>
     <button class="btn btn--white btn--wide" type="button" id="duplicarModelo">Duplicar modelo</button>
     <button class="btn btn--danger btn--wide" type="button" id="apagarModelo">Apagar modelo</button>
+    </section>
+    <div class="mbarra">
+      <button class="btn btn--white" type="button" id="mProximo">Próximo</button>
+      <button class="btn btn--pink" type="submit">Salvar modelo</button>
+    </div>
   </form>
 </dialog>
 

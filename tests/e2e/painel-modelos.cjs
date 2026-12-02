@@ -30,11 +30,12 @@ const SHOTS = process.env.SHOTS || '/tmp';
 
   // modelo: preço, cor nova e um furo novo
   await p.click('#modelList .mcard[data-id="tradicional"]');
-  await p.fill('#modeloForm [name=preco]', '60');
+  await p.click('[data-etapa="2"]'); await p.fill('#modeloForm [name=preco]', '60'); await p.click('[data-etapa="3"]');
   await p.click('#addCor');
   const row = p.locator('.cor-row').last();
   await row.locator('[name=corNome]').fill('Amarelo');
   await row.locator('[name=corHex]').evaluate(i => { i.value = '#ffe066'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await p.click('[data-etapa="1"]');
   const antes = await p.locator('#furosBox .furo').count();
   const svgL = p.locator('#furosBox svg'); await svgL.scrollIntoViewIfNeeded();
   const box = await svgL.boundingBox();
@@ -55,7 +56,7 @@ const SHOTS = process.env.SHOTS || '/tmp';
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'painel sem rolagem lateral');
   assert.ok(await p.evaluate(() => [...document.querySelectorAll('.combo-row')].every(r => r.scrollWidth <= r.clientWidth + 1)), 'combo cabe no cartão');
   await p.click('#modelList .mcard[data-id="plataforma"]');
-  await p.click('#apagarModelo');
+  await p.click('[data-etapa="3"]'); await p.click('#apagarModelo');
   await p.waitForSelector('#modeloSheet:not([open])', { state: 'attached' });
   assert.equal(await p.locator('.combo-row:has-text("especialíssima")').count(), 0, 'combo do modelo apagado saiu');
   assert.ok(await p.locator('.combo-row:has-text("2 Tradicional por R$90")').count(), 'outros combos ficam');

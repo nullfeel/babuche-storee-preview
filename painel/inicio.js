@@ -12,12 +12,12 @@ export function passos(d) {
   const l = d.loja, mods = d.modelos.filter(m => m.ativo);
   const fotos = mods.map(m => m.foto);
   return [
-    { ok: !!l.whatsapp, t: 'WhatsApp que recebe os pedidos', go: 'precos', foco: '[name=whatsapp]' },
-    { ok: !l.entrega.entregar || l.entrega.bairros.length > 0, t: 'Bairros e valor da entrega', go: 'site', abre: 'entrega' },
-    { ok: l.pagamentos.length > 0, t: 'Formas de pagamento', go: 'site', abre: 'entrega' },
-    { ok: mods.length > 0 && fotos.every(f => f && !f.includes('base-3x4')) && new Set(fotos).size === fotos.length, t: 'Foto própria em cada modelo', go: 'precos', foco: '#modelList .mcard' },
-    { ok: !!l.horario, t: 'Horário da loja', go: 'site', abre: 'endereco' },
-    { ok: d.combos.some(c => c.ativo), t: 'Um combo ligado', go: 'precos', foco: '#newCombo' },
+    { ok: !!l.whatsapp, t: 'WhatsApp que recebe os pedidos', go: 'precos', foco: '[name=whatsapp]', dica: 'Escreva o número com DDD e toque em salvar.' },
+    { ok: !l.entrega.entregar || l.entrega.bairros.length > 0, t: 'Bairros e valor da entrega', go: 'site', abre: 'entrega', dica: 'Toque em “+ Bairro”, coloque o valor e salve o site.' },
+    { ok: l.pagamentos.length > 0, t: 'Formas de pagamento', go: 'site', abre: 'entrega', dica: 'Marque o que você aceita e salve o site.' },
+    { ok: mods.length > 0 && fotos.every(f => f && !f.includes('base-3x4')) && new Set(fotos).size === fotos.length, t: 'Foto própria em cada modelo', go: 'precos', foco: '#modelList .mcard', dica: 'Abra cada modelo, suba a foto da babuche lisa, marque os furos e salve.' },
+    { ok: !!l.horario, t: 'Horário da loja', go: 'site', abre: 'endereco', dica: 'Escreva o horário e salve o site.' },
+    { ok: d.combos.some(c => c.ativo), t: 'Um combo ligado', go: 'precos', foco: '#newCombo', dica: 'Ligue um dos combos prontos ou crie o seu.' },
   ];
 }
 
@@ -30,6 +30,8 @@ export function renderInicio(data, { ir, salvarPausa }) {
     ['precos', n(on(data.modelos), 'modelo à venda', 'modelos à venda')], ['precos', n(on(data.combos), 'combo ligado', 'combos ligados')],
   ].map(([go, h]) => `<li><button type="button" data-ir="${go}">${h}</button></li>`).join('');
   $('#iniFrase').textContent = feitos === ps.length ? 'Loja completa. Todos os botons no lugar!' : `${feitos} de ${ps.length} prontos. Cada parte pronta coloca um boton na babuche.`;
+  $('#guiaComecar').hidden = feitos === ps.length;
+  $('#guiaComecar').textContent = feitos ? 'Continuar passo a passo' : 'Começar passo a passo';
   $('#iniPassos').innerHTML = ps.map((p, i) => `<li><button type="button" data-passo="${i}" class="${p.ok ? 'ok' : ''}"><span class="marca" aria-hidden="true">${p.ok ? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</span><span>${esc(p.t)}</span><small>${p.ok ? 'Pronto' : 'Configurar'}</small></button></li>`).join('');
   $$('#iniPassos [data-passo]').forEach(b => b.addEventListener('click', () => ir(ps[+b.dataset.passo])));
   $$('#iniResumo [data-ir]').forEach(b => b.addEventListener('click', () => ir({ go: b.dataset.ir })));
