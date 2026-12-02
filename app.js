@@ -118,13 +118,14 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   const OPENING = 'M100 214C140 214 153 258 151 310C149 368 131 398 100 398C69 398 51 368 49 310C47 258 60 214 100 214Z';
   const FOOTBED = 'M100 228C131 228 141 263 140 308C139 358 125 384 100 384C75 384 61 358 60 308C59 263 69 228 100 228Z';
   const HOLES = [];
-  [[60, [78, 100, 122]], [94, [52, 76, 100, 124, 148]], [130, [38, 62, 88, 112, 138, 162]], [166, [46, 72, 100, 128, 154]], [200, [30, 170]]]
+  // furos espaçados no tamanho de um boton: cada boton cabe no seu furo sem cobrir o vizinho
+  [[56, [80, 120]], [92, [60, 100, 140]], [128, [40, 80, 120, 160]], [164, [60, 100, 140]], [200, [36, 164]]]
     .forEach(([y, xs]) => xs.forEach(x => HOLES.push([x, y])));
   const SHOES = [
     { toPair: ([x, y]) => [220 - x, 12 + y], transform: 'translate(220 12) scale(-1 1)' },
     { toPair: ([x, y]) => [240 + x, 12 + y], transform: 'translate(240 12)' },
   ];
-  const ORDER = HOLES.map((p, i) => ({ i, d: Math.hypot(p[0] - 100, (p[1] - 118) * 1.15) })).sort((a, b) => a.d - b.d).map(o => o.i);
+  const ORDER = HOLES.map((p, i) => ({ i, d: Math.hypot(p[0] - 100, (p[1] - 120) * 1.15) })).sort((a, b) => a.d - b.d).map(o => o.i);
   const AUTO = [];
   ORDER.forEach(i => { AUTO.push([0, i]); AUTO.push([1, i]); });
 
@@ -146,7 +147,7 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
     el('path', { d: 'M24 318C52 374 148 374 176 318', fill: 'none', stroke: INK, 'stroke-width': 24, 'stroke-linecap': 'round' }, g);
     const strap = el('path', { d: 'M24 318C52 374 148 374 176 318', fill: 'none', 'stroke-width': 15, 'stroke-linecap': 'round' }, g);
     const rivets = [el('circle', { cx: 24, cy: 316, r: 11, stroke: INK, 'stroke-width': 4 }, g), el('circle', { cx: 176, cy: 316, r: 11, stroke: INK, 'stroke-width': 4 }, g)];
-    const holes = HOLES.map(([x, y], i) => el('circle', { cx: x, cy: y, r: 7.5, stroke: INK, 'stroke-width': 2.6, class: 'hole', 'data-s': si, 'data-i': i }, g));
+    const holes = HOLES.map(([x, y], i) => el('circle', { cx: x, cy: y, r: 9, stroke: INK, 'stroke-width': 2.8, class: 'hole', 'data-s': si, 'data-i': i }, g));
     parts.push({ body, opening, bed, strap, rivets, holes });
   });
 
@@ -210,10 +211,10 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
     $(`[data-key="${key}"]`, pinsG)?.remove();
     const g = el('g', { class: 'placed', 'data-key': key, transform: `translate(${x} ${y})`, role: 'button', tabindex: 0 }, pinsG);
     const inner = el('g', {}, g);
-    if (item.kind === 'letter') el('use', { href: '#pin-letra', x: -15, y: -15, width: 30, height: 30 }, inner);
+    if (item.kind === 'letter') el('use', { href: '#pin-letra', x: -17, y: -17, width: 34, height: 34 }, inner);
     else pinImage(item.id, 40, inner);
     if (item.kind === 'letter') {
-      const t = el('text', { x: 0, y: 5.5, 'text-anchor': 'middle', 'font-family': 'Lilita One, sans-serif', 'font-size': 16, fill: INK }, inner);
+      const t = el('text', { x: 0, y: 6.2, 'text-anchor': 'middle', 'font-family': 'Lilita One, sans-serif', 'font-size': 18, fill: INK }, inner);
       t.textContent = item.char;
     }
     g.setAttribute('aria-label', `Tirar ${item.kind === 'letter' ? 'letra ' + item.char : INFO[item.id].nome}`);
@@ -232,7 +233,7 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
   }
   function autoPlace(item) {
     for (const [s, i] of AUTO) { const k = `${s}-${i}`; if (!state.placed.has(k)) return placeAt(k, item); }
-    toast('As duas estão cheias! Toque num pin pra tirar.');
+    toast(`Cabem ${HOLES.length} botons em cada pé e as duas estão cheias! Toque num boton pra tirar.`);
   }
 
   /* arrastar (mouse e dedo) */
@@ -310,8 +311,8 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
       if (total !== shown) G.fromTo(out, { scale: 1.15, rotation: -3 }, { scale: 1, rotation: 0, duration: .5, ease: 'back.out(3)' });
     } else out.textContent = brl(total);
     shown = total;
-    $('#detail').textContent = count ? `Babuche ${state.color.name.toLowerCase()} + ${count} ${count === 1 ? 'pin' : 'pins'}` : 'Babuche sem personalização';
-    $('#stageCount').textContent = `${count} ${count === 1 ? 'pin' : 'pins'}`;
+    $('#detail').textContent = count ? `Babuche ${state.color.name.toLowerCase()} + ${count} ${count === 1 ? 'boton' : 'botons'}` : 'Babuche sem personalização';
+    $('#stageCount').textContent = `${count} ${count === 1 ? 'boton' : 'botons'}`;
   }
   $('#clear').addEventListener('click', () => [...state.placed.keys()].forEach(removeAt));
   $('#order').addEventListener('click', () => {
@@ -320,7 +321,7 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
     const msg = [
       'Oi! Montei minha babuche no site da Babuche Storee:',
       `• Cor: ${state.color.name}`,
-      ...(lines.length ? lines.map(l => `• ${l}`) : ['• Sem pins por enquanto']),
+      ...(lines.length ? lines.map(l => `• ${l}`) : ['• Sem botons por enquanto']),
       `• Numeração: ${size || 'quero ajuda pra escolher'}`,
       `Total estimado: ${brl(total)}`,
     ].join('\n');

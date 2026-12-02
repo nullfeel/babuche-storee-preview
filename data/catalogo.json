@@ -170,15 +170,6 @@
    "ordem": 17
   },
   {
-   "id": "bisonho-3d",
-   "nome": "Bisonho 3D",
-   "tipo": "3d",
-   "preco": null,
-   "foto": "img/pins/bisonho-3d.webp",
-   "ativo": true,
-   "ordem": 18
-  },
-  {
    "id": "borboleta-dourada",
    "nome": "Borboleta strass",
    "tipo": "ouro",
