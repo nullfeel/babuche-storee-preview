@@ -2,6 +2,7 @@ import { loadCatalog, fotoUrl, precoDe, TIPOS } from './store.js';
 import { calcularPedido, GRADES, descreverCombo } from './preco.js';
 import { ordemFuros, ladoDe, novoPar, codificar, decodificar, limpar, LEGADO_ORDEM } from './carrinho.js';
 import { montarPalco } from './palco-foto.js';
+import { fotoDoPedido } from './foto-pedido.js';
 
 (async () => {
   const CAT = await loadCatalog();
@@ -345,7 +346,7 @@ import { montarPalco } from './palco-foto.js';
     escolher(null); escolher({ pin: k });
   }
   svg.addEventListener('click', e => {
-    if (!geo?.n || e.target.closest('.placed')) return;
+    if (!geo?.n || step !== 1 || e.target.closest('.placed')) return;
     const k = nearest(e.clientX, e.clientY);
     if (k == null) return escolher(null);
     if (par().botons[k]) return tocarPin(k);
@@ -369,7 +370,7 @@ import { montarPalco } from './palco-foto.js';
     if (escolha?.furo != null && !par().botons[escolha.furo]) { const k = escolha.furo; escolher(null); return placeAt(k, item); }
     if (escolha) escolher(null);
     for (const k of geo.ordem) if (!par().botons[k]) return placeAt(k, item);
-    toast(`Os ${geo.n} furos estão ocupados! Toque num boton pra tirar.`);
+    toast(`Os ${geo.n} furos estão ocupados! Toque num boton da babuche pra tirar ou trocar.`);
   }
 
   /* arrastar (mouse e dedo) */
@@ -517,6 +518,27 @@ import { montarPalco } from './palco-foto.js';
   }
 
   /* passo 4: o pedido (lista de pares, combos e envio) */
+  // foto da montagem: compartilha no celular (WhatsApp) ou baixa no computador
+  const fotoBtn = $('#fotoPedido');
+  fotoBtn.addEventListener('click', async () => {
+    if (!pedido.pares.length || fotoBtn.disabled) return;
+    const txt = fotoBtn.lastChild.textContent;
+    fotoBtn.disabled = true; fotoBtn.lastChild.textContent = ' Preparando a foto…';
+    try {
+      const c = conta();
+      const titulos = pedido.pares.map((p, i) => `${pedido.pares.length > 1 ? `Par ${i + 1}: ` : ''}${MOD[p.modelo]?.nome || ''} ${p.cor.toLowerCase()}${p.tamanho && p.tamanho !== '?' ? ` · nº ${p.tamanho}` : ''}`);
+      const blob = await fotoDoPedido(pedido.pares, { modelos: MOD, info: INFO, titulos, rodape: `Total ${brl(c.total)}` });
+      const arq = new File([blob], 'minha-babuche.png', { type: 'image/png' });
+      if (navigator.canShare?.({ files: [arq] })) {
+        try { await navigator.share({ files: [arq], text: 'Minha babuche montada no site da Babuche Storee' }); } catch (e) { if (e.name !== 'AbortError') throw e; }
+      } else {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = arq.name;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        toast('Foto salva. Mande ela na conversa da loja.');
+      }
+    } catch (e) { console.warn(e); toast('Não deu pra montar a foto agora. Pode mandar só o pedido.'); }
+    finally { fotoBtn.disabled = false; fotoBtn.lastChild.textContent = txt; }
+  });
   const sendBtn = $('#send');
   const SEND_TXT = sendBtn.lastChild.textContent;
   refreshSend = () => {
@@ -550,6 +572,7 @@ import { montarPalco } from './palco-foto.js';
       : '';
     const vazio = !pedido.pares.length;
     sendBtn.setAttribute('aria-disabled', String(vazio));
+    fotoBtn.hidden = vazio;
     sendBtn.lastChild.textContent = vazio ? ' Monte um par pra enviar' : SEND_TXT;
     const msg = message();
     if (WPP_NUM) {
