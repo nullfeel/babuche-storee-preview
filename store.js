@@ -28,6 +28,19 @@ async function seed() {
 }
 const byOrder = (a, b) => (a.ordem ?? 0) - (b.ordem ?? 0);
 
+// completa dados antigos (sem modelos/combos) com os da semente; lista vazia salva pela dona é respeitada
+export function normalizar(d, semente) {
+  return {
+    ...d,
+    precos: { ...(semente.precos || {}), ...(d.precos || {}) },
+    loja: { ...(semente.loja || {}), ...(d.loja || {}) },
+    pins: d.pins || [],
+    posts: d.posts || [],
+    modelos: [...(d.modelos ?? semente.modelos ?? [])].sort(byOrder),
+    combos: [...(d.combos ?? semente.combos ?? [])],
+  };
+}
+
 /* ---------------- demonstração (IndexedDB) ---------------- */
 const IDB = {
   db: null,
@@ -67,22 +80,24 @@ async function rest(path) {
 }
 
 /* ---------------- leitura pública (site) ---------------- */
+const publico = d => ({ ...d, modelos: d.modelos.filter(m => m.ativo), combos: d.combos.filter(c => c.ativo) });
 export async function loadCatalog() {
   try {
     if (live) {
       const [pins, posts, aj] = await Promise.all([
         rest('pins?select=*&ativo=eq.true&order=ordem.asc'),
         rest('posts?select=*&ativo=eq.true&order=ordem.asc'),
-        rest('ajustes?select=precos,loja&id=eq.1'),
+        rest('ajustes?select=precos,loja,modelos,combos&id=eq.1'),
       ]);
-      const base = await seed();
-      return { precos: { ...base.precos, ...(aj[0]?.precos || {}) }, loja: { ...base.loja, ...(aj[0]?.loja || {}) }, pins, posts };
+      const a = aj[0] || {};
+      return publico(normalizar({ precos: a.precos, loja: a.loja, modelos: a.modelos ?? undefined, combos: a.combos ?? undefined, pins, posts }, await seed()));
     }
-    const d = await demoData();
-    return { precos: d.precos, loja: d.loja || {}, pins: d.pins.filter(p => p.ativo).sort(byOrder), posts: d.posts.filter(p => p.ativo).sort(byOrder) };
+    const d = normalizar(await demoData(), await seed());
+    return publico({ ...d, pins: d.pins.filter(p => p.ativo).sort(byOrder), posts: d.posts.filter(p => p.ativo).sort(byOrder) });
   } catch (e) {
     console.warn('Catálogo: usando o inicial.', e);
-    return seed();
+    const s = await seed();
+    return publico(normalizar(s, s));
   }
 }
 
@@ -107,17 +122,18 @@ export async function listAll() {
     const [p, q, a] = await Promise.all([
       c.from('pins').select('*').order('ordem'),
       c.from('posts').select('*').order('ordem'),
-      c.from('ajustes').select('precos,loja').eq('id', 1).maybeSingle(),
+      c.from('ajustes').select('precos,loja,modelos,combos').eq('id', 1).maybeSingle(),
     ]);
     for (const r of [p, q, a]) if (r.error) throw r.error;
-    const base = await seed();
-    return { precos: { ...base.precos, ...(a.data?.precos || {}) }, loja: { ...base.loja, ...(a.data?.loja || {}) }, pins: p.data, posts: q.data };
+    const x = a.data || {};
+    return normalizar({ precos: x.precos, loja: x.loja, modelos: x.modelos ?? undefined, combos: x.combos ?? undefined, pins: p.data, posts: q.data }, await seed());
   }
-  const d = structuredClone(await demoData());
+  const d = normalizar(structuredClone(await demoData()), await seed());
   d.pins.sort(byOrder); d.posts.sort(byOrder);
   return d;
 }
 
+export async function uploadFoto(blob, pasta) { return upload(blob, pasta); }
 async function upload(blob, pasta) {
   if (!live) return blobToDataUrl(blob);
   const c = await client();
@@ -197,6 +213,20 @@ export async function saveAjustes(precos, loja) {
   d.precos = precos; d.loja = loja;
   await IDB.set('catalogo', d);
 }
+
+// listas inteiras de modelos e de combos (ficam em ajustes, linha 1)
+async function salvarLista(chave, lista) {
+  if (live) {
+    const { error } = await (await client()).from('ajustes').upsert({ id: 1, [chave]: lista });
+    if (error) throw error;
+    return;
+  }
+  const d = await listAll();
+  d[chave] = lista;
+  await IDB.set('catalogo', d);
+}
+export const saveModelos = modelos => salvarLista('modelos', modelos);
+export const saveCombos = combos => salvarLista('combos', combos);
 
 export async function resetDemo() {
   if (!live) await IDB.set('catalogo', await seed());
