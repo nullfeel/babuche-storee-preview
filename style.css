@@ -681,3 +681,16 @@ section { position: relative; }
 .avas__list b { margin: 0 4px; font-weight: 900; }
 @media (max-width: 720px) { .avas__list li { flex-basis: 100%; } }
 @media (max-width: 380px) { .stage__top .chip { padding-inline: 12px; font-size: 13px; white-space: nowrap; } }
+
+/* ver de perto, um pé por vez */
+.stage { overflow: hidden; }
+#pair.is-perto { overflow: hidden; }
+.verpe { width: max-content; max-width: 100%; margin: 6px auto 0; display: flex; gap: 3px; padding: 3px; background: #fff; border: 3px solid var(--ink); border-radius: 999px; }
+.verpe[hidden] { display: none; }
+.verpe button { min-height: 40px; padding: 0 13px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: 900 13.5px/1 var(--text); white-space: nowrap; cursor: pointer; }
+.verpe [aria-pressed=true] { background: var(--ink); color: #fff; }
+@media (max-width: 1060px) {
+  .on-pins .stage__top { visibility: hidden; }
+  .on-pins .verpe { position: absolute; z-index: 3; top: 8px; left: 50%; transform: translateX(-50%); margin: 0; }
+  .on-pins .verpe button { min-height: 38px; }
+}

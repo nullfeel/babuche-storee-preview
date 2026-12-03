@@ -257,6 +257,24 @@ async function leveza(p, tag) {
   assert.equal(await rodando(), 0, 'nada anima fora da tela');
 }
 
+async function verDePerto(p, tag) {
+  await prepara(p, []);
+  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]');
+  assert.equal(await p.isVisible('#verPe'), false, 'só no passo dos botons');
+  await next(p); await p.waitForTimeout(900);
+  const dist = () => p.evaluate(() => { const r = k => document.querySelectorAll('#pair .alvo')[k].getBoundingClientRect(), a = r(13), b = r(17); return Math.hypot(a.x - b.x, a.y - b.y); });
+  const d1 = await dist();
+  await p.click('#verPe [data-pe="1"]'); await p.waitForTimeout(700);
+  assert.ok(await dist() > d1 * 1.8, 'aproxima o pé direito');
+  const dentro = await p.evaluate(() => { const s = document.querySelector('#pair').getBoundingClientRect(); return [...document.querySelectorAll('#pair .alvo')].slice(8).every(a => { const r = a.getBoundingClientRect(); return r.left >= s.left && r.right <= s.right && r.top >= s.top && r.bottom <= s.bottom; }); });
+  assert.ok(dentro, 'todos os furos do pé aparecem');
+  assert.ok(await p.evaluate(() => { const b = document.querySelector('#verPe').getBoundingClientRect(), s = document.querySelector('#pair').getBoundingClientRect(); return b.top >= s.bottom - 1 || b.bottom <= s.top + 6; }), 'barra não cobre a babuche');
+  for (const k of [13, 17]) { await tocaFuro(p, tag, k); await p.click(`#tray .pinbtn >> nth=${k % 5}`); await p.waitForTimeout(700); assert.equal(await p.locator(`#pins .placed[data-key="${k}"]`).count(), 1, 'toque certo com zoom'); }
+  await p.screenshot({ path: `${SHOTS}/perto-${tag}.png` });
+  await p.click('[data-go="2"]'); await p.waitForTimeout(700);
+  assert.ok(Math.abs(await dist() - d1) < 2, 'volta a mostrar os dois pés');
+}
+
 async function precos(p, tag) {
   await prepara(p, []);
   await p.goto(URL0 + '?r=' + Date.now() + '#precos'); await p.waitForSelector('#precoModelos .ptag');
@@ -289,6 +307,7 @@ async function precos(p, tag) {
     await comecoLiso(p, tag);
     await vitrineCurta(p, tag);
     await leveza(p, tag);
+    await verDePerto(p, tag);
     await precos(p, tag);
     await fotoMontagem(ctx, tag);
     await hero(p, tag);

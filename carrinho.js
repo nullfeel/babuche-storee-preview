@@ -6,7 +6,7 @@ export const LEGADO_ORDEM = [3, 6, 7, 10, 2, 4, 5, 8, 9, 11, 0, 1, 12, 13];
 
 export const ladoDe = (furo, divisa) => (furo.x < divisa ? 0 : 1);
 
-// cada pé do centro para fora; depois intercala esquerdo, direito, esquerdo…
+// cada pé começa pelo centro e segue sempre pro furo mais longe dos já usados, pra não amontoar; depois intercala esquerdo, direito, esquerdo…
 export function ordemFuros(furos, divisa) {
   const lados = [0, 1].map(l => {
     const ids = furos.map((f, i) => i).filter(i => ladoDe(furos[i], divisa) === l);
@@ -14,7 +14,13 @@ export function ordemFuros(furos, divisa) {
     const cx = ids.reduce((s, i) => s + furos[i].x, 0) / ids.length;
     const cy = ids.reduce((s, i) => s + furos[i].y, 0) / ids.length;
     const d = i => Math.hypot(furos[i].x - cx, (furos[i].y - cy) * 1.15);
-    return ids.sort((a, b) => d(a) - d(b));
+    const longe = (i, j) => Math.hypot(furos[i].x - furos[j].x, (furos[i].y - furos[j].y) / 1.6);
+    const resto = ids.sort((a, b) => d(a) - d(b)), fila = [resto.shift()];
+    while (resto.length) {
+      const folga = resto.map(i => Math.min(...fila.map(j => longe(i, j))));
+      fila.push(resto.splice(folga.indexOf(Math.max(...folga)), 1)[0]);
+    }
+    return fila;
   });
   const out = [];
   for (let k = 0; k < Math.max(lados[0].length, lados[1].length); k++) for (const l of lados) if (k < l.length) out.push(l[k]);

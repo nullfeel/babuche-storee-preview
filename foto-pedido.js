@@ -2,6 +2,7 @@
 import { fotoUrl } from './store.js';
 import { RAIO } from './palco-foto.js';
 import { tingir } from './assar.js';
+import { escalas } from './arrumar.js';
 export { tingir };
 
 const INK = '#3A1D2C';
@@ -50,9 +51,10 @@ export async function fotoDoPedido(pares, { modelos, info, titulos, rodape }) {
       const t = tmp.getContext('2d'); t.drawImage(base, 0, 0, LW, b.h);
       if (!cor?.foto && b.m.tingir !== false && cor?.hex) { const d = t.getImageData(0, 0, LW, b.h); tingir(d.data, cor.hex); t.putImageData(d, 0, 0); }
       ctx.drawImage(tmp, PAD, y);
+      const esc = escalas((b.m.furos || []).map((f, i) => ({ i, x: f.x * LW, y: f.y * b.h, r: RAIO * LW * (f.s || 1) })), Object.keys(b.p.botons || {}).map(Number));
       for (const [k, it] of Object.entries(b.p.botons || {})) {
         const f = b.m.furos?.[+k]; if (!f) continue;
-        const cx = PAD + f.x * LW, cy = y + f.y * b.h, r = RAIO * LW * (f.s || 1);
+        const cx = PAD + f.x * LW, cy = y + f.y * b.h, r = RAIO * LW * (f.s || 1) * (esc[k] ?? 1);
         ctx.save(); ctx.shadowColor = 'rgba(58,29,44,.45)'; ctx.shadowOffsetY = 3; ctx.shadowBlur = 4;
         if (it.kind === 'letter') {
           ctx.beginPath(); ctx.arc(cx, cy, r * .85, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();

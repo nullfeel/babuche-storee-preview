@@ -5,6 +5,7 @@ import { ordemFuros, ladoDe, novoPar, codificar, decodificar, limpar, LEGADO_ORD
 import { montarPalco } from './palco-foto.js';
 import { fotoDoPedido } from './foto-pedido.js';
 import { parDoKit } from './kits.js';
+import { escalas, furosDoNome } from './arrumar.js';
 import { assarBoton, botonPronto, FOLGA } from './assar.js';
 
 (async () => {
@@ -192,7 +193,8 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
   const shoesG = $('#shoes');
   const alvosG = el('g', { class: 'alvos' }, svg);
   const pinsG = el('g', { id: 'pins' }, svg);
-  let parts = [], geo = null, palco = null;
+  let parts = [], geo = null, palco = null, svgAltura = 440, zoomT = null;
+  let step = 0; // passo aberto do montador
   let escolha = null; // lugar escolhido na babuche: { furo: k } ou { pin: k }
 
   function desenharDesenho() {
@@ -227,8 +229,10 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
     if (escolha) escolher(null);
     palco?.destruir(); palco = null;
     shoesG.innerHTML = ''; alvosG.innerHTML = ''; pinsG.innerHTML = '';
+    zoomT?.kill(); zoomT = null;
+    svgAltura = m.foto ? Math.round(444 / (m.aspecto || 1.6)) + 16 : 440;
     if (m.foto) {
-      svg.setAttribute('viewBox', `0 0 460 ${Math.round(444 / (m.aspecto || 1.6)) + 16}`);
+      svg.setAttribute('viewBox', `0 0 460 ${svgAltura}`);
       palco = montarPalco(svg, m, corAtual());
     } else svg.setAttribute('viewBox', '0 0 460 440');
     if (palco) {
@@ -242,6 +246,8 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
     svg.classList.toggle('is-foto', !!palco);
     paintPair();
     for (const [k, it] of Object.entries(par().botons)) if (+k < geo.n) drawPlaced(+k, it, false);
+    ajustarTamanhos();
+    if (step === 1) verPe(pe, false); else verPe(null, false);
     $('#semFuros').hidden = geo.n > 0;
   }
 
@@ -363,6 +369,29 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
     if (G && animate) G.fromTo(inner, { y: -60, scale: .4, rotation: -50 }, { y: 0, scale: 1, rotation: 0, duration: .6, ease: 'back.out(2.4)' });
   }
   function placeAt(k, item) { par().botons[k] = item; drawPlaced(k, item); update(); }
+  // botons vizinhos diminuem um pouco pra não cobrir um ao outro
+  function ajustarTamanhos() {
+    if (!geo || !par()) return;
+    const e = escalas([...Array(geo.n).keys()].map(k => ({ ...geo.pos(k), i: k })), Object.keys(par().botons).map(Number));
+    $$('[data-key]', pinsG).forEach(g => { const k = +g.dataset.key, f = geo.pos(k); g.setAttribute('transform', `translate(${f.x} ${f.y}) scale(${(e[k] ?? 1).toFixed(3)})`); });
+  }
+  // ver de perto: aproxima os furos de um pé (0 ou 1); null mostra os dois
+  let pe = null;
+  function verPe(novo, animar = true) {
+    pe = novo;
+    $$('#verPe [data-pe]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pe === String(pe ?? ''))));
+    const alvo = [0, 0, 460, svgAltura], fs = pe == null ? [] : [...Array(geo.n).keys()].map(k => geo.pos(k)).filter(f => f.lado === pe);
+    if (fs.length) {
+      const x0 = Math.min(...fs.map(f => f.x - f.r * 1.3)), x1 = Math.max(...fs.map(f => f.x + f.r * 1.3)), y0 = Math.min(...fs.map(f => f.y - f.r * 1.3)), y1 = Math.max(...fs.map(f => f.y + f.r * 1.3));
+      const w = Math.min(460, Math.max(150, x1 - x0, (y1 - y0) * 1.05 * 460 / svgAltura)), h = w * svgAltura / 460;
+      alvo.splice(0, 4, (x0 + x1 - w) / 2, (y0 + y1) / 2 - h / 2, w, h);
+    }
+    const de = svg.getAttribute('viewBox').split(' ').map(Number), por = t => svg.setAttribute('viewBox', alvo.map((v, i) => +(de[i] + (v - de[i]) * t).toFixed(2)).join(' '));
+    svg.classList.toggle('is-perto', pe != null);
+    zoomT?.kill(); zoomT = null;
+    if (G && animar) { const o = { t: 0 }; zoomT = G.to(o, { t: 1, duration: .35, ease: 'power2.out', onUpdate: () => por(o.t) }); } else por(1);
+  }
+  $$('#verPe [data-pe]').forEach(b => b.addEventListener('click', () => verPe(b.dataset.pe === '' ? null : +b.dataset.pe)));
 
   // escolher o lugar: toque num furo vazio e depois num boton; toque num boton colocado pra mudar de lugar ou tirar
   function escolher(e) {
@@ -493,11 +522,9 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
     const k0 = furoEscolhido();
     if (k0 == null) return pedirFuro();
     escolher(null);
-    // o nome começa no furo escolhido e segue pelos furos livres mais perto, no mesmo pé primeiro
-    const a = geo.pos(k0);
-    const perto = [...Array(geo.n).keys()].filter(k => k !== k0 && !par().botons[k])
-      .sort((x, y) => { const px = geo.pos(x), py = geo.pos(y); return (px.lado !== a.lado) - (py.lado !== a.lado) || Math.hypot(px.x - a.x, px.y - a.y) - Math.hypot(py.x - a.x, py.y - a.y); });
-    const furos = [k0, ...perto];
+    // o nome fica em ordem de leitura, no pé do furo escolhido
+    const livres = [...Array(geo.n).keys()].filter(k => k === k0 || !par().botons[k]).map(k => ({ ...geo.pos(k), i: k }));
+    const furos = furosDoNome(livres, k0, chars.length);
     chars.forEach((ch, i) => { if (furos[i] != null) placeAt(furos[i], { kind: 'letter', char: ch }); });
     if (chars.length > furos.length) toast('Não coube o nome inteiro nos furos livres.');
     inp.value = ''; inp.blur();
@@ -537,7 +564,7 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
       const per = porPe(p).map(f => f.length);
       $('#stageCount').textContent = `${n > 1 ? `Par ${pedido.atual + 1} · ` : ''}${per[0] + per[1] ? `${per[0]} + ${per[1]} botons` : 'Sem botons'}`;
     }
-    save(); refreshSend(); syncExemplo();
+    ajustarTamanhos(); save(); refreshSend(); syncExemplo();
   }
 
   /* passo 3: numeração (só deste par) */
@@ -686,8 +713,9 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
     if (!m?.foto) return null;
     const s = el('svg', { viewBox: '0 0 420 270', class: 'pedido__mini', 'aria-hidden': 'true' });
     const pl = montarPalco(s, m, m.cores?.find(c => c.nome === p.cor) || m.cores?.[0]);
+    const es = escalas(pl.furos, Object.keys(p.botons).map(Number));
     for (const [k, b] of Object.entries(p.botons)) {
-      const f = pl.furos[k]; if (!f) continue;
+      const f = pl.furos[k] && { ...pl.furos[k], r: pl.furos[k].r * (es[k] ?? 1) }; if (!f) continue;
       const d = f.r * 2;
       if (b.kind === 'letter') {
         el('use', { href: '#pin-letra', x: f.x - f.r * .85, y: f.y - f.r * .85, width: d * .85, height: d * .85 }, s);
@@ -771,7 +799,7 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
 
   /* passo a passo */
   const wiz = $('#wiz'), stepsEl = $$('.wiz__step', wiz), stepBtns = $$('.wiz__steps [data-go]', wiz);
-  let step = 0;
+
   function go(n, scroll = true) {
     step = Math.max(0, Math.min(3, n));
     // voltar pra montar sem nenhum par no pedido começa um par novo
@@ -784,6 +812,8 @@ import { assarBoton, botonPronto, FOLGA } from './assar.js';
     wiz.classList.toggle('is-last', step === 3);
     $('.builder__grid').classList.toggle('on-pins', step === 1);
     if (step !== 1 && escolha) escolher(null);
+    $('#verPe').hidden = step !== 1 || !geo?.n;
+    if (step !== 1 && pe != null) verPe(null);
     update();
     if (G) G.fromTo(stepsEl[step], { x: 24, opacity: 0 }, { x: 0, opacity: 1, duration: .35, ease: 'power2.out', clearProps: 'all' });
     if (scroll) {

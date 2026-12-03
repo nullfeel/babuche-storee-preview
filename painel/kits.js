@@ -2,6 +2,7 @@
 import { montarPalco } from '../palco-foto.js';
 import { ordemFuros } from '../carrinho.js';
 import { calcularPedido } from '../preco.js';
+import { escalas } from '../arrumar.js';
 import { parDoKit, botonsDoKit } from '../kits.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -25,8 +26,9 @@ function desenhar(svg, p, furoSel = null, marcar = false) {
   const pl = montarPalco(svg, m, m.cores?.find(x => x.nome === p.cor) || m.cores?.[0]);
   if (!pl) return null;
   const pins = c.dados().pins;
-  pl.furos.forEach(f => {
-    const b = p.botons[f.i], g = el('g', { transform: `translate(${f.x} ${f.y})`, class: b ? 'kit-boton' : 'kit-furo' }, svg);
+  const es = escalas(pl.furos, Object.keys(p.botons).map(Number));
+  pl.furos.forEach(f0 => {
+    const f = { ...f0, r: f0.r * (es[f0.i] ?? 1) }, b = p.botons[f.i], g = el('g', { transform: `translate(${f.x} ${f.y})`, class: b ? 'kit-boton' : 'kit-furo' }, svg);
     if (b?.kind === 'letter') { el('circle', { r: f.r * .85, class: 'kit-letra' }, g); el('text', { y: f.r * .32, 'text-anchor': 'middle', 'font-size': f.r }, g).textContent = b.char; }
     else if (b) el('image', { href: c.S.fotoUrl(pins.find(x => x.id === b.id)?.foto), x: -f.r, y: -f.r, width: f.r * 2, height: f.r * 2 }, g);
     else if (marcar) el('circle', { r: 5 }, g);
