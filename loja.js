@@ -38,6 +38,7 @@ const PADRAO = {
   pagamentos: [],
   aviso: { ligado: false, texto: '' },
   secoes: { vitrine: true, presente: true, festas: true },
+  kits: [], avaliacoes: [],
   textos: {}, fotos: {}, paleta: 'rosa', saudacao: '', pausa: { ligado: false, texto: '' },
   temas: [{ id: 'personagens', nome: 'Personagens' }, { id: 'nomes', nome: 'Nomes e letras' }, { id: 'pompons', nome: 'Pompons' }, { id: 'lacos', nome: 'Laços e flores' }],
   grades: {

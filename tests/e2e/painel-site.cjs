@@ -13,7 +13,7 @@ const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
   // salvar sem mexer não muda nada
   await p.click('.tabbar [data-go="site"]'); await p.click('#siteForm [type=submit]'); await p.waitForSelector('#toast.is-on');
   // whatsapp
-  await p.click('.tabbar [data-go="precos"]'); await p.fill('[name=whatsapp]', '(19) 98888-7777'); await p.click('#priceForm [type=submit]'); await p.waitForTimeout(400);
+  await p.click('.tabbar [data-go="precos"]'); await p.$$eval('[data-bloco]', l => l.forEach(x => (x.open = true))); await p.fill('[name=whatsapp]', '(19) 98888-7777'); await p.click('#priceForm [type=submit]'); await p.waitForTimeout(400);
   // esgotados
   await p.click('#modelList .mcard[data-id="tradicional"]');
   await p.click('[data-etapa="2"]'); await p.click('#esgPick [data-n="37/38"]'); await p.click('[data-etapa="3"]'); await p.click('.cor-row >> nth=1 >> [data-cor-tem]');

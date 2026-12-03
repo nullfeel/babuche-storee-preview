@@ -11,7 +11,7 @@ const SHOTS = process.env.SHOTS || '/tmp';
   await p.goto('http://localhost:8765/painel/');
   await p.evaluate(() => new Promise(r => { localStorage.clear(); const q = indexedDB.deleteDatabase('babuche-demo'); q.onsuccess = q.onerror = q.onblocked = r; }));
   await p.goto('http://localhost:8765/painel/?r=' + Date.now());
-  await p.click('.tabbar [data-go="precos"]');
+  await p.click('.tabbar [data-go="precos"]'); await p.$$eval('[data-bloco]', l => l.forEach(x => (x.open = true)));
   await p.waitForSelector('#modelList .mcard');
   assert.equal(await p.locator('#modelList .mcard').count(), 3);
 

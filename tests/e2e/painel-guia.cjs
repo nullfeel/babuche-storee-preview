@@ -12,7 +12,7 @@ const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
     await p.goto(U + 'painel/'); await p.waitForSelector('#iniPassos button');
 
     // modelo novo: anda pelas etapas e o erro leva à etapa certa
-    await p.click('.tabbar [data-go="precos"]'); await p.click('#newModelo'); await p.waitForTimeout(500);
+    await p.click('.tabbar [data-go="precos"]'); await p.$$eval('[data-bloco]', l => l.forEach(x => (x.open = true))); await p.click('#newModelo'); await p.waitForTimeout(500);
     const etapa = () => p.getAttribute('.metapas [aria-current=step]', 'data-etapa');
     assert.equal(await etapa(), '0'); assert.equal(await p.isVisible('#furosBox'), false); await shot('foto'); await cabe();
     await p.click('[data-etapa="3"]'); await p.click('#modeloForm [type=submit]'); await p.waitForTimeout(200);

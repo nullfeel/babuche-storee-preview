@@ -114,34 +114,57 @@
       <div class="view__head">
         <div>
           <h1>Loja</h1>
-          <p class="sub">Para onde vão os pedidos, preços, modelos e combos.</p>
+          <p class="sub">Toque num assunto pra abrir.</p>
         </div>
       </div>
+      <div class="cfg cfg--loja">
+        <details class="cfg__box" data-bloco="precos">
+          <summary><span>WhatsApp e preço dos botons</span></summary>
+          <div class="cfg__in">
       <form class="prices" id="priceForm">
         <label class="price price--wpp"><span>WhatsApp que recebe os pedidos<small>Com DDD. Ex.: (19) 99999-1234</small></span><input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="(19) 9____-____"></label>
-        <p class="prices__h">Preços</p>
-        <label class="price"><span>Babuche sem personalização</span><span class="money"><i>R$</i><input name="babuche" type="number" inputmode="decimal" min="0" step="0.5" required></span></label>
+        <p class="prices__h">Preço dos botons</p>
+        <p class="sub">O preço da babuche fica em cada modelo.</p>
         <label class="price"><span>Boton emborrachado</span><span class="money"><i>R$</i><input name="emb" type="number" inputmode="decimal" min="0" step="0.5" required></span></label>
         <label class="price"><span>Boton 3D</span><span class="money"><i>R$</i><input name="3d" type="number" inputmode="decimal" min="0" step="0.5" required></span></label>
         <label class="price"><span>Dourado e strass</span><span class="money"><i>R$</i><input name="ouro" type="number" inputmode="decimal" min="0" step="0.5" required></span></label>
         <label class="price"><span>Cada letra do nome</span><span class="money"><i>R$</i><input name="letra" type="number" inputmode="decimal" min="0" step="0.5" required></span></label>
         <button class="btn btn--pink btn--wide" type="submit">Salvar</button>
       </form>
-
-      <div class="mgr">
-        <div class="view__head">
-          <div><h2>Modelos</h2><p class="sub">Foto, preço, cores e os furos onde os botons encaixam.</p></div>
-          <button class="btn btn--pink" type="button" id="newModelo"><span aria-hidden="true">+</span> Novo</button>
-        </div>
-        <ul class="grid grid--models" id="modelList"></ul>
-      </div>
-
-      <div class="mgr">
-        <div class="view__head">
-          <div><h2>Combos</h2><p class="sub">Ligue um combo e o site dá o desconto sozinho.</p></div>
-          <button class="btn btn--pink" type="button" id="newCombo"><span aria-hidden="true">+</span> Novo</button>
-        </div>
-        <ul class="combo-list" id="comboList"></ul>
+          </div>
+        </details>
+        <details class="cfg__box" data-bloco="modelos">
+          <summary><span>Modelos <small id="modeloN"></small></span></summary>
+          <div class="cfg__in">
+            <p class="sub">Foto, preço, cores e os furos onde os botons encaixam.</p>
+            <button class="btn btn--pink" type="button" id="newModelo"><span aria-hidden="true">+</span> Novo</button>
+            <ul class="grid grid--models" id="modelList"></ul>
+          </div>
+        </details>
+        <details class="cfg__box" data-bloco="kits">
+          <summary><span>Kits prontos <small id="kitN"></small></span></summary>
+          <div class="cfg__in">
+            <p class="sub">A cliente escolhe um kit e só troca o que quiser.</p>
+            <button class="btn btn--pink" type="button" id="newKit"><span aria-hidden="true">+</span> Novo</button>
+            <ul class="combo-list" id="kitList"></ul>
+          </div>
+        </details>
+        <details class="cfg__box" data-bloco="combos">
+          <summary><span>Combos <small id="comboN"></small></span></summary>
+          <div class="cfg__in">
+            <p class="sub">Ligue um combo e o site dá o desconto sozinho.</p>
+            <button class="btn btn--pink" type="button" id="newCombo"><span aria-hidden="true">+</span> Novo</button>
+            <ul class="combo-list" id="comboList"></ul>
+          </div>
+        </details>
+        <details class="cfg__box" data-bloco="avaliacoes">
+          <summary><span>Avaliações <small id="avaN"></small></span></summary>
+          <div class="cfg__in">
+            <p class="sub">Só elogios de verdade, com a permissão da cliente.</p>
+            <button class="btn btn--pink" type="button" id="newAva"><span aria-hidden="true">+</span> Nova</button>
+            <ul class="combo-list" id="avaList"></ul>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -466,6 +489,38 @@
   <button type="button" data-lote="preco">Preço</button>
   <button type="button" data-lote="apagar">Apagar</button>
 </div>
+<!-- ===== Kit ===== -->
+<dialog class="sheet" id="kitSheet" aria-labelledby="kitTitle">
+  <div class="sheet__bar"><span></span><h2 id="kitTitle">Kit</h2><button type="button" class="iconbtn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <form class="step" id="kitForm" novalidate>
+    <label class="field">Nome do kit<input name="nome" maxlength="30" placeholder="Ex.: Kit Laços"></label>
+    <label class="field">Modelo<select name="modelo"></select></label>
+    <fieldset class="field"><legend>Cor</legend><div class="chips chips--pick" id="kitCores"></div></fieldset>
+    <div class="kit-palco"><svg id="kitPalco" role="img" aria-label="Babuche do kit. Toque num furo pra escolher o lugar"></svg><button type="button" class="btn btn--white" id="kitTirar" hidden>Tirar este boton</button></div>
+    <p class="frase" id="kitPreco" aria-live="polite"></p>
+    <div class="kit-pins" id="kitPins" role="group" aria-label="Botons"></div>
+    <div class="kit-letra-linha"><input id="kitLetra" maxlength="1" placeholder="Letra" aria-label="Letra"><button type="button" class="btn btn--white" id="kitPorLetra">Colocar letra</button></div>
+    <label class="check"><input type="checkbox" name="ativo"> Mostrar no site</label>
+    <button class="btn btn--pink btn--wide" type="submit">Salvar kit</button>
+    <button class="btn btn--danger btn--wide" type="button" id="apagarKit">Apagar kit</button>
+  </form>
+</dialog>
+
+<!-- ===== Avaliação ===== -->
+<dialog class="sheet" id="avaSheet" aria-labelledby="avaTitle">
+  <div class="sheet__bar"><span></span><h2 id="avaTitle">Avaliação</h2><button type="button" class="iconbtn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <form class="step" id="avaForm" novalidate>
+    <label class="field">Nome da cliente<input name="nome" maxlength="40" placeholder="Só o primeiro nome já serve"></label>
+    <label class="field">O que ela falou<textarea name="texto" rows="4" maxlength="280"></textarea></label>
+    <img class="mprevia" id="avaPrevia" alt="Foto da avaliação" hidden>
+    <label class="btn btn--white btn--wide"><input type="file" accept="image/*" class="file" id="avaFoto">Foto da babuche dela (opcional)</label>
+    <button type="button" class="link" id="avaSemFoto" hidden>Tirar a foto</button>
+    <label class="check"><input type="checkbox" name="ativo"> Mostrar no site</label>
+    <button class="btn btn--pink btn--wide" type="submit">Salvar avaliação</button>
+    <button class="btn btn--danger btn--wide" type="button" id="apagarAva">Apagar avaliação</button>
+  </form>
+</dialog>
+
 <dialog class="sheet" id="lotePrecoDlg" aria-labelledby="lotePrecoT">
   <div class="sheet__bar"><span></span><h2 id="lotePrecoT">Preço dos itens</h2><button type="button" class="iconbtn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <form class="step" id="lotePrecoForm">

@@ -6,6 +6,8 @@ import { renderInicio } from './inicio.js';
 import { iniciarLote, pintarLote, sairLote, tocou } from './lote.js';
 import { abrirFuros } from './furos.js';
 import { iniciarGuia } from './guia.js';
+import { iniciarKits, renderKits } from './kits.js';
+import { iniciarAvaliacoes, renderAvaliacoes } from './avaliacoes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -74,6 +76,7 @@ function ir({ go, abre, foco }) {
   const n = abre ? $(`[data-assunto="${abre}"]`) : foco && $(foco);
   if (!n) return;
   if (abre) n.open = true;
+  else if (n.closest('details')) n.closest('details').open = true;
   n.scrollIntoView({ block: abre ? 'start' : 'center' });
   (abre ? $('summary', n) : n).focus({ preventScroll: true });
 }
@@ -98,7 +101,7 @@ $('#restaurar').addEventListener('change', async e => {
 });
 
 /* ---------------- listas ---------------- */
-function render() { renderPins(); renderPosts(); renderModelos(); renderCombos(); inicio(); }
+function render() { renderPins(); renderPosts(); renderModelos(); renderCombos(); renderKits(); renderAvaliacoes(); inicio(); }
 
 function renderPins() {
   const counts = { all: data.pins.length };
@@ -135,20 +138,20 @@ function renderPosts() {
 const fmtTel = v => { const d = String(v || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); return d.length >= 10 ? `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}` : d; };
 function fillPrices() {
   const f = $('#priceForm');
-  for (const k of ['babuche', 'emb', '3d', 'ouro', 'letra']) f.elements[k].value = data.precos[k] ?? '';
+  for (const k of ['emb', '3d', 'ouro', 'letra']) f.elements[k].value = data.precos[k] ?? '';
   f.elements.whatsapp.value = fmtTel(data.loja?.whatsapp);
 }
 $('#priceForm').elements.whatsapp.addEventListener('blur', e => (e.target.value = fmtTel(e.target.value)));
 $('#priceForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const f = e.currentTarget, precos = {};
-  for (const k of ['babuche', 'emb', '3d', 'ouro', 'letra']) precos[k] = Number(String(f.elements[k].value).replace(',', '.'));
+  const f = e.currentTarget, precos = { ...data.precos };
+  for (const k of ['emb', '3d', 'ouro', 'letra']) precos[k] = Number(String(f.elements[k].value).replace(',', '.'));
   let tel = f.elements.whatsapp.value.replace(/\D/g, '');
   if (tel && !/^(55)?\d{10,11}$/.test(tel)) { toast('Confira o WhatsApp: DDD + número.'); f.elements.whatsapp.focus(); return; }
   if (tel && !tel.startsWith('55')) tel = '55' + tel;
   const loja = { ...(data.loja || {}), whatsapp: tel };
   busy('Salvando…');
-  try { await S.saveAjustes(precos, loja); data.precos = precos; data.loja = loja; renderPins(); busy(); toast(S.live ? 'Salvo! Já vale no site.' : 'Salvo neste aparelho.'); }
+  try { await S.saveAjustes(precos, loja); data.precos = precos; data.loja = loja; renderPins(); renderKits(); busy(); toast(S.live ? 'Salvo! Já vale no site.' : 'Salvo neste aparelho.'); }
   catch (err) { fail(err, 'salvar os preços'); }
 });
 
@@ -472,6 +475,8 @@ const GRADE_TXT = { Infantil: 'infantil', Adulto: 'adulto' };
 const uidM = () => Math.random().toString(36).slice(2, 8);
 function renderModelos() {
   const list = data.modelos || [];
+  $('#modeloN').textContent = list.length || '';
+  renderKits();
   $('#modelList').innerHTML = list.length ? list.map(m => `
     <li><button type="button" class="card mcard ${m.ativo ? '' : 'is-off'}" data-id="${esc(m.id)}">
       <span class="card__img card__img--modelo">${m.foto ? `<img src="${esc(S.fotoUrl(m.mini || m.foto))}" alt="" loading="lazy">` : '<i>sem foto</i>'}</span>
@@ -660,7 +665,8 @@ $$('[data-mmove]').forEach(b => b.addEventListener('click', async () => {
 /* ================= combos ================= */
 const comboDesc = c => descreverCombo(c, data.modelos || []);
 function renderCombos() {
-  const list = data.combos || [];
+  const list = data.combos || [], on = list.filter(x => x.ativo).length;
+  $('#comboN').textContent = list.length ? `${on} de ${list.length} ligados` : '';
   $('#comboList').innerHTML = list.length ? list.map(c => `
     <li class="combo-row">
       <label class="switch"><input type="checkbox" data-ativo="${esc(c.id)}" ${c.ativo ? 'checked' : ''} aria-label="Ligar ${esc(c.nome)}"><span></span></label>
@@ -668,7 +674,7 @@ function renderCombos() {
     </li>`).join('') : '<li class="empty">Nenhum combo ainda.</li>';
   $$('#comboList [data-ativo]').forEach(i => i.addEventListener('change', async () => {
     const list = data.combos.map(c => (c.id === i.dataset.ativo ? { ...c, ativo: i.checked } : c));
-    try { await S.saveCombos(list); data.combos = list; toast(i.checked ? 'Combo ligado.' : 'Combo desligado.'); } catch (err) { i.checked = !i.checked; fail(err, 'salvar o combo'); }
+    try { await S.saveCombos(list); data.combos = list; renderCombos(); toast(i.checked ? 'Combo ligado.' : 'Combo desligado.'); } catch (err) { i.checked = !i.checked; fail(err, 'salvar o combo'); }
   }));
   $$('#comboList [data-edit]').forEach(b => b.addEventListener('click', () => abrirCombo(data.combos.find(c => c.id === b.dataset.edit))));
 }
@@ -743,5 +749,8 @@ $('#apagarCombo').addEventListener('click', async () => {
 
 
 iniciarSite({ S, toast, busy, fail, loadImage, toBlob, pronto: loja => { data.loja = loja; definirGrades(loja.grades); renderPosts(); atualizarFone(); } });
+const salvarLoja = async parte => { const loja = { ...data.loja, ...parte }; await S.saveAjustes(data.precos, loja); data.loja = loja; };
+iniciarKits({ S, toast, busy, fail, dados: () => data, salvarLoja });
+iniciarAvaliacoes({ S, toast, busy, fail, dados: () => data, salvarLoja, loadImage, toBlob });
 iniciarLote({ S, toast, busy, fail, load, dados: () => data });
 boot();
