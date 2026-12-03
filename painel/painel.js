@@ -2,7 +2,7 @@ import * as S from '../store.js';
 import { autoMask, wandErase, circleMask, applyMask, bbox } from '../recorte-core.js';
 import { calcularPedido, descreverCombo, ALVO_BOTON, GRADES, definirGrades } from '../preco.js';
 import { iniciarSite, preencherSite } from './site.js';
-import { renderInicio } from './inicio.js';
+import { renderInicio, fotoDeExemplo } from './inicio.js';
 import { iniciarLote, pintarLote, sairLote, tocou } from './lote.js';
 import { abrirFuros } from './furos.js';
 import { iniciarGuia } from './guia.js';
@@ -85,7 +85,7 @@ function atualizarFone() { if (largo.matches && !$('[data-view=site]').hidden) f
 function inicio() {
   if (!data.loja) return;
   data._url = S.fotoUrl;
-  renderInicio(data, { ir, salvarPausa: async pausa => {
+  renderInicio(data, { ir, abrirModelo: m => { ir({ go: 'precos', foco: '#modelList .mcard' }); abrirModelo(m); }, salvarPausa: async pausa => {
     const loja = { ...data.loja, pausa };
     try { await S.saveAjustes(data.precos, loja); data.loja = loja; inicio(); toast(pausa.ligado ? 'Pedidos pausados.' : 'Recebendo pedidos.'); if (pausa.ligado && !pausa.texto) $('#pausaTexto').focus(); }
     catch (e) { inicio(); fail(e, 'mudar isso'); }
@@ -480,6 +480,7 @@ function renderModelos() {
   $('#modelList').innerHTML = list.length ? list.map(m => `
     <li><button type="button" class="card mcard ${m.ativo ? '' : 'is-off'}" data-id="${esc(m.id)}">
       <span class="card__img card__img--modelo">${m.foto ? `<img src="${esc(S.fotoUrl(m.mini || m.foto))}" alt="" loading="lazy">` : '<i>sem foto</i>'}</span>
+      ${fotoDeExemplo(m) ? '<span class="selo-foto">Falta a sua foto</span>' : ''}
       <span class="card__name">${esc(m.nome)}</span>
       <span class="card__meta">${brl(m.preco)}${typeof m.precoInfantil === 'number' ? ` · infantil ${brl(m.precoInfantil)}` : ''}</span>
       <span class="card__meta">${(m.cores || []).length} cores · ${(m.furos || []).length} furos</span>
@@ -542,6 +543,7 @@ function montarFuros() {
   const amostras = data.pins.filter(p => p.ativo).slice(0, 8).map(p => S.fotoUrl(p.foto));
   const outros = (data.modelos || []).filter(m => m.id !== em.id && m.furos?.length);
   furosUI = abrirFuros($('#furosBox'), em, () => {}, { amostras, outros, avisar: toast });
+  $('#fotoExemplo').hidden = !em.foto || !fotoDeExemplo(em);
   const pv = $('#modeloPrevia'); pv.hidden = !em.foto; if (em.foto) pv.src = S.fotoUrl(em.foto);
 }
 

@@ -51,6 +51,10 @@
   <main class="views">
     <!-- Início -->
     <section class="view" data-view="inicio">
+      <div class="falta" id="faltaFoto" hidden>
+        <div><b>Coloque as fotos das suas babuches</b><p id="faltaFotoTxt"></p></div>
+        <button type="button" class="btn btn--pink" id="faltaFotoBtn">Colocar a foto</button>
+      </div>
       <div class="ini">
         <div class="ini__loja">
           <svg id="iniBabuche" viewBox="0 0 460 290" aria-hidden="true"></svg>
@@ -404,6 +408,7 @@
       <button type="button" data-etapa="3"><i aria-hidden="true">4</i>Cores</button>
     </nav>
     <section class="metapa" data-passo-modelo="0" aria-label="Foto">
+    <p class="frase" id="fotoExemplo" hidden><b>Esta foto é só de exemplo.</b> Suba a foto da sua babuche e depois confira os furos.</p>
     <img class="mprevia" id="modeloPrevia" alt="Foto do modelo" hidden>
     <label class="btn btn--white btn--wide">
       <input type="file" accept="image/*" class="file" id="modeloFoto">

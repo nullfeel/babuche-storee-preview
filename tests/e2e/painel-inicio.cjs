@@ -10,6 +10,14 @@ const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
     const cabe = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
     await p.goto(U + 'painel/'); await p.waitForSelector('#iniPassos button'); await p.waitForTimeout(700);
     await p.screenshot({ path: `${SHOTS}/i-${tag}.png`, fullPage: true }); assert.ok(await cabe());
+    // bolinha da chave liga/desliga no meio, dos dois lados
+    const bola = () => p.evaluate(() => { const s = document.querySelector('#recebendo + span'), a = getComputedStyle(s, '::after'), n = parseFloat, b = a.boxSizing === 'border-box' ? 0 : 2 * n(a.borderTopWidth), x = new DOMMatrix(a.transform).e; return { cima: n(a.top), baixo: s.clientHeight - n(a.top) - n(a.height) - b, esq: n(a.left) + x, dir: s.clientWidth - n(a.left) - x - n(a.width) - b }; });
+    const on = await bola(); assert.equal(on.cima, on.baixo, 'bolinha no meio'); assert.equal(on.dir, on.cima, 'ligada: mesma folga');
+    await p.uncheck('#recebendo'); await p.waitForTimeout(500); const off = await bola(); assert.equal(off.cima, off.baixo); assert.equal(off.esq, off.cima, 'desligada: mesma folga'); await p.check('#recebendo'); await p.waitForTimeout(400);
+    // aviso das fotos: diz quais faltam e leva direto pra subir
+    assert.match(await p.textContent('#faltaFoto'), /Tradicional, Plataforma e Marca Costa/);
+    await p.click('#faltaFoto button'); assert.equal(await p.locator('#modeloSheet[open]').count(), 1); assert.equal(await p.isVisible('#fotoExemplo'), true);
+    await p.click('#modeloSheet [data-close]'); assert.equal(await p.locator('#modelList .selo-foto').count(), 3); await p.click('.tabbar [data-go="inicio"]');
     // passo leva ao campo certo
     await p.click('#iniPassos [data-passo="0"]'); assert.equal(await p.evaluate(() => document.activeElement.name), 'whatsapp');
     await p.fill('[name=whatsapp]', '19988887777'); await p.click('#priceForm [type=submit]'); await p.waitForTimeout(300);
