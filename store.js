@@ -64,12 +64,13 @@ async function demoData() {
 let sb = null;
 async function client() {
   if (sb) return sb;
-  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
-  sb = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
+  // a biblioteca mora no próprio site e só o painel carrega
+  if (!window.supabase) await new Promise((ok, erro) => { const s = document.createElement('script'); s.src = new URL('lib/supabase.js', ROOT).href; s.onload = ok; s.onerror = () => { s.remove(); erro(new Error('biblioteca do banco')); }; document.head.append(s); });
+  sb ||= window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
   return sb;
 }
 async function rest(path) {
-  const r = await fetch(`${CONFIG.supabaseUrl}/rest/v1/${path}`, { headers: { apikey: CONFIG.supabaseKey, Authorization: `Bearer ${CONFIG.supabaseKey}` } });
+  const r = await fetch(`${CONFIG.supabaseUrl}/rest/v1/${path}`, { headers: { apikey: CONFIG.supabaseKey, ...(CONFIG.supabaseKey.startsWith('eyJ') && { Authorization: `Bearer ${CONFIG.supabaseKey}` }) }, signal: AbortSignal.timeout(12000) });
   if (!r.ok) throw new Error(`Supabase ${r.status}`);
   return r.json();
 }
@@ -89,13 +90,17 @@ export async function loadCatalog() {
         rest('ajustes?select=precos,loja,modelos,combos&id=eq.1'),
       ]);
       const a = aj[0] || {};
-      return publico(normalizar({ precos: a.precos, loja: a.loja, modelos: a.modelos ?? undefined, combos: a.combos ?? undefined, pins, posts }, await seed()));
+      const d = { precos: a.precos, loja: a.loja, modelos: a.modelos ?? undefined, combos: a.combos ?? undefined, pins, posts };
+      try { localStorage.setItem('babuche-catalogo', JSON.stringify(d)); } catch { /* sem espaço ou modo privado */ }
+      return publico(normalizar(d, await seed()));
     }
     const d = normalizar(await demoData(), await seed());
     return publico({ ...d, pins: d.pins.filter(p => p.ativo).sort(byOrder), posts: d.posts.filter(p => p.ativo).sort(byOrder) });
   } catch (e) {
     console.warn('Catálogo: usando o inicial.', e);
     const s = await seed();
+    // banco fora do ar: vale a última versão que este aparelho viu
+    try { const u = live && JSON.parse(localStorage.getItem('babuche-catalogo')); if (u) return publico(normalizar(u, s)); } catch { /* sem cópia */ }
     return publico(normalizar(s, s));
   }
 }
