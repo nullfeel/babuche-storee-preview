@@ -466,3 +466,12 @@ h1, h2 { text-wrap: balance; }
 .falta b { font: 400 21px/1.15 var(--display); }
 .falta p { margin-top: 4px; font-weight: 700; font-size: 15px; line-height: 1.4; }
 .selo-foto { justify-self: start; padding: 4px 9px; background: var(--butter); border: 2px solid var(--ink); border-radius: 99px; font-weight: 900; font-size: 12px; line-height: 1.1; }
+
+/* kit sem furos: foto da cor e a lista de botons */
+.kit-palco img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: var(--cream); }
+.kit-esc { list-style: none; margin: 0; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+.kit-esc:empty { display: none; }
+.kit-esc li { position: relative; }
+.kit-esc img, .kit-esc i { display: grid; place-items: center; width: 52px; height: 52px; aspect-ratio: auto; border: 3px solid var(--ink); border-radius: 14px; object-fit: cover; background: #fff; font: 900 22px/1 var(--display, sans-serif); font-style: normal; }
+.kit-esc button { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--ink); color: #fff; font: 900 16px/1 sans-serif; cursor: pointer; }
+.kit-mini { flex: none; width: 64px; height: 64px; object-fit: cover; border: 3px solid var(--ink); border-radius: 14px; }

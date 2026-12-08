@@ -16,7 +16,7 @@ const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
   await p.click('.tabbar [data-go="precos"]'); await p.$$eval('[data-bloco]', l => l.forEach(x => (x.open = true))); await p.fill('[name=whatsapp]', '(19) 98888-7777'); await p.click('#priceForm [type=submit]'); await p.waitForTimeout(400);
   // esgotados
   await p.click('#modelList .mcard[data-id="tradicional"]');
-  await p.click('[data-etapa="2"]'); await p.click('#esgPick [data-n="37/38"]'); await p.click('[data-etapa="3"]'); await p.click('.cor-row >> nth=1 >> [data-cor-tem]');
+  await p.click('[data-etapa="2"]'); await p.click('#esgPick [data-n="37/38"]'); await p.click('[data-etapa="1"]'); await p.click('.cor-row >> nth=1 >> [data-cor-tem]');
   await p.screenshot({ path: `${SHOTS}/s-modelo.png` });
   await p.click('#modeloForm [type=submit]'); await p.waitForSelector('#modeloSheet:not([open])', { state: 'attached' }); await p.waitForTimeout(300);
   // preço na vitrine
@@ -52,13 +52,13 @@ const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
   assert.ok(await s.locator('.fchip:has-text("Heróis")').count());
   assert.match(await s.textContent('.stk >> nth=0'), /R\$ 90/);
   assert.equal(await s.locator('#swatches .swatch:has-text("Rosa bebê")').count(), 0, 'cor esgotada some');
-  await s.click('#verExemplo'); await s.waitForTimeout(500);
+  await s.click('[data-go="1"]'); await s.click('#tray .pinbtn >> nth=0'); await s.waitForTimeout(300);
   await s.click('[data-go="2"]'); assert.ok(await s.isDisabled('.szc[data-v="37/38"]'));
   await s.click('[data-go="3"]');
   await s.click('#send'); await s.waitForTimeout(300);
   assert.equal(await s.getAttribute('[data-go="2"]', 'aria-current'), 'step', 'sem número volta pro tamanho');
   await s.click('.szc[data-v="39/40"]'); await s.click('[data-go="3"]');
-  assert.equal(await s.locator('.pedido__mini image').count() > 1, true, 'miniatura com botons');
+  assert.equal(await s.locator('img.pedido__mini').count(), 1, 'miniatura com a foto da cor');
   await s.click('.opt:has([value=entrega])'); assert.match(await s.textContent('#recap'), /Escolha o bairro/);
   await s.selectOption('[name=zona]', 'Jardim Amanda'); await s.click('.opt:has([value=Pix])'); await s.fill('[name=nome]', 'Ana');
   assert.match(await s.textContent('#recap'), /8,00/);

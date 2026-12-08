@@ -23,11 +23,11 @@ const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
     await p.click('#kitForm [type=submit]'); assert.equal(await p.locator('#kitSheet[open]').count(), 1, 'sem nome não salva');
     await p.fill('#kitForm [name=nome]', 'Kit Laços'); await p.click('#kitForm [type=submit]'); assert.equal(await p.locator('#kitSheet[open]').count(), 1, 'sem boton não salva');
     await p.click('#kitCores [data-cor="Preto"]');
-    const n = () => p.locator('#kitPalco .kit-boton').count();
-    await p.click('#kitPins button >> nth=0'); assert.equal(await n(), 1); await p.click('#kitPins button >> nth=1'); assert.equal(await n(), 2, 'anda pro próximo furo sozinho');
+    const n = () => p.locator('#kitEscolhidos li').count();
+    await p.click('#kitPins button >> nth=0'); assert.equal(await n(), 1); await p.click('#kitPins button >> nth=1'); assert.equal(await n(), 2, 'vai pra lista');
     await p.fill('#kitLetra', 'm'); await p.click('#kitPorLetra'); assert.equal(await n(), 3);
-    const c = await p.locator('#kitPalco .kit-boton >> nth=0').boundingBox(); await p.mouse.click(c.x + c.width / 2, c.y + c.height / 2); await p.click('#kitTirar'); assert.equal(await n(), 2);
-    assert.match(await p.textContent('#kitPreco'), /R\$/); await p.locator('#kitPalco').scrollIntoViewIfNeeded(); await shot(p, 'kit'); await cabe(p);
+    await p.click('#kitEscolhidos [data-tirar="0"]'); assert.equal(await n(), 2);
+    assert.match(await p.textContent('#kitPreco'), /R\$/); await p.locator('.kit-palco').scrollIntoViewIfNeeded(); await shot(p, 'kit'); await cabe(p);
     await p.click('#kitForm [type=submit]'); await p.waitForSelector('#kitSheet:not([open])', { state: 'attached' });
     assert.equal(await p.locator('#kitList .combo-row').count(), 1);
 
@@ -40,11 +40,11 @@ const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
 
     // site
     await s.goto(U + '?r=' + Date.now()); await s.waitForSelector('#kits li button'); await s.waitForTimeout(900);
-    assert.equal(await s.locator('#pins .placed').count(), 0, 'montador continua abrindo vazio');
+    assert.equal(await s.locator('#escolhidos .esc').count(), 0, 'montador continua abrindo vazio');
     assert.equal((await s.textContent('#avaliacoes b')).trim(), 'Cliente <b>Teste</b>'); assert.equal(await s.locator('#avaliacoes img').count(), 1);
     await s.locator('#kits').scrollIntoViewIfNeeded(); await s.waitForTimeout(700); await shot(s, 'site-kits'); await cabe(s);
     await s.click('#kits li button'); await s.waitForTimeout(900);
-    assert.equal(await s.locator('#pins .placed').count(), 2); assert.match(await s.textContent('#stageBadge'), /Preto/); await shot(s, 'site-kit');
+    assert.equal(await s.locator('#escolhidos .esc').count(), 2); assert.match(await s.textContent('#stageBadge'), /Preto/); await shot(s, 'site-kit');
     await s.click('[data-go="3"]'); await s.waitForTimeout(400); assert.equal(await s.locator('#pedido .pedido__par').count(), 1);
     await s.locator('#avaliacoes').scrollIntoViewIfNeeded(); await s.waitForTimeout(1200); await s.locator('#avaliacoes').screenshot({ path: `${SHOTS}/k-${tag}-site-ava.png` });
 

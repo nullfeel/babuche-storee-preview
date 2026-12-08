@@ -9,26 +9,27 @@ const NS = 'http://www.w3.org/2000/svg';
 
 // a foto que veio com o site é só de exemplo: cada modelo precisa da foto da loja
 export const fotoDeExemplo = m => !m.foto || m.foto.includes('base-3x4');
+// cor à venda sem foto própria: no site ela aparece com a foto do modelo e "cor aproximada"
+export const faltaFotoCor = m => (m.cores || []).some(c => !c.esgotada && !c.foto);
 const juntar = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l.at(-1)}` : l[0]);
 
 // cada passo olha o que está salvo de verdade
 export function passos(d) {
   const l = d.loja, mods = d.modelos.filter(m => m.ativo);
-  const fotos = mods.map(m => m.foto);
   return [
     { ok: !!l.whatsapp, t: 'WhatsApp que recebe os pedidos', go: 'precos', foco: '[name=whatsapp]', dica: 'Escreva o número com DDD e toque em salvar.' },
     { ok: !l.entrega.entregar || l.entrega.bairros.length > 0, t: 'Bairros e valor da entrega', go: 'site', abre: 'entrega', dica: 'Toque em “+ Bairro”, coloque o valor e salve o site.' },
     { ok: l.pagamentos.length > 0, t: 'Formas de pagamento', go: 'site', abre: 'entrega', dica: 'Marque o que você aceita e salve o site.' },
-    { ok: mods.length > 0 && !mods.some(fotoDeExemplo) && new Set(fotos).size === fotos.length, t: 'Foto própria em cada modelo', go: 'precos', foco: '#modelList .mcard', dica: 'Abra cada modelo, suba a foto da babuche lisa, marque os furos e salve.' },
+    { ok: mods.length > 0 && !mods.some(faltaFotoCor), t: 'Foto de cada cor dos modelos', go: 'precos', foco: '#modelList .mcard', dica: 'Abra cada modelo, toque em “Foto” em cada cor e salve.' },
     { ok: !!l.horario, t: 'Horário da loja', go: 'site', abre: 'endereco', dica: 'Escreva o horário e salve o site.' },
     { ok: d.combos.some(c => c.ativo), t: 'Um combo ligado', go: 'precos', foco: '#newCombo', dica: 'Ligue um dos combos prontos ou crie o seu.' },
   ];
 }
 
 export function renderInicio(data, { ir, salvarPausa, abrirModelo }) {
-  const semFoto = data.modelos.filter(m => m.ativo && fotoDeExemplo(m));
+  const semFoto = data.modelos.filter(m => m.ativo && faltaFotoCor(m));
   $('#faltaFoto').hidden = !semFoto.length;
-  if (semFoto.length) $('#faltaFotoTxt').textContent = `${semFoto.length === 1 ? 'Este modelo ainda usa' : 'Estes modelos ainda usam'} uma foto de exemplo: ${juntar(semFoto.map(m => m.nome))}. Tire a foto do par liso, sem botons, num fundo de cor diferente da babuche.`;
+  if (semFoto.length) $('#faltaFotoTxt').textContent = `Falta a foto de alguma cor em: ${juntar(semFoto.map(m => m.nome))}. Abra o modelo e tire a foto de cada cor.`;
   $('#faltaFotoBtn').onclick = () => abrirModelo(semFoto[0]);
   const ps = passos(data), feitos = ps.filter(p => p.ok).length;
   const n = (v, um, varios) => `<b>${v}</b> ${v === 1 ? um : varios}`;

@@ -1,4 +1,4 @@
-// e2e: modelo em etapas, zoom e cópia dos furos, primeiro acesso guiado. node tests/e2e/painel-guia.cjs
+// e2e: modelo em etapas (foto, cores com foto, preço com marca e limite de botons), primeiro acesso guiado. node tests/e2e/painel-guia.cjs
 const { chromium } = require(process.env.HOME + '/SuaVez/automacao/node_modules/playwright-core');
 const assert = require('assert/strict');
 const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
@@ -14,38 +14,24 @@ const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
     // modelo novo: anda pelas etapas e o erro leva à etapa certa
     await p.click('.tabbar [data-go="precos"]'); await p.$$eval('[data-bloco]', l => l.forEach(x => (x.open = true))); await p.click('#newModelo'); await p.waitForTimeout(500);
     const etapa = () => p.getAttribute('.metapas [aria-current=step]', 'data-etapa');
-    assert.equal(await etapa(), '0'); assert.equal(await p.isVisible('#furosBox'), false); await shot('foto'); await cabe();
-    await p.click('[data-etapa="3"]'); await p.click('#modeloForm [type=submit]'); await p.waitForTimeout(200);
+    assert.equal(await etapa(), '0'); assert.equal(await p.locator('#furosBox').count(), 0, 'sem etapa de furos'); await shot('foto'); await cabe();
+    await p.click('[data-etapa="2"]'); await p.click('#modeloForm [type=submit]'); await p.waitForTimeout(200);
     assert.equal(await etapa(), '0', 'sem foto volta pra foto');
     await p.setInputFiles('#modeloFoto', __dirname + '/../../img/modelos/base-3x4.webp');
     await p.waitForFunction(() => document.querySelector('#busy').hidden && !document.querySelector('#modeloPrevia').hidden);
     await p.click('#mProximo'); assert.equal(await etapa(), '1');
-    // copiar furos
-    assert.equal(await p.locator('#furosBox .furo').count(), 0);
-    await p.selectOption('[data-copiar]', 'tradicional'); await p.waitForTimeout(200);
-    assert.equal(await p.locator('#furosBox .furo').count(), 18, 'furos copiados');
-    const pos = () => p.getAttribute('#furosBox .furo >> nth=0', 'transform');
-    const a = await pos(); await p.click('[data-todos] summary'); await p.click('[data-mover="1,0"]'); assert.notEqual(await pos(), a, 'move todos'); await p.click('[data-mover="-1,0"]'); assert.equal(await pos(), a);
-    // zoom: bolinhas se separam, arrastar o fundo passeia e não cria furo
-    const larg = () => p.evaluate(() => document.querySelector('#furosBox svg').getBoundingClientRect().width);
-    const w1 = await larg(); await shot('furos1'); await p.click('[data-zoom="1"]'); await p.click('[data-zoom="1"]'); await p.waitForTimeout(250);
-    assert.ok(await larg() > w1 * 2.5, 'zoom 3x'); await shot('furos3'); await cabe();
-    const cx = await p.locator('#furosBox .furos').boundingBox(), rol = () => p.evaluate(() => document.querySelector('#furosBox .furos').scrollLeft), r0 = await rol();
-    await p.evaluate(() => { const w = document.querySelector('#furosBox .furos'); w.scrollTop = 0; });
-    await p.mouse.move(cx.x + 60, cx.y + 14); await p.mouse.down(); await p.mouse.move(cx.x + 20, cx.y + 14, { steps: 5 }); await p.mouse.up();
-    assert.ok(Math.abs(await rol() - r0 - 40) < 12, 'arrastar passeia'); assert.equal(await p.locator('#furosBox .furo').count(), 18);
-    // tocar no meio de uma bolinha seleciona ela, mesmo com vizinhas
-    await p.evaluate(() => { const w = document.querySelector('#furosBox .furos'), f = w.querySelectorAll('.furo circle')[13].getBoundingClientRect(), r = w.getBoundingClientRect(); w.scrollLeft += f.x - r.x - r.width / 2; w.scrollTop += f.y - r.y - r.height / 2; });
-    const f = await p.locator('#furosBox .furo >> nth=13').locator('circle').last().boundingBox(); await p.mouse.click(f.x + f.width / 2, f.y + f.height / 2);
-    assert.equal(await p.getAttribute('#furosBox .furo.is-sel', 'data-i'), '13');
-    await p.click('[data-apagar]'); assert.equal(await p.locator('#furosBox .furo').count(), 17);
-    await p.click('[data-desfazer]'); assert.equal(await p.locator('#furosBox .furo').count(), 18, 'desfazer');
-    aceita = false; await p.selectOption('[data-copiar]', 'plataforma'); assert.equal(await p.inputValue('[data-copiar]'), ''); aceita = true;
+    // cores: a foto da cor fica com o fundo, do jeito que foi tirada
+    await shot('cores'); await cabe();
+    await p.setInputFiles('.cor-row [data-cor-foto] >> nth=0', __dirname + '/../../img/b04.jpg');
+    await p.waitForFunction(() => document.querySelector('#busy').hidden && document.querySelector('.cor-row .cor-foto img'));
     await p.click('#mProximo'); assert.equal(await etapa(), '2'); await shot('preco'); await cabe();
-    await p.click('#mProximo'); await shot('cores'); await cabe();
+    assert.equal(await p.inputValue('#modeloForm [name=maxBotons]'), '12');
+    await p.fill('#modeloForm [name=maxBotons]', '10'); await p.fill('#modeloForm [name=marca]', 'Kenner');
     await p.click('#modeloForm [type=submit]'); await p.waitForTimeout(200); assert.equal(await etapa(), '2', 'sem nome volta pro nome');
     await p.fill('#modeloForm [name=nome]', 'Teste'); await p.click('#modeloForm [type=submit]'); await p.waitForSelector('#modeloSheet:not([open])', { state: 'attached' });
-    assert.equal(await p.locator('#modelList .mcard:has-text("18 furos")').count(), 4);
+    assert.equal(await p.locator('#modelList .mcard:has-text("Kenner · 1 cores · 1 com foto")').count(), 1);
+    const novo = await p.evaluate(() => new Promise(ok => { const q = indexedDB.open('babuche-demo', 1); q.onsuccess = () => { const g = q.result.transaction('kv').objectStore('kv').get('catalogo'); g.onsuccess = () => ok(g.result.modelos.find(m => m.nome === 'Teste')); }; }));
+    assert.equal(novo.maxBotons, 10); assert.equal(novo.marca, 'Kenner'); assert.equal(novo.tingir, false, 'foto com fundo não é pintada'); assert.match(novo.cores[0].foto, /^data:image/);
 
     // guia
     await p.click('.tabbar [data-go="inicio"]'); assert.match(await p.textContent('#guiaComecar'), /Começar/);

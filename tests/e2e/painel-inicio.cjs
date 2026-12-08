@@ -32,7 +32,7 @@ const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
     await p.click('[data-selecionar=pins]'); await p.click('#pinGrid .card >> nth=0'); await p.click('[data-lote=esconder]'); await p.waitForTimeout(400);
     assert.equal(await p.locator('#pinGrid .card.is-off').count(), 1); assert.equal(await p.isVisible('#lote'), false);
     // duplicar modelo
-    await p.click('.tabbar [data-go="precos"]'); await p.$$eval('[data-bloco]', l => l.forEach(x => (x.open = true))); await p.click('#modelList .mcard >> nth=0'); await p.click('[data-etapa="3"]'); await p.click('#duplicarModelo'); await p.waitForTimeout(400);
+    await p.click('.tabbar [data-go="precos"]'); await p.$$eval('[data-bloco]', l => l.forEach(x => (x.open = true))); await p.click('#modelList .mcard >> nth=0'); await p.click('[data-etapa="2"]'); await p.click('#duplicarModelo'); await p.waitForTimeout(400);
     assert.match(await p.inputValue('#modeloForm [name=nome]'), /cópia/); await p.click('#modeloSheet [data-close]'); assert.equal(await p.locator('#modelList .mcard').count(), 4);
     // cores e saudação
     await p.click('.tabbar [data-go="inicio"]'); await p.click('[data-atalho=cores]'); await p.waitForTimeout(tag === 'd' ? 2500 : 300);

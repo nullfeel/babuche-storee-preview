@@ -1,4 +1,4 @@
-// e2e do painel: modelos (cor, preço, furo) e combos, refletindo no site. node tests/e2e/painel-modelos.cjs
+// e2e do painel: modelos (cor, preço, marca, limite de botons) e combos, refletindo no site e no catálogo. node tests/e2e/painel-modelos.cjs
 const { chromium } = require(process.env.HOME + '/SuaVez/automacao/node_modules/playwright-core');
 const assert = require('assert/strict');
 const SHOTS = process.env.SHOTS || '/tmp';
@@ -28,19 +28,13 @@ const SHOTS = process.env.SHOTS || '/tmp';
   await p.waitForSelector('#comboSheet:not([open])', { state: 'attached' });
   assert.ok(await p.locator('.combo-row:has-text("2 Tradicional por R$90")').count());
 
-  // modelo: preço, cor nova e um furo novo
+  // modelo: preço, marca, limite de botons e cor nova
   await p.click('#modelList .mcard[data-id="tradicional"]');
-  await p.click('[data-etapa="2"]'); await p.fill('#modeloForm [name=preco]', '60'); await p.click('[data-etapa="3"]');
+  await p.click('[data-etapa="2"]'); await p.fill('#modeloForm [name=preco]', '60'); await p.fill('#modeloForm [name=marca]', 'Kenner'); await p.fill('#modeloForm [name=maxBotons]', '5'); await p.click('[data-etapa="1"]');
   await p.click('#addCor');
   const row = p.locator('.cor-row').last();
   await row.locator('[name=corNome]').fill('Amarelo');
   await row.locator('[name=corHex]').evaluate(i => { i.value = '#ffe066'; i.dispatchEvent(new Event('input', { bubbles: true })); });
-  await p.click('[data-etapa="1"]');
-  const antes = await p.locator('#furosBox .furo').count();
-  const svgL = p.locator('#furosBox svg'); await svgL.scrollIntoViewIfNeeded();
-  const box = await svgL.boundingBox();
-  await svgL.click({ position: { x: box.width * .5, y: box.height * .12 } });
-  assert.equal(await p.locator('#furosBox .furo').count(), antes + 1);
   await p.screenshot({ path: `${SHOTS}/p-modelo.png`, fullPage: false });
   await p.click('#modeloForm [type=submit]');
   await p.waitForSelector('#modeloSheet:not([open])', { state: 'attached' });
@@ -56,7 +50,7 @@ const SHOTS = process.env.SHOTS || '/tmp';
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'painel sem rolagem lateral');
   assert.ok(await p.evaluate(() => [...document.querySelectorAll('.combo-row')].every(r => r.scrollWidth <= r.clientWidth + 1)), 'combo cabe no cartão');
   await p.click('#modelList .mcard[data-id="plataforma"]');
-  await p.click('[data-etapa="3"]'); await p.click('#apagarModelo');
+  await p.click('[data-etapa="2"]'); await p.click('#apagarModelo');
   await p.waitForSelector('#modeloSheet:not([open])', { state: 'attached' });
   assert.equal(await p.locator('.combo-row:has-text("especialíssima")').count(), 0, 'combo do modelo apagado saiu');
   assert.ok(await p.locator('.combo-row:has-text("2 Tradicional por R$90")').count(), 'outros combos ficam');
@@ -68,6 +62,8 @@ const SHOTS = process.env.SHOTS || '/tmp';
   assert.ok(await s.locator('#swatches .swatch:has-text("Amarelo")').count(), 'cor nova no site');
   await s.click('#wizNext'); await s.click('#clear'); await s.waitForTimeout(900);
   assert.equal((await s.textContent('#total')).replace(/\s/g, ' '), 'R$ 60,00');
+  assert.match(await s.textContent('#stageCount'), /0 de 5 botons/, 'limite do painel');
+  assert.match(await s.textContent('#catLista .catc:has-text("Amarelo")'), /Kenner/, 'cor nova e marca no catálogo');
   await s.click('[data-go="3"]'); await s.click('#outroPar'); await s.click('[data-go="3"]'); await s.waitForTimeout(500);
   assert.match(await s.textContent('#combosAplicados'), /2 Tradicional por R\$90/);
   assert.deepEqual(errs, []);

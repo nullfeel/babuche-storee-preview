@@ -4,7 +4,7 @@ import { calcularPedido, descreverCombo, ALVO_BOTON, GRADES, definirGrades } fro
 import { iniciarSite, preencherSite } from './site.js';
 import { renderInicio, fotoDeExemplo } from './inicio.js';
 import { iniciarLote, pintarLote, sairLote, tocou } from './lote.js';
-import { abrirFuros } from './furos.js';
+import { maxBotons } from '../catalogo.js';
 import { iniciarGuia } from './guia.js';
 import { iniciarKits, renderKits } from './kits.js';
 import { iniciarAvaliacoes, renderAvaliacoes } from './avaliacoes.js';
@@ -162,7 +162,7 @@ const W = 640; // tamanho de trabalho do recorte
 
 const TIP = {
   pins: `<svg viewBox="0 0 88 88" aria-hidden="true"><rect x="6" y="16" width="76" height="60" rx="8" fill="#fff" stroke="#3A1D2C" stroke-width="3" transform="rotate(-6 44 46)"/><circle cx="44" cy="45" r="17" fill="#FF8DBB" stroke="#3A1D2C" stroke-width="3"/><circle cx="38" cy="42" r="2.6" fill="#3A1D2C"/><circle cx="50" cy="42" r="2.6" fill="#3A1D2C"/><path d="M38 50c3 3 9 3 12 0" stroke="#3A1D2C" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M66 10l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#FFE07A" stroke="#3A1D2C" stroke-width="2"/></svg>
-    <div><b>Boton em cima de uma folha</b><p>Coloque numa folha lisa (branca é a melhor), bem perto da câmera e sem sombra forte. O fundo sai sozinho.</p></div>`,
+    <div><b>Boton em cima de uma folha</b><p>Bem perto da câmera e com boa luz. A foto fica do jeito que você tirou; se quiser, dá pra tirar o fundo no passo seguinte.</p></div>`,
   posts: `<svg viewBox="0 0 88 88" aria-hidden="true"><rect x="8" y="8" width="72" height="72" rx="14" fill="#fff" stroke="#3A1D2C" stroke-width="3"/><path d="M20 60c0-12 8-20 22-20h10c10 0 16 6 16 14v6z" fill="#FF8DBB" stroke="#3A1D2C" stroke-width="3" stroke-linejoin="round"/><circle cx="44" cy="50" r="3" fill="#3A1D2C"/><circle cx="54" cy="48" r="3" fill="#3A1D2C"/></svg>
     <div><b>Foto da babuche pronta</b><p>Fica quadrada no site. Pode usar a mesma foto do Instagram.</p></div>`,
 };
@@ -315,7 +315,7 @@ $('#cropOk').addEventListener('click', async () => {
   }
   const c = cropTo(W);
   ed.src = c.getContext('2d').getImageData(0, 0, W, W);
-  setMode('auto');
+  setMode('none'); // a foto fica como foi tirada; recortar é opcional
   goStep('fundo');
 });
 
@@ -483,14 +483,14 @@ function renderModelos() {
       ${fotoDeExemplo(m) ? '<span class="selo-foto">Falta a sua foto</span>' : ''}
       <span class="card__name">${esc(m.nome)}</span>
       <span class="card__meta">${brl(m.preco)}${typeof m.precoInfantil === 'number' ? ` · infantil ${brl(m.precoInfantil)}` : ''}</span>
-      <span class="card__meta">${(m.cores || []).length} cores · ${(m.furos || []).length} furos</span>
+      <span class="card__meta">${m.marca ? `${esc(m.marca)} · ` : ''}${(m.cores || []).length} cores · ${(m.cores || []).filter(c => c.foto).length} com foto</span>
     </button></li>`).join('')
     : '<li class="empty">Nenhum modelo. Toque em “Novo”.</li>';
   $$('#modelList .mcard').forEach(c => c.addEventListener('click', () => abrirModelo(data.modelos.find(m => m.id === c.dataset.id))));
 }
 
 const msheet = $('#modeloSheet'), mform = $('#modeloForm');
-let em = null, furosUI = null;
+let em = null;
 $$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 [msheet, $('#comboSheet'), $('#lotePrecoDlg')].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
@@ -506,11 +506,14 @@ function abrirModelo(m = null) {
   renderEsg();
   mform.ativo.checked = em.ativo !== false;
   mform.tingir.checked = em.tingir !== false;
+  $('#tingirBox').hidden = em.tingir === false || !em.foto;
+  mform.marca.value = em.marca || '';
+  mform.maxBotons.value = em.maxBotons || (m ? maxBotons(em) : 12);
   $('#modeloOrder').hidden = !m;
   $('#apagarModelo').hidden = $('#duplicarModelo').hidden = !m;
   $('#modeloFotoTxt').textContent = em.foto ? 'Trocar a foto do modelo' : 'Subir a foto do modelo';
   renderCores();
-  montarFuros();
+  mostrarCapa();
   irEtapa(0);
   msheet.showModal();
 }
@@ -524,13 +527,13 @@ function renderEsg() {
 }
 $$('[name=grade]', mform).forEach(c => c.addEventListener('change', renderEsg));
 
-// etapas: Foto, Furos, Preço, Cores
+// etapas: Foto, Cores, Preço
 let etapaM = 0;
 function irEtapa(n) {
-  etapaM = Math.max(0, Math.min(3, n));
+  etapaM = Math.max(0, Math.min(2, n));
   $$('[data-passo-modelo]', mform).forEach(x => (x.hidden = +x.dataset.passoModelo !== etapaM));
   $$('[data-etapa]', mform).forEach(b => (+b.dataset.etapa === etapaM ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
-  $('#mProximo').hidden = etapaM === 3;
+  $('#mProximo').hidden = etapaM === 2;
   msheet.scrollTop = 0;
 }
 $$('[data-etapa]', mform).forEach(b => b.addEventListener('click', () => irEtapa(+b.dataset.etapa)));
@@ -538,11 +541,7 @@ $('#mProximo').addEventListener('click', () => irEtapa(etapaM + 1));
 // Enter num campo não salva o modelo pela metade
 mform.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox]):not([type=file])')) { e.preventDefault(); e.target.blur(); } });
 
-function montarFuros() {
-  furosUI?.destruir();
-  const amostras = data.pins.filter(p => p.ativo).slice(0, 8).map(p => S.fotoUrl(p.foto));
-  const outros = (data.modelos || []).filter(m => m.id !== em.id && m.furos?.length);
-  furosUI = abrirFuros($('#furosBox'), em, () => {}, { amostras, outros, avisar: toast });
+function mostrarCapa() {
   $('#fotoExemplo').hidden = !em.foto || !fotoDeExemplo(em);
   const pv = $('#modeloPrevia'); pv.hidden = !em.foto; if (em.foto) pv.src = S.fotoUrl(em.foto);
 }
@@ -572,40 +571,27 @@ function renderCores() {
 }
 $('#addCor').addEventListener('click', () => { em.cores.push({ nome: '', hex: '#FFE07A' }); renderCores(); $$('#corList [name=corNome]').at(-1).focus(); });
 
-// foto do modelo: até 1400px de largura, com o fundo tirado; se o recorte sobrar pouco, fica a foto inteira
+// foto do modelo e das cores: até 1400px de largura, do jeito que foi tirada (com o fundo)
 async function prepararFotoModelo(file) {
   const img = await loadImage(file);
   const k = Math.min(1, 1400 / img.width), w = Math.round(img.width * k), h = Math.round(img.height * k);
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, w, h);
-  const id = g.getImageData(0, 0, w, h);
-  // foto que já vem recortada (PNG sem fundo): usa o recorte dela
-  let vazios = 0; for (let i = 3; i < id.data.length; i += 4) if (id.data[i] < 20) vazios++;
-  const recortada = vazios > w * h * 0.05;
-  const mask = recortada ? Uint8Array.from({ length: w * h }, (_, i) => (id.data[i * 4 + 3] >= 20 ? 1 : 0)) : autoMask(id.data, w, h, 40, 0.25).mask;
-  const bb = bbox(mask, w, h);
-  let out = c, semFundo = false;
-  if (bb && bb.w * bb.h > w * h * 0.1) {
-    if (!recortada) g.putImageData(new ImageData(applyMask(id.data, w, h, mask), w, h), 0, 0);
-    out = document.createElement('canvas'); out.width = bb.w; out.height = bb.h;
-    out.getContext('2d').drawImage(c, bb.x, bb.y, bb.w, bb.h, 0, 0, bb.w, bb.h);
-    semFundo = true;
-  }
-  let blob = await toBlob(out, 'image/webp', 0.88);
-  if (!blob || blob.type !== 'image/webp') blob = await toBlob(out, 'image/png');
-  return { blob, aspecto: Math.round(out.width / out.height * 10000) / 10000, semFundo };
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, w, h);
+  let blob = await toBlob(c, 'image/webp', 0.88);
+  if (!blob || blob.type !== 'image/webp') blob = await toBlob(c, 'image/jpeg', 0.88);
+  return { blob, aspecto: Math.round(w / h * 10000) / 10000 };
 }
 $('#modeloFoto').addEventListener('change', async e => {
   const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
-  busy('Tirando o fundo…');
+  busy('Preparando a foto…');
   try {
     const r = await prepararFotoModelo(f);
     em._fotoBlob = r.blob; em.aspecto = r.aspecto;
     em.foto = URL.createObjectURL(r.blob); // só pra prévia; troca pela url salva ao salvar
-    mform.tingir.checked = r.semFundo;
-    if (em.furos.length && !confirm('Foto nova: apagar os furos marcados na foto antiga?')) { /* mantém */ } else em.furos = [];
-    busy(); montarFuros(); $('#modeloFotoTxt').textContent = 'Trocar a foto do modelo';
-    toast(r.semFundo ? 'Pronto! Na próxima etapa, marque os furos.' : 'Não consegui tirar o fundo; a foto fica inteira.');
+    // foto com fundo não dá pra pintar; os furos da foto antiga não valem mais
+    mform.tingir.checked = false; $('#tingirBox').hidden = true; em.furos = [];
+    busy(); mostrarCapa(); $('#modeloFotoTxt').textContent = 'Trocar a foto do modelo';
+    toast('Foto pronta! Agora coloque a foto de cada cor.');
   } catch (err) { fail(err, 'abrir essa foto'); }
 });
 
@@ -615,17 +601,22 @@ mform.addEventListener('submit', async e => {
   const preco = Number(String(mform.preco.value).replace(',', '.'));
   const pi = String(mform.precoInfantil.value).trim();
   const grades = $$('[name=grade]:checked', mform).map(c => c.value);
-  if (!em.foto) { irEtapa(0); toast('Falta a foto do modelo.'); return; }
+  if (!em.foto && !em.cores.some(c => c.foto || c._fotoBlob)) { irEtapa(0); toast('Falta a foto do modelo.'); return; }
+  const maxB = Math.round(Number(mform.maxBotons.value));
+  if (!(maxB >= 1)) { irEtapa(2); toast('Diga quantos botons cabem no par.'); mform.maxBotons.focus(); return; }
   if (!nome) { irEtapa(2); toast('Dê um nome ao modelo.'); mform.nome.focus(); return; }
   if (!(preco >= 0) || mform.preco.value === '') { irEtapa(2); toast('Coloque o preço do par.'); mform.preco.focus(); return; }
   if (!grades.length) { irEtapa(2); toast('Marque pelo menos uma numeração.'); return; }
-  if (em.cores.some(c => !c.nome.trim())) { irEtapa(3); toast('Dê um nome pra cada cor.'); return; }
-  if (em.cores.every(c => c.esgotada)) { irEtapa(3); toast('Deixe pelo menos uma cor, ou desligue “Mostrar no site”.'); return; }
+  if (em.cores.some(c => !c.nome.trim())) { irEtapa(1); toast('Dê um nome pra cada cor.'); return; }
+  if (em.cores.every(c => c.esgotada)) { irEtapa(1); toast('Deixe pelo menos uma cor, ou desligue “Mostrar no site”.'); return; }
   busy('Salvando…');
   try {
-    const m = { ...em, nome, preco, precoInfantil: pi === '' ? null : Number(pi.replace(',', '.')), grades, ativo: mform.ativo.checked, tingir: mform.tingir.checked };
+    const m = { ...em, nome, preco, precoInfantil: pi === '' ? null : Number(pi.replace(',', '.')), grades, ativo: mform.ativo.checked, tingir: mform.tingir.checked, marca: mform.marca.value.trim(), maxBotons: maxB };
+    if (!m.marca) delete m.marca;
     if (m._fotoBlob) { m.foto = await S.uploadFoto(m._fotoBlob, 'modelos'); m.mini = null; }
     m.cores = await Promise.all(m.cores.map(async c => { const x = { nome: c.nome.trim(), hex: c.hex }; if (c.esgotada) x.esgotada = true; if (c._fotoBlob) x.foto = await S.uploadFoto(c._fotoBlob, 'modelos'); else if (c.foto) x.foto = c.foto; return x; }));
+    // sem foto de capa: usa a da primeira cor que tem foto
+    if (!m.foto || m.foto.startsWith('blob:')) m.foto = m.cores.find(c => c.foto)?.foto || m.foto;
     for (const k of Object.keys(m)) if (k.startsWith('_')) delete m[k];
     if (!m.mini) delete m.mini;
     const list = [...(data.modelos || [])];

@@ -76,6 +76,7 @@
       <span class="brand__name">Babuche<br>Storee</span>
     </a>
     <nav class="nav__links" aria-label="Seções">
+      <a href="#catalogo">Catálogo</a>
       <a href="#monte">Monte a sua</a>
       <a href="#vitrine">Vitrine</a>
       <a href="#precos">Preços</a>
@@ -86,6 +87,7 @@
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mmenu" aria-label="Abrir menu"><span></span><span></span><span></span></button>
   </div>
   <nav class="mmenu" id="mmenu" aria-label="Menu">
+    <a href="#catalogo">Catálogo</a>
     <a href="#monte">Monte a sua</a>
     <a href="#vitrine">Vitrine</a>
     <a href="#precos">Preços</a>
@@ -97,7 +99,7 @@
 
 <main>
   <!-- ====== HERO ====== -->
-  <section class="hero" aria-labelledby="h1" style="--next: var(--pink)">
+  <section class="hero" aria-labelledby="h1" style="--next: var(--cream)">
     <svg class="cloud c1" viewBox="0 0 120 64" aria-hidden="true"><use href="#nuvem"/></svg>
     <svg class="cloud c2" viewBox="0 0 120 64" aria-hidden="true"><use href="#nuvem"/></svg>
     <svg class="cloud c3" viewBox="0 0 120 64" aria-hidden="true"><use href="#nuvem"/></svg>
@@ -111,7 +113,7 @@
         <p class="hero__sub" data-t="sub">Escolha a cor, os botons e até a inicial de quem vai ganhar. Babuche a partir de <b data-preco="babuche">R$&nbsp;55</b>, para adultos e crianças.</p>
         <div class="hero__actions">
           <a class="btn btn--pink btn--big" data-t="botao1" href="#monte">Montar a minha</a>
-          <a class="btn btn--white btn--big" data-t="botao2" href="#vitrine">Ver as prontas</a>
+          <a class="btn btn--white btn--big" data-t="botao2" href="#catalogo">Ver o catálogo</a>
         </div>
       </div>
 
@@ -156,13 +158,28 @@
     <svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46C120 16 240 16 360 46S600 76 720 46 960 16 1080 46 1320 76 1440 46V90H0Z" fill="var(--next)"/><path d="M0 46C120 16 240 16 360 46S600 76 720 46 960 16 1080 46 1320 76 1440 46" fill="none" stroke="#3A1D2C" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>
   </section>
 
+  <!-- ====== CATÁLOGO ====== -->
+  <section class="catalogo" id="catalogo" aria-labelledby="cat-h" style="--next: var(--pink)">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Catálogo</p>
+        <h2 id="cat-h" class="toon toon--white" data-t="catTitulo">Escolha a sua babuche</h2>
+        <p data-t="catTexto">Cada cor com a foto de verdade. Toque na que gostar e escolha os botons: a loja monta e te manda a foto pra aprovar.</p>
+      </div>
+      <div class="filters" id="catFiltros" role="group" aria-label="Filtrar o catálogo" hidden></div>
+      <ul class="cat" id="catLista"></ul>
+      <button type="button" class="btn btn--white cat__mais" id="catMais" hidden>Ver todas as cores</button>
+    </div>
+    <svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50C200 20 400 80 720 50S1240 20 1440 50V90H0Z" fill="var(--next)"/><path d="M0 50C200 20 400 80 720 50S1240 20 1440 50" fill="none" stroke="#3A1D2C" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>
+  </section>
+
   <!-- ====== MONTADOR ====== -->
   <section class="builder" id="monte" aria-labelledby="monte-h" style="--next: var(--butter)">
     <div class="wrap">
       <div class="head">
         <p class="label">Montador</p>
         <h2 id="monte-h" class="toon toon--white" data-t="monTitulo">Monte a sua babuche</h2>
-        <p data-t="monTexto">Escolha o modelo e a cor, coloque os botons, diga o número e pronto. Dá pra montar vários pares no mesmo pedido, e ele vai direto pro WhatsApp da loja.</p>
+        <p data-t="monTexto">Escolha o modelo e a cor, os botons e o número. O pedido vai pro WhatsApp da loja, que monta do jeito dela e te manda a foto pra aprovar.</p>
       </div>
 
       <div class="builder__grid">
@@ -171,10 +188,8 @@
             <span class="chip" id="stageBadge">Tradicional · Rosa</span>
             <span class="chip chip--ink" id="stageCount">6 botons</span>
           </div>
-          <svg id="pair" viewBox="0 0 460 440" role="img" aria-label="Prévia do par de babuches"><g id="shoes"></g></svg>
-          <div class="stage__acao" id="stageAcao" hidden aria-live="polite"><span id="stageAcaoTxt"></span><button type="button" class="btn btn--white" id="stageTirar" hidden>Tirar</button><button type="button" class="stage__x" id="stageCancelar" aria-label="Cancelar">&times;</button></div>
-          <div class="verpe" id="verPe" role="group" aria-label="Ver de perto" hidden><button type="button" data-pe="0" aria-pressed="false">Pé esquerdo</button><button type="button" data-pe="" aria-pressed="true">Os dois</button><button type="button" data-pe="1" aria-pressed="false">Pé direito</button></div>
-          <button type="button" class="stage__exemplo" id="verExemplo" hidden>Ver um exemplo com botons</button>
+          <figure class="stage__foto"><img id="stageFoto" alt="Babuche na cor escolhida"><figcaption id="stageAprox" hidden>Cor aproximada</figcaption></figure>
+          <ul class="escolhidos" id="escolhidos" aria-label="Botons escolhidos" aria-live="polite"></ul>
           <button type="button" class="stage__exemplo stage__exemplo--cont" id="continuar" hidden>Continuar de onde parei</button>
 
         </div>
@@ -197,8 +212,7 @@
 
           <section class="wiz__step" data-step="1" aria-labelledby="q1" hidden>
             <h3 class="wiz__q" id="q1">Escolha os botons</h3>
-            <p class="wiz__tip"><b>Primeiro toque no furo da babuche</b> onde quer o boton, depois escolha o boton aqui embaixo. A maioria coloca 3 em cada pé.</p>
-            <p class="wiz__warn" id="semFuros" hidden>Este modelo ainda não tem furos marcados. Pode seguir sem botons, ou falar com a loja no WhatsApp.</p>
+            <p class="wiz__tip">Toque nos botons que você quer; tocar de novo põe mais um igual. <b>A loja monta do jeito dela</b> e te manda a foto pra aprovar antes.</p>
             <div class="tabs" role="tablist" aria-label="Tipos de boton" id="tabs"></div>
             <input type="search" class="busca" id="buscaBoton" placeholder="Buscar boton (ex.: Minnie)" aria-label="Buscar boton pelo nome" enterkeyhint="search" hidden>
             <div class="tray" id="tray"></div>
@@ -248,11 +262,6 @@
               Enviar pedido no WhatsApp
             </a>
             <p class="wiz__fine" id="sendNote">O pedido vai pronto pro WhatsApp da loja. Lá, é só tocar em enviar.</p>
-            <button type="button" class="btn btn--white wiz__foto" id="fotoPedido">
-              <svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>
-              Enviar com a foto junto
-            </button>
-            <p class="wiz__fine" id="fotoNote">Manda a foto e o pedido de uma vez. Escolha o WhatsApp e a conversa da loja.</p>
           </section>
 
           <div class="wiz__bar">
@@ -480,13 +489,7 @@
 
 <a class="phonebar btn btn--green" data-link="wpp" href="https://wa.me/message/SSOZRCM6Q7IFG1" target="_blank" rel="noopener">Chamar no WhatsApp</a>
 <div class="shared" id="shared" hidden><b id="sharedTxt">Par montado no site</b><button type="button" id="sharedX">Montar o meu</button></div>
-<dialog class="verped" id="verPedido" aria-labelledby="verTitulo">
-  <div class="verped__bar"><h2 id="verTitulo">Pedido montado</h2><button type="button" class="btn btn--white" id="verFechar">Fechar</button></div>
-  <img id="verFoto" alt="Foto da montagem do pedido">
-  <p id="verMsg">Montando a foto…</p>
-</dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="ghost" id="ghost" aria-hidden="true"></div>
 
 <script src="lib/gsap.min.js"></script>
 <script src="lib/ScrollTrigger.min.js"></script>

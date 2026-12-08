@@ -1,5 +1,10 @@
-// Pares do pedido: ordem automática dos furos, link de compartilhar (v2, e o v1 antigo) e limpeza contra o catálogo.
+// Pares do pedido: botons em lista (a loja monta do jeito dela), link do pedido (v3; abre ainda os v2 e v1 antigos) e limpeza contra o catálogo.
 import { GRADES } from './preco.js';
+import { maxBotons } from './catalogo.js';
+
+// os botons de um par ficam em { 0: item, 1: item, … }
+export const listaDe = botons => Object.keys(botons || {}).map(Number).sort((a, b) => a - b).map(k => botons[k]);
+export const comLista = l => Object.fromEntries(l.map((b, k) => [k, b]));
 
 // ordem em que o desenho antigo (14 furos por pé) enchia os furos; serve para abrir links v1
 export const LEGADO_ORDEM = [3, 6, 7, 10, 2, 4, 5, 8, 9, 11, 0, 1, 12, 13];
@@ -34,13 +39,10 @@ const dec = t => JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, '+').
 const itemDe = v => (String(v).startsWith('#') ? { kind: 'letter', char: String(v).slice(1, 2) } : { kind: 'pin', id: String(v) });
 const valorDe = b => (b.kind === 'letter' ? '#' + b.char : b.id);
 
-// furos com id fixo (marcados no painel) vão pelo id, assim apagar um furo não muda os outros de lugar
+// links v2 guardavam o furo de cada boton (pelo id do furo, ou pela posição)
 const furosDe = (cat, modelo) => cat?.modelos?.find(m => m.id === modelo)?.furos || [];
-export function codificar(pedido, cat) {
-  return enc({ v: 2, a: pedido.atual, i: pedido.pares.map(p => {
-    const furos = furosDe(cat, p.modelo);
-    return [p.modelo, p.cor, p.tamanho, Object.entries(p.botons).map(([f, b]) => [furos[+f]?.id ?? +f, valorDe(b)])];
-  }) });
+export function codificar(pedido) {
+  return enc({ v: 3, a: pedido.atual, i: pedido.pares.map(p => [p.modelo, p.cor, p.tamanho, listaDe(p.botons).map(valorDe)]) });
 }
 
 // link antigo: um par repetido q vezes, no modelo Tradicional, cor pelo índice das 8 cores de antes
@@ -58,19 +60,22 @@ function deV1(d, cat) {
   const cor = m.cores?.[d.c]?.nome ?? m.cores?.[0]?.nome ?? '';
   const q = Math.max(1, Math.min(6, d.q || 1));
   const s = Array.isArray(d.s) ? d.s : [];
-  return { pares: [...Array(q).keys()].map(i => ({ modelo: m.id, cor, tamanho: s[i] || '', botons: { ...botons } })), atual: 0 };
+  return { pares: [...Array(q).keys()].map(i => ({ modelo: m.id, cor, tamanho: s[i] || '', botons: comLista(listaDe(botons)) })), atual: 0 };
 }
 
 export function decodificar(texto, cat) {
   let d;
   try { d = dec(texto); } catch { return null; }
   if (d && Array.isArray(d.p)) return deV1(d, cat);
-  if (!d || d.v !== 2 || !Array.isArray(d.i)) return null;
+  if (!d || ![2, 3].includes(d.v) || !Array.isArray(d.i)) return null;
   return {
     pares: d.i.map(([modelo, cor, tamanho, bs]) => {
+      if (d.v === 3) return { modelo, cor, tamanho: tamanho || '', botons: comLista((bs || []).map(itemDe)) };
+      // v2: cada boton num furo; vira lista na ordem dos furos
       const furos = furosDe(cat, modelo);
       const idx = f => (typeof f === 'string' ? furos.findIndex(x => x.id === f) : f);
-      return { modelo, cor, tamanho: tamanho || '', botons: Object.fromEntries((bs || []).map(([f, v]) => [idx(f), itemDe(v)]).filter(([k]) => k >= 0)) };
+      const porFuro = Object.fromEntries((bs || []).map(([f, v]) => [idx(f), itemDe(v)]).filter(([k]) => k >= 0));
+      return { modelo, cor, tamanho: tamanho || '', botons: comLista(listaDe(porFuro)) };
     }),
     atual: d.a || 0,
   };
@@ -81,7 +86,7 @@ export function limpar(pedido, cat) {
   const pares = (pedido?.pares || []).filter(p => modelos.has(p.modelo)).map(p => {
     const m = modelos.get(p.modelo);
     const cor = m.cores?.some(c => c.nome === p.cor) ? p.cor : (m.cores?.[0]?.nome ?? '');
-    const botons = Object.fromEntries(Object.entries(p.botons || {}).filter(([f, b]) => +f < (m.furos?.length || 0) && (b.kind === 'letter' || cat.pins[b.id])));
+    const botons = comLista(listaDe(p.botons).filter(b => b && (b.kind === 'letter' || cat.pins[b.id])).slice(0, maxBotons(m)));
     const t = p.tamanho || '';
     const tamanho = t && t !== '?' && (m.esgotados?.includes(t) || (m.grades?.length && !m.grades.some(g => GRADES[g]?.includes(t)))) ? '' : t;
     return { modelo: p.modelo, cor, tamanho, botons };

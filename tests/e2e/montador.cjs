@@ -14,12 +14,7 @@ async function prepara(p, ativos) {
   }, ativos);
 }
 const next = p => p.click('#wizNext');
-async function tocaFuro(p, tag, k) {
-  const b = await p.locator('#pair .alvo').nth(k).boundingBox();
-  const x = b.x + b.width / 2, y = b.y + b.height / 2;
-  if (tag === 'm') await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
-  await p.waitForTimeout(250);
-}
+const escolhidos = p => p.locator('#escolhidos .esc').count();
 
 async function fluxo(p, tag) {
   await prepara(p, ['c-emb3']);
@@ -31,8 +26,8 @@ async function fluxo(p, tag) {
   await next(p);
   await p.click('#clear');
   const pins = p.locator('#tray .pinbtn');
-  for (let k = 0; k < 3; k++) { await tocaFuro(p, tag, k * 3); await pins.nth(k).click(); }
-  assert.equal(await p.locator('#pins .placed').count(), 3);
+  for (let k = 0; k < 3; k++) await pins.nth(k).click();
+  assert.equal(await escolhidos(p), 3);
   await p.screenshot({ path: `${SHOTS}/m-${tag}-2.png` });
   await next(p);
   await p.click('.szc[data-v="37/38"]');
@@ -48,6 +43,7 @@ async function fluxo(p, tag) {
   assert.equal((await p.textContent('#total')).replace(/\s/g, ' '), 'R$ 135,00');
   const msg = await p.evaluate(() => document.querySelector('#send')._msg);
   assert.match(msg, /Par 1/); assert.match(msg, /Par 2/); assert.match(msg, /Plataforma/);
+  assert.match(msg, /Botons: .+, .+, .+/); assert.match(msg, /foto pra eu aprovar/); assert.doesNotMatch(msg, /Pé (esquerdo|direito)|https?:/);
   await p.screenshot({ path: `${SHOTS}/m-${tag}-4.png`, fullPage: false });
   const sw = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   assert.ok(sw, 'rolagem horizontal');
@@ -61,7 +57,7 @@ async function linkV1(p) {
   const t = Buffer.from(JSON.stringify({ c: 0, p: [['0-3', 'hello-kitty']], q: 1, s: [''] })).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   await p.goto(`${URL0}?par=${t}#monte`); await p.waitForSelector('#modelos [data-modelo]');
   assert.match(await p.textContent('#stageBadge'), /Tradicional/);
-  assert.equal(await p.locator('#pins .placed').count(), 1);
+  assert.equal(await escolhidos(p), 1);
 }
 
 async function variosPares(p) {
@@ -76,22 +72,7 @@ async function variosPares(p) {
   assert.equal(await p.evaluate(() => [...document.querySelectorAll('#pedido .pedido__par')].findIndex(li => li.classList.contains('is-atual'))), 1);
   await p.click('#pedido [data-remover] >> nth=0');
   await p.click('#pedido [data-remover] >> nth=0');
-  assert.equal(await p.locator('#pins .placed').count(), 0, 'botons do par removido ficaram no palco');
-}
-
-async function semFuros(p) {
-  await p.goto(URL0);
-  await p.evaluate(async () => {
-    localStorage.clear();
-    const cat = await (await fetch('/data/catalogo.json')).json();
-    cat.modelos[0].furos = [];
-    await new Promise((res, rej) => { const q = indexedDB.open('babuche-demo', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => { const t = q.result.transaction('kv', 'readwrite'); t.objectStore('kv').put(cat, 'catalogo'); t.oncomplete = res; t.onerror = rej; }; });
-  });
-  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]');
-  await next(p);
-  assert.equal(await p.isVisible('#semFuros'), true);
-  await next(p); await next(p);
-  assert.equal(await p.locator('#pedido .pedido__par').count(), 1);
+  assert.equal(await escolhidos(p), 0, 'botons do par removido ficaram na lista');
 }
 
 async function hero(p, tag) {
@@ -112,43 +93,62 @@ async function hero(p, tag) {
   await p.screenshot({ path: `${SHOTS}/hero-${tag}.png` });
 }
 
-async function furoEscolhido(p, tag) {
-  await prepara(p, []);
+async function botons(p, tag) {
+  await p.goto(URL0);
+  await p.evaluate(async () => {
+    localStorage.clear();
+    const cat = await (await fetch('/data/catalogo.json')).json();
+    cat.modelos[0].maxBotons = 4;
+    await new Promise((res, rej) => { const q = indexedDB.open('babuche-demo', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => { const t = q.result.transaction('kv', 'readwrite'); t.objectStore('kv').put(cat, 'catalogo'); t.oncomplete = res; t.onerror = rej; }; });
+  });
   await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]');
-  await next(p); await p.click('#clear'); await p.waitForTimeout(500);
-  const toque = k => tocaFuro(p, tag, k);
-  const ult = await p.locator('#pair .alvo').count() - 1;
-  // sem furo escolhido o boton não entra: aparece o aviso e os furos piscam
-  await p.click('#tray .pinbtn >> nth=0'); await p.waitForTimeout(400);
-  assert.equal(await p.locator('#pins .placed').count(), 0, 'sem furo, sem boton');
-  assert.match(await p.textContent('#stageAcao'), /Primeiro toque no furo/);
-  assert.equal(await p.isVisible('#stageTirar'), false, 'sem Tirar no aviso');
-  assert.ok(await p.locator('#pair .alvo.is-aviso').count() > 0, 'furos vazios piscam');
+  await next(p); await p.waitForTimeout(400);
+  assert.equal(await p.locator('#pair, .alvo, #verPe, #stageAcao').count(), 0, 'sem furos no montador');
+  const b0 = p.locator('#tray .pinbtn >> nth=0');
+  await b0.click(); await b0.click();
+  assert.equal(await escolhidos(p), 2, 'tocar de novo põe outro igual');
+  assert.equal((await p.textContent('#tray .pinbtn >> nth=0')).includes('2×'), true, 'contador no boton');
+  assert.match(await p.textContent('#stageCount'), /2 de 4 botons/);
   await p.click('#tabs [data-tab="letras"]');
-  await p.fill('#letterInput', 'AB'); await p.press('#letterInput', 'Enter'); await p.waitForTimeout(300);
-  assert.equal(await p.locator('#pins .placed').count(), 0, 'letra também pede o furo');
-  await toque(2);
-  await p.fill('#letterInput', 'AB'); await p.press('#letterInput', 'Enter'); await p.waitForTimeout(700);
-  assert.equal(await p.locator('#pins .placed').count(), 2, 'nome começa no furo escolhido');
-  assert.equal(await p.locator('#pins .placed[data-key="2"]').count(), 1);
-  await p.click('#clear'); await p.waitForTimeout(500);
+  await p.fill('#letterInput', 'ANA'); await p.press('#letterInput', 'Enter'); await p.waitForTimeout(300);
+  assert.equal(await escolhidos(p), 4, 'o nome entra até o limite');
+  assert.match(await p.textContent('#toast'), /coube/);
   await p.click('#tabs [role=tab] >> nth=0');
-  await toque(ult);
-  assert.equal(await p.isVisible('#stageAcao'), true, 'aviso de furo escolhido');
-  assert.match(await p.textContent('#stageAcao'), /boton/);
-  await p.click('#tray .pinbtn >> nth=0'); await p.waitForTimeout(700);
-  assert.equal(await p.locator(`#pins .placed[data-key="${ult}"]`).count(), 1, 'boton foi pro furo tocado');
-  assert.equal(await p.isVisible('#stageAcao'), false);
-  // tocar no boton seleciona; tocar noutro furo muda ele de lugar
-  await p.click(`#pins .placed[data-key="${ult}"]`, { force: true }); await p.waitForTimeout(250);
-  assert.match(await p.textContent('#stageAcao'), /Tirar/);
-  await toque(5); await p.waitForTimeout(700);
-  assert.equal(await p.locator('#pins .placed[data-key="5"]').count(), 1, 'boton mudou de furo');
-  assert.equal(await p.locator('#pins .placed').count(), 1);
-  // tirar
-  await p.click('#pins .placed[data-key="5"]', { force: true }); await p.waitForTimeout(250);
-  await p.click('#stageTirar'); await p.waitForTimeout(600);
-  assert.equal(await p.locator('#pins .placed').count(), 0);
+  await p.click('#tray .pinbtn >> nth=1'); await p.waitForTimeout(200);
+  assert.equal(await escolhidos(p), 4, 'não passa do limite');
+  assert.match(await p.textContent('#toast'), /cabem até 4/);
+  await p.click('#escolhidos [data-tirar="0"]'); await p.waitForTimeout(200);
+  assert.equal(await escolhidos(p), 3);
+  await p.click('[data-go="3"]'); await p.fill('[name=nome]', 'Ana'); await p.waitForTimeout(500);
+  const msg = await p.evaluate(() => document.querySelector('#send')._msg);
+  assert.match(msg, /Botons: [^\n]*letras AN/);
+  await p.screenshot({ path: `${SHOTS}/botons-${tag}.png` });
+}
+
+async function catalogo(p, tag) {
+  await p.goto(URL0);
+  await p.evaluate(async () => {
+    localStorage.clear();
+    const cat = await (await fetch('/data/catalogo.json')).json();
+    cat.modelos[0].marca = 'Kenner'; cat.modelos[1].marca = 'Rider'; cat.modelos[2].marca = 'kenner';
+    cat.modelos[1].cores[2].esgotada = true;
+    await new Promise((res, rej) => { const q = indexedDB.open('babuche-demo', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => { const t = q.result.transaction('kv', 'readwrite'); t.objectStore('kv').put(cat, 'catalogo'); t.oncomplete = res; t.onerror = rej; }; });
+  });
+  await p.goto(URL0 + '?r=' + Date.now() + '#catalogo'); await p.waitForSelector('#catLista .catc');
+  const vis = () => p.$$eval('#catLista .catc', l => l.filter(x => !x.hidden).length);
+  assert.equal(await p.locator('#catLista .catc').count(), 23, 'uma por cor que tem');
+  assert.equal(await vis(), 8, 'começa com 8');
+  assert.deepEqual(await p.$$eval('#catFiltros .fchip', l => l.map(x => x.textContent)), ['Todas', 'Kenner', 'Rider']);
+  await p.click('#catFiltros [data-cf="rider"]'); await p.waitForTimeout(300);
+  assert.equal(await vis(), 7);
+  await p.click('#catFiltros [data-cf=""]'); await p.click('#catMais'); await p.waitForTimeout(300);
+  assert.equal(await vis(), 23);
+  await p.waitForFunction(() => document.querySelector('#catLista .catc img').naturalWidth > 0, null, { timeout: 10000 });
+  await p.locator('#catLista').screenshot({ path: `${SHOTS}/catalogo-${tag}.png` });
+  await p.click('#catLista .catc:has-text("Rider") >> nth=1'); await p.waitForTimeout(900);
+  assert.match(await p.textContent('#stageBadge'), /Plataforma · Rosa bebê/);
+  assert.equal(await p.isVisible('#tray'), true, 'vai direto pros botons');
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sem rolagem lateral');
 }
 
 async function nomesEBusca(p, tag) {
@@ -162,38 +162,11 @@ async function nomesEBusca(p, tag) {
   const achados = await p.$$eval('#tray .pinbtn span', ss => ss.map(s => s.textContent));
   assert.ok(achados.length >= 2 && achados.every(n => /minnie/i.test(n)), 'busca: ' + achados);
   await p.click('#tray .pinbtn >> nth=0'); await p.waitForTimeout(300);
+  assert.equal(await escolhidos(p), 1, 'boton da busca entra');
   await p.fill('#buscaBoton', 'xyzxyz'); await p.waitForTimeout(200);
   assert.match(await p.textContent('#tray'), /Nenhum boton/);
   await p.fill('#buscaBoton', ''); await p.waitForTimeout(200);
   assert.ok(await p.locator('#tray .pinbtn').count() > 2, 'volta pra aba');
-}
-
-async function fotoMontagem(ctx, tag) {
-  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  if (tag === 'm') await p.addInitScript(() => { navigator.canShare = () => true; navigator.share = async d => { window.__shared = { n: d.files.length, type: d.files[0].type, size: d.files[0].size, text: d.text }; }; });
-  else await p.addInitScript(() => { delete Navigator.prototype.share; delete Navigator.prototype.canShare; delete window.ClipboardItem; });
-  await prepara(p, []);
-  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]');
-  await next(p); await next(p); await p.click('.szc[data-v="37/38"]'); await next(p); await p.fill('[name=nome]', 'Ana'); await p.waitForTimeout(700);
-  assert.equal(await p.isVisible('#fotoPedido'), true);
-  if (tag === 'm') {
-    await p.click('#fotoPedido');
-    const r = await p.waitForFunction(() => window.__shared, null, { timeout: 15000 }).then(h => h.jsonValue());
-    assert.equal(r.n, 1); assert.equal(r.type, 'image/png'); assert.ok(r.size > 40000, 'imagem de verdade: ' + r.size); assert.match(r.text, /Nome:\* Ana/, 'pedido vai junto da foto');
-  } else {
-    const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.click('#fotoPedido')]);
-    assert.match(dl.suggestedFilename(), /\.png$/);
-    const fs = require('fs'); const f = `${SHOTS}/montagem.png`; await dl.saveAs(f);
-    const buf = fs.readFileSync(f); assert.equal(buf.readUInt32BE(16), 1080, 'largura 1080');
-  }
-  // o link da mensagem abre direto na foto
-  const link = await p.evaluate(() => document.querySelector('#send')._msg.match(/https?:\S+foto=1\S*/)[0]);
-  await p.evaluate(() => localStorage.clear()); await p.goto(link);
-  await p.waitForFunction(() => document.querySelector('#verPedido').open && document.querySelector('#verFoto').naturalWidth === 1080, null, { timeout: 15000 });
-  await p.waitForTimeout(600); await p.screenshot({ path: `${SHOTS}/link-${tag}.png` });
-  await p.click('#verFechar'); assert.equal(await p.isVisible('#verPedido'), false);
-  assert.deepEqual(errs, []);
-  await p.close();
 }
 
 async function comecoLiso(p, tag) {
@@ -201,29 +174,15 @@ async function comecoLiso(p, tag) {
   await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]'); await p.waitForTimeout(900);
   const total = async () => (await p.textContent('#total')).replace(/\s/g, ' ');
   assert.equal(await total(), 'R$ 55,00', 'começa no preço anunciado');
-  assert.equal(await p.locator('#pins .placed').count(), 0);
-  await p.click('#verExemplo'); await p.waitForTimeout(900);
-  assert.equal(await p.locator('#pins .placed').count(), 6, 'exemplo com 6 botons');
-  assert.match(await p.textContent('#verExemplo'), /Voltar/);
-  await p.click('#verExemplo'); await p.waitForTimeout(900);
-  assert.equal(await p.locator('#pins .placed').count(), 0, 'volta pra lisa');
-  assert.equal(await total(), 'R$ 55,00');
-  // exemplo que ficou salvo não volta quando reabre o site
-  await p.click('#verExemplo'); await p.waitForTimeout(700);
+  assert.equal(await escolhidos(p), 0);
+  assert.equal(await p.locator('#verExemplo').count(), 0, 'sem exemplo de furos');
+  await next(p); await p.waitForTimeout(400);
+  await p.click('#tray .pinbtn >> nth=0'); await p.waitForTimeout(400);
   await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]'); await p.waitForTimeout(900);
-  assert.equal(await p.locator('#pins .placed').count(), 0, 'reabre sem boton'); assert.equal(await p.isVisible('#continuar'), false); assert.equal(await total(), 'R$ 55,00');
-  // boton da pessoa nunca é trocado pelo exemplo
-  await next(p); await p.waitForTimeout(500);
-  await tocaFuro(p, tag, 2); await p.click('#tray .pinbtn >> nth=0'); await p.waitForTimeout(500);
-  await p.click('[data-go="0"]'); await p.waitForTimeout(500);
-  assert.equal(await p.isVisible('#verExemplo'), false);
-  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]'); await p.waitForTimeout(900);
-  assert.equal(await p.locator('#pins .placed').count(), 0, 'reabre sempre vazio'); assert.equal(await total(), 'R$ 55,00');
-  // recarregar de novo, ou só olhar o exemplo, não perde o que estava guardado
-  await p.click('#verExemplo'); await p.waitForTimeout(500);
+  assert.equal(await escolhidos(p), 0, 'reabre sempre vazio'); assert.equal(await total(), 'R$ 55,00');
   await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]'); await p.waitForTimeout(900);
   await p.click('#continuar'); await p.waitForTimeout(500);
-  assert.equal(await p.locator('#pins .placed').count(), 1, 'continuar traz a montagem de volta');
+  assert.equal(await escolhidos(p), 1, 'continuar traz a escolha de volta');
   assert.equal(await p.isVisible('#continuar'), false);
 }
 
@@ -238,7 +197,7 @@ async function vitrineCurta(p, tag) {
   await p.click('#maisVitrine'); await p.waitForTimeout(400);
   assert.equal(await vis(), todas); assert.equal(await p.isVisible('#maisVitrine'), false);
   await p.goto(URL0 + '?r=' + Date.now()); await p.waitForSelector('.stk', { state: 'attached' });
-  await p.locator('.filters').scrollIntoViewIfNeeded(); await p.waitForTimeout(900);
+  await p.locator('#vitrine .filters').scrollIntoViewIfNeeded(); await p.waitForTimeout(900);
   const esperado = await p.locator('.stk[data-tags~="personagens"]').count();
   await p.click('.fchip[data-f="personagens"]'); await p.waitForTimeout(1500);
   assert.equal(await vis(), esperado, 'filtro mostra todas do tema');
@@ -247,32 +206,13 @@ async function vitrineCurta(p, tag) {
 async function leveza(p, tag) {
   await prepara(p, []);
   await p.goto(URL0 + '?r=' + Date.now()); await p.waitForSelector('#babu.babu--foto image');
-  await p.evaluate(() => document.querySelector('#verExemplo').click());
   await p.waitForTimeout(4500);
-  assert.equal(await p.locator('#babu image[filter], #pair image[filter]').count(), 0, 'imagens prontas, sem efeito ao vivo');
-  assert.equal(await p.locator('#pair .palco image').count(), 1, 'uma foto só no palco');
+  assert.equal(await p.locator('#babu image[filter]').count(), 0, 'imagens prontas, sem efeito ao vivo');
+  assert.match(await p.getAttribute('#stageFoto', 'src'), /^blob:/, 'foto do montador já pintada');
   const rodando = () => p.evaluate(() => gsap.globalTimeline.getChildren(true, true, false).filter(t => t.repeat() === -1 && !t.paused()).length);
   assert.ok(await rodando() > 0, 'topo continua com vida');
   await p.evaluate(() => scrollTo({ top: document.querySelector('#precos').offsetTop + 200, behavior: 'instant' })); await p.waitForTimeout(1200);
   assert.equal(await rodando(), 0, 'nada anima fora da tela');
-}
-
-async function verDePerto(p, tag) {
-  await prepara(p, []);
-  await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]');
-  assert.equal(await p.isVisible('#verPe'), false, 'só no passo dos botons');
-  await next(p); await p.waitForTimeout(900);
-  const dist = () => p.evaluate(() => { const r = k => document.querySelectorAll('#pair .alvo')[k].getBoundingClientRect(), a = r(13), b = r(17); return Math.hypot(a.x - b.x, a.y - b.y); });
-  const d1 = await dist();
-  await p.click('#verPe [data-pe="1"]'); await p.waitForTimeout(700);
-  assert.ok(await dist() > d1 * 1.8, 'aproxima o pé direito');
-  const dentro = await p.evaluate(() => { const s = document.querySelector('#pair').getBoundingClientRect(); return [...document.querySelectorAll('#pair .alvo')].slice(8).every(a => { const r = a.getBoundingClientRect(); return r.left >= s.left && r.right <= s.right && r.top >= s.top && r.bottom <= s.bottom; }); });
-  assert.ok(dentro, 'todos os furos do pé aparecem');
-  assert.ok(await p.evaluate(() => { const b = document.querySelector('#verPe').getBoundingClientRect(), s = document.querySelector('#pair').getBoundingClientRect(); return b.top >= s.bottom - 1 || b.bottom <= s.top + 6; }), 'barra não cobre a babuche');
-  for (const k of [13, 17]) { await tocaFuro(p, tag, k); await p.click(`#tray .pinbtn >> nth=${k % 5}`); await p.waitForTimeout(700); assert.equal(await p.locator(`#pins .placed[data-key="${k}"]`).count(), 1, 'toque certo com zoom'); }
-  await p.screenshot({ path: `${SHOTS}/perto-${tag}.png` });
-  await p.click('[data-go="2"]'); await p.waitForTimeout(700);
-  assert.ok(Math.abs(await dist() - d1) < 2, 'volta a mostrar os dois pés');
 }
 
 async function precos(p, tag) {
@@ -301,15 +241,13 @@ async function precos(p, tag) {
     await fluxo(p, tag);
     await linkV1(p);
     await variosPares(p);
-    await semFuros(p);
-    await furoEscolhido(p, tag);
+    await botons(p, tag);
+    await catalogo(p, tag);
     await nomesEBusca(p, tag);
     await comecoLiso(p, tag);
     await vitrineCurta(p, tag);
     await leveza(p, tag);
-    await verDePerto(p, tag);
     await precos(p, tag);
-    await fotoMontagem(ctx, tag);
     await hero(p, tag);
     assert.deepEqual(errs, []);
     console.log(tag, 'ok');

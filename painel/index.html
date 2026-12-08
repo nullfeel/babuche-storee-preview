@@ -336,9 +336,9 @@
   <!-- passo: fundo -->
   <div class="step" data-step="fundo" hidden>
     <div class="seg" role="radiogroup" aria-label="Como recortar" id="cutMode">
-      <button type="button" role="radio" aria-checked="true" data-mode="auto">Tirar fundo</button>
+      <button type="button" role="radio" aria-checked="true" data-mode="none">Com fundo</button>
       <button type="button" role="radio" aria-checked="false" data-mode="round">Redondo</button>
-      <button type="button" role="radio" aria-checked="false" data-mode="none">Sem recorte</button>
+      <button type="button" role="radio" aria-checked="false" data-mode="auto">Tirar fundo</button>
     </div>
     <div class="cut" id="cutWrap">
       <canvas id="cutCanvas" aria-label="Prévia do boton recortado"></canvas>
@@ -403,25 +403,32 @@
   <form class="step" id="modeloForm" novalidate>
     <nav class="metapas" aria-label="Etapas do modelo">
       <button type="button" data-etapa="0" aria-current="step"><i aria-hidden="true">1</i>Foto</button>
-      <button type="button" data-etapa="1"><i aria-hidden="true">2</i>Furos</button>
+      <button type="button" data-etapa="1"><i aria-hidden="true">2</i>Cores</button>
       <button type="button" data-etapa="2"><i aria-hidden="true">3</i>Preço</button>
-      <button type="button" data-etapa="3"><i aria-hidden="true">4</i>Cores</button>
     </nav>
     <section class="metapa" data-passo-modelo="0" aria-label="Foto">
-    <p class="frase" id="fotoExemplo" hidden><b>Esta foto é só de exemplo.</b> Suba a foto da sua babuche e depois confira os furos.</p>
+    <p class="frase" id="fotoExemplo" hidden><b>Esta foto é só de exemplo.</b> Suba a foto da sua babuche.</p>
     <img class="mprevia" id="modeloPrevia" alt="Foto do modelo" hidden>
     <label class="btn btn--white btn--wide">
       <input type="file" accept="image/*" class="file" id="modeloFoto">
       <span id="modeloFotoTxt">Trocar a foto do modelo</span>
     </label>
-    <p class="hint">Foto da babuche <b>lisa, sem botons</b>, de lado como no Instagram, num fundo liso. O fundo sai sozinho.</p>
-    <label class="check"><input type="checkbox" name="tingir"> Pintar a foto nas cores que não têm foto própria</label>
+    <p class="hint">É a foto de capa do modelo. A foto fica do jeito que você tirou, com o fundo. Na próxima etapa, coloque a foto de cada cor.</p>
+    <label class="check" id="tingirBox" hidden><input type="checkbox" name="tingir"> Pintar a foto nas cores que ainda não têm foto</label>
     </section>
-    <section class="metapa" data-passo-modelo="1" aria-label="Furos" hidden>
-    <div id="furosBox"></div>
+    <section class="metapa" data-passo-modelo="1" aria-label="Cores" hidden>
+    <fieldset class="field">
+      <legend>Cores <small>(toque em “Foto” e tire a foto da babuche daquela cor; “Tem” ou “Acabou” mostra ou esconde no site)</small></legend>
+      <ul class="cores" id="corList"></ul>
+      <button type="button" class="btn btn--white" id="addCor"><span aria-hidden="true">+</span> Cor</button>
+    </fieldset>
     </section>
     <section class="metapa" data-passo-modelo="2" aria-label="Preço e tamanhos" hidden>
     <label class="field">Nome<input name="nome" maxlength="30" placeholder="Ex.: Plataforma" required></label>
+    <div class="row2">
+      <label class="field">Marca <small>(opcional)</small><input name="marca" maxlength="24" placeholder="Ex.: Kenner"></label>
+      <label class="field">Quantos botons cabem<input name="maxBotons" type="number" inputmode="numeric" min="1" max="40" step="1" placeholder="Ex.: 12"></label>
+    </div>
     <div class="row2">
       <label class="field money-field">Preço do par<span class="money"><i>R$</i><input name="preco" type="number" inputmode="decimal" min="0" step="0.5" required></span></label>
       <label class="field money-field">Infantil <small>(se for outro)</small><span class="money"><i>R$</i><input name="precoInfantil" type="number" inputmode="decimal" min="0" step="0.5"></span></label>
@@ -434,13 +441,6 @@
     <fieldset class="field">
       <legend>Números esgotados <small>(toque no que acabou)</small></legend>
       <div class="chips chips--pick" id="esgPick"></div>
-    </fieldset>
-    </section>
-    <section class="metapa" data-passo-modelo="3" aria-label="Cores" hidden>
-    <fieldset class="field">
-      <legend>Cores <small>(foto própria é opcional; “Tem” ou “Acabou” mostra ou esconde no site)</small></legend>
-      <ul class="cores" id="corList"></ul>
-      <button type="button" class="btn btn--white" id="addCor"><span aria-hidden="true">+</span> Cor</button>
     </fieldset>
     <label class="check"><input type="checkbox" name="ativo"> Mostrar no site</label>
     <div class="order" id="modeloOrder">
@@ -501,7 +501,7 @@
     <label class="field">Nome do kit<input name="nome" maxlength="30" placeholder="Ex.: Kit Laços"></label>
     <label class="field">Modelo<select name="modelo"></select></label>
     <fieldset class="field"><legend>Cor</legend><div class="chips chips--pick" id="kitCores"></div></fieldset>
-    <div class="kit-palco"><svg id="kitPalco" role="img" aria-label="Babuche do kit. Toque num furo pra escolher o lugar"></svg><button type="button" class="btn btn--white" id="kitTirar" hidden>Tirar este boton</button></div>
+    <div class="kit-palco"><img id="kitFoto" alt="Babuche do kit"><ul class="kit-esc" id="kitEscolhidos" aria-label="Botons do kit"></ul></div>
     <p class="frase" id="kitPreco" aria-live="polite"></p>
     <div class="kit-pins" id="kitPins" role="group" aria-label="Botons"></div>
     <div class="kit-letra-linha"><input id="kitLetra" maxlength="1" placeholder="Letra" aria-label="Letra"><button type="button" class="btn btn--white" id="kitPorLetra">Colocar letra</button></div>
