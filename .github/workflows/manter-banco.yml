@@ -1,0 +1,22 @@
+# Acessa o banco uma vez por dia para o Supabase grátis não pausar o projeto
+# (ele pausa depois de 7 dias sem nenhum acesso). A chave é a pública, a mesma do config.js.
+name: Manter o banco acordado
+on:
+  schedule:
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+jobs:
+  acordar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ler a loja no banco
+        run: |
+          URL=https://uqpyooldyothnkgcafyn.supabase.co
+          KEY=$(curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/config.js | grep -oE 'sb_publishable_[A-Za-z0-9_-]+' | head -1)
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/rest/v1/ajustes?select=id&limit=1" -H "apikey: $KEY")
+            echo "tentativa $i: $code"
+            [ "$code" = 200 ] && exit 0
+            sleep 30
+          done
+          exit 1

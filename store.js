@@ -106,6 +106,21 @@ export async function loadCatalog() {
 }
 
 /* ---------------- painel ---------------- */
+// Falha de rede ou do servidor (5xx) costuma passar sozinha: tenta mais 2 vezes antes de avisar.
+const passageiro = e => !e.status || e.status >= 500 || /fetch|network|retryable/i.test(`${e.name} ${e.message}`);
+export async function entrarComTentativas(tentar, { tentativas = 3, espera = 1500 } = {}) {
+  let erro;
+  for (let i = 0; i < tentativas; i++) {
+    if (i) await new Promise(r => setTimeout(r, espera * i));
+    try { ({ error: erro } = await tentar()); } catch (e) { erro = e; }
+    if (!erro) return;
+    if (!passageiro(erro)) break;
+  }
+  if (/invalid/i.test(erro.message)) throw new Error('E-mail ou senha incorretos.');
+  if (passageiro(erro)) throw new Error('Sem conexão com o servidor agora. Confira a internet e tente de novo daqui a pouquinho.');
+  throw new Error('Não deu pra entrar. Confira o e-mail e a senha e tente de novo.');
+}
+
 export const auth = {
   async session() {
     if (!live) return { demo: true };
@@ -113,8 +128,8 @@ export const auth = {
     return data.session;
   },
   async signIn(email, password) {
-    const { error } = await (await client()).auth.signInWithPassword({ email, password });
-    if (error) throw new Error(error.message.includes('Invalid') ? 'E-mail ou senha incorretos.' : error.message);
+    const c = await client();
+    await entrarComTentativas(() => c.auth.signInWithPassword({ email, password }));
   },
   async signOut() { if (live) await (await client()).auth.signOut(); },
 };
