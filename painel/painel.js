@@ -40,6 +40,22 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 $('#logout').addEventListener('click', async () => { await S.auth.signOut(); location.reload(); });
 
+/* ---------------- trocar senha ---------------- */
+$('#trocarSenha').addEventListener('click', () => {
+  const f = $('#senhaForm'); f.reset(); $('#senhaErr').textContent = '';
+  $('#senhaDlg').showModal(); f.nova.focus();
+});
+$('#senhaForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.currentTarget, erro = S.validarSenha(f.nova.value, f.repetida.value);
+  $('#senhaErr').textContent = erro;
+  if (erro) return;
+  busy('Trocando a senha…');
+  try { await S.auth.trocarSenha(f.nova.value); $('#senhaDlg').close(); toast('Senha trocada! Use a nova da próxima vez que entrar.'); }
+  catch (err) { $('#senhaErr').textContent = err.message; }
+  finally { busy(); }
+});
+
 async function showApp() {
   $('#app').hidden = false;
   $('#demoBar').hidden = S.live;

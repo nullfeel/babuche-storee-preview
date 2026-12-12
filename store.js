@@ -121,7 +121,28 @@ export async function entrarComTentativas(tentar, { tentativas = 3, espera = 150
   throw new Error('Não deu pra entrar. Confira o e-mail e a senha e tente de novo.');
 }
 
+export function validarSenha(nova, repetida) {
+  if (!nova || nova.length < 6) return 'A senha precisa ter pelo menos 6 letras ou números.';
+  if (nova !== nova.trim()) return 'Tire o espaço do começo ou do fim da senha.';
+  if (nova !== repetida) return 'As duas senhas não estão iguais.';
+  return '';
+}
+export function erroSenha(e) {
+  const m = `${e?.name || ''} ${e?.message || ''}`;
+  if (/different from the old/i.test(m)) return 'Essa já é a sua senha. Escolha uma diferente.';
+  if (/session|jwt|expired/i.test(m)) return 'Seu acesso venceu. Saia, entre de novo e tente outra vez.';
+  if (passageiro(e || {})) return 'Sem conexão com o servidor agora. Confira a internet e tente de novo.';
+  if (/weak|short|characters/i.test(m)) return 'Essa senha é fraca demais. Use uma mais comprida.';
+  return 'Não deu pra trocar a senha. Tente de novo.';
+}
+
 export const auth = {
+  async trocarSenha(nova) {
+    if (!live) return;
+    let r;
+    try { r = await (await client()).auth.updateUser({ password: nova }); } catch (e) { throw new Error(erroSenha(e)); }
+    if (r.error) throw new Error(erroSenha(r.error));
+  },
   async session() {
     if (!live) return { demo: true };
     const { data } = await (await client()).auth.getSession();

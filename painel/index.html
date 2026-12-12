@@ -35,6 +35,7 @@
     <img src="../img/logo.jpg" alt="" class="top__logo">
     <div class="top__title">Babuche <span>Painel</span></div>
     <a class="top__link" href="../" target="_blank" rel="noopener">Ver site</a>
+    <button class="top__link" id="trocarSenha" type="button">Trocar senha</button>
     <button class="top__link" id="logout" type="button">Sair</button>
   </header>
 
@@ -532,6 +533,18 @@
     <label class="field money-field">Novo preço<span class="money"><i>R$</i><input id="lotePreco" name="lotePreco" type="number" inputmode="decimal" min="0" step="0.5"></span></label>
     <p class="hint">Deixe vazio pra tirar o preço próprio.</p>
     <button class="btn btn--pink btn--wide" type="submit">Mudar o preço</button>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="senhaDlg" aria-labelledby="senhaT">
+  <div class="sheet__bar"><span></span><h2 id="senhaT">Trocar senha</h2><button type="button" class="iconbtn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <form class="step" id="senhaForm">
+    <input type="email" name="usuario" autocomplete="username" hidden>
+    <label class="field">Nova senha<input type="password" name="nova" autocomplete="new-password" minlength="6" required></label>
+    <label class="field">Repita a nova senha<input type="password" name="repetida" autocomplete="new-password" minlength="6" required></label>
+    <p class="hint">Pelo menos 6 letras ou números. Anote num lugar seguro: ela vale no celular e no computador.</p>
+    <p class="err" id="senhaErr" role="alert"></p>
+    <button class="btn btn--pink btn--wide" type="submit">Salvar nova senha</button>
   </form>
 </dialog>
 
