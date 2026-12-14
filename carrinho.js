@@ -90,7 +90,7 @@ export function limpar(pedido, cat) {
   const pares = (pedido?.pares || []).filter(p => modelos.has(p.modelo)).map(p => {
     const m = modelos.get(p.modelo);
     const cor = m.cores?.some(c => c.nome === p.cor) ? p.cor : (m.cores?.[0]?.nome ?? '');
-    const botons = comLista(listaDe(p.botons).filter(b => b && (b.kind === 'letter' || cat.pins[b.id])).slice(0, maxBotons(m)));
+    const botons = comLista(listaDe(p.botons).filter(b => b && (b.kind === 'letter' || Object.hasOwn(cat.pins, b.id))).slice(0, maxBotons(m)));
     const t = p.tamanho || '';
     const tamanho = t && t !== '?' && (m.esgotados?.includes(t) || (m.grades?.length && !m.grades.some(g => GRADES[g]?.includes(t)))) ? '' : t;
     return { modelo: p.modelo, cor, tamanho, botons };
@@ -102,6 +102,6 @@ export function limpar(pedido, cat) {
   // quantidades inteiras de 1 a 99; o que saiu do catálogo ou da loja cai fora
   const qtds = (o, existe) => Object.fromEntries(Object.entries(o || {}).filter(([id]) => existe(id))
     .map(([id, n]) => [id, Math.min(99, Math.floor(+n))]).filter(([, n]) => n >= 1));
-  const extras = { botons: qtds(pedido?.extras?.botons, id => cat.pins[id]), kits: qtds(pedido?.extras?.kits, id => cat.kits?.[id]) };
+  const extras = { botons: qtds(pedido?.extras?.botons, id => Object.hasOwn(cat.pins, id)), kits: qtds(pedido?.extras?.kits, id => !!cat.kits && Object.hasOwn(cat.kits, id)) };
   return { pares, atual: Math.max(0, Math.min(pares.length - 1, pedido?.atual || 0)), extras };
 }

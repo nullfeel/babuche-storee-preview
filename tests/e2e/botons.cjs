@@ -129,6 +129,32 @@ async function soBotons(p, tag) {
   await p.screenshot({ path: `${SHOTS}/bot-${tag}-pedido-fim.png` });
 }
 
+// pedido guardado só de botons + começar um par no montador: os botons não somem; link só de botons não é "par"
+async function guardadoComBotons(p, tag) {
+  await prepara(p); await abrir(p);
+  await ver(p, '#botons');
+  for (let k = 0; k < 3; k++) await p.locator('#botons [data-bot="hello-kitty"] [data-mais]').click();
+  await abrir(p); await ver(p, '#visite');
+  assert.match(await p.textContent('#barraPedido'), /3 itens/, 'guardado aparece na barra');
+  await p.click('.wiz__steps [data-go="2"]'); await p.click('.szc[data-v="37/38"]');
+  await p.click('.wiz__steps [data-go="3"]'); await p.fill('#who [name=nome]', 'Ana'); await p.waitForTimeout(700);
+  assert.equal(await p.locator('#pedido .pedido__extra').count(), 1, 'os botons guardados continuam no pedido');
+  assert.match(await txt(p, '#recap dt'), /^1 par · 3 botons$/);
+  const msg = await msgDe(p);
+  assert.match(msg, /\*Botons avulsos:\* 3x Hello Kitty/); assert.match(msg, /\*Par 1:\*/);
+  assert.equal(await txt(p, '#total'), await txt(p, '.recap__total b'));
+  await ver(p, '#visite');
+  assert.match(await p.textContent('#barraPedido'), /4 itens/);
+
+  const link = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  await p.goto(U + '?par=' + link({ v: 4, a: 0, i: [['tradicional', 'Rosa', '', []]], b: [['hello-kitty', 2]], k: [] }));
+  await p.waitForSelector('#shared:not([hidden])');
+  assert.equal(await txt(p, '#sharedTxt'), 'Pedido montado no site', 'link só de botons');
+  await p.goto(U + '?par=' + link({ v: 4, a: 0, i: [['tradicional', 'Rosa', '35/36', []]], b: [], k: [] }));
+  await p.waitForSelector('#shared:not([hidden])');
+  assert.equal(await txt(p, '#sharedTxt'), 'Par montado no site');
+}
+
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   for (const [tag, vp] of [['m', { viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }], ['d', { viewport: { width: 1440, height: 900 } }]]) {
@@ -203,6 +229,7 @@ async function soBotons(p, tag) {
 
     assert.ok(await cabe(p), 'sem rolagem lateral no fim');
     await soBotons(p, tag);
+    await guardadoComBotons(p, tag);
     assert.deepEqual(errs, []); console.log('botons', tag, 'ok'); await ctx.close();
   }
   await b.close();

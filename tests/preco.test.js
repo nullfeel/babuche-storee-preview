@@ -161,3 +161,8 @@ test('faltaPraCombo avisa com 2 avulsos', async () => {
   assert.equal(faltaPraCombo([], ctxCombo, { botons: { emb1: 2 }, kits: {} }).length, 1);
   assert.equal(faltaPraCombo([], ctxCombo, { botons: { emb1: 3 }, kits: {} }).length, 0);
 });
+test('id de protótipo não vira preço (sem R$ NaN)', () => {
+  const p = { modelo: 'tradicional', tamanho: '35/36', botons: { 0: { kind: 'pin', id: 'constructor' } } };
+  const r = calcularPedido([p], { ...ctxCombo, kits: {} }, { botons: { constructor: 3, toString: 1 }, kits: { constructor: 1 } });
+  assert.ok(Number.isFinite(r.total)); assert.deepEqual(r.avulsos, []); assert.deepEqual(r.kits, []); assert.deepEqual(r.linhas[0].botons, []);
+});

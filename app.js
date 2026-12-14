@@ -344,6 +344,7 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
 
   let shown = 0;
   function update() {
+    soltarGuardado();
     const c = conta();
     // no último passo a barra já soma a entrega
     const taxa = step === 3 ? taxaEntrega(c.total) || 0 : 0, total = c.total + taxa;
@@ -412,10 +413,20 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
   let guardado = null;
   // volta a montagem guardada para o pedido ativo
   function retomar() { if (!guardado) return false; pedido = guardado; guardado = null; trocarPar(); return true; }
+  // começou outro pedido: a montagem guardada sai, mas os botons avulsos e kits dela entram no pedido novo (nunca somem calados)
+  function soltarGuardado() {
+    if (!guardado || vazio()) return;
+    const ex = guardado.extras;
+    guardado = null;
+    if (!contarExtras(ex)) return;
+    pedido.extras ||= novosExtras();
+    for (const tipo of ['botons', 'kits']) for (const [id, n] of Object.entries(ex[tipo] || {})) pedido.extras[tipo][id] = Math.min(99, (pedido.extras[tipo][id] || 0) + n);
+    toast('Juntamos os botons que você já tinha escolhido.');
+  }
   const vazio = () => pedido.pares.length === 1 && !par().tamanho && !nBotons(par()) && contarExtras(pedido.extras) === 0;
   function save() {
     if (restoring) return;
-    if (guardado && !vazio()) guardado = null;
+    soltarGuardado();
     try { localStorage.setItem('babuche-pedido', JSON.stringify({ t: codificar(guardado || pedido), who: { nome: who.nome.value, receber: who.receber.value, bairro: who.bairro.value, obs: who.obs.value, zona: zonaAtual(), pagar: pagarCom() } })); } catch { /* modo privado */ }
   }
   function restore(ped, w) {
@@ -619,7 +630,8 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
   const fromLink = new URLSearchParams(location.search).get('par');
   if (fromLink) {
     started = restore(decodificar(fromLink, CATC));
-    if (started) $('#shared').hidden = false; else console.warn('Link do pedido inválido');
+    // link só de botons/kits (ou com eles) não é "par"
+    if (started) { $('#shared').hidden = false; $('#sharedTxt').textContent = paresDeVerdade(pedido.pares).length && !contarExtras(pedido.extras) ? 'Par montado no site' : 'Pedido montado no site'; } else console.warn('Link do pedido inválido');
   }
   if (!started) {
     try {

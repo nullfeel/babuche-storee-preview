@@ -120,3 +120,12 @@ test('limpar corta quantidade estranha', () => {
 test('limpar sem extras devolve extras vazios', () => {
   assert.deepEqual(limpar({ pares: [] }, cat()).extras, { botons: {}, kits: {} });
 });
+test('link com id de protótipo ("constructor") cai fora', () => {
+  const ped = { pares: [{ modelo: 'tradicional', cor: 'Rosa', tamanho: '', botons: { 0: { kind: 'pin', id: 'toString' } } }], extras: { botons: { constructor: 3, __proto__x: 1, 'hello-kitty': 1 }, kits: { constructor: 2, hasOwnProperty: 1 } } };
+  const r = limpar(ped, { ...cat(), kits: {} });
+  assert.deepEqual(r.extras, { botons: { 'hello-kitty': 1 }, kits: {} });
+  assert.deepEqual(listaDe(r.pares[0].botons), []);
+  const link = Buffer.from(JSON.stringify({ v: 4, a: 0, i: [], b: [['constructor', 3]], k: [['toString', 1]] })).toString('base64url');
+  const c = { ...cat(), kits: {} };
+  assert.deepEqual(limpar(decodificar(link, c), c).extras, { botons: {}, kits: {} }); // o site abre o link assim
+});

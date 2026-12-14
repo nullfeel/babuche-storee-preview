@@ -1,5 +1,7 @@
 // Preço do pedido: babuche de cada par + botons + letras, com os combos da loja aplicados do jeito mais barato.
 import { novosExtras } from './avulsos.js';
+// só o que é da própria tabela (um id "constructor" vindo de link não acha nada no protótipo)
+const de = (o, id) => (o && Object.hasOwn(o, id) ? o[id] : undefined);
 export const GRADES = {
   Infantil: ['21/22', '23/24', '25/26', '27/28', '29/30', '31/32', '33/34'],
   Adulto: ['35/36', '37/38', '39/40', '41/42', '43/44'],
@@ -38,13 +40,13 @@ function aplicar(ordem, itens) {
 export function calcularPedido(pares, ctx, extras = novosExtras()) {
   const itens = [];
   const linhas = pares.map(p => {
-    const modelo = ctx.modelos[p.modelo];
+    const modelo = de(ctx.modelos, p.modelo);
     const babuche = modelo ? precoBabuche(modelo, p.tamanho) : 0;
     itens.push({ tipo: 'pares', alvo: p.modelo, valor: babuche });
     const cont = new Map(); const letras = [];
     for (const b of Object.values(p.botons || {})) {
       if (b.kind === 'letter') { letras.push(b.char); itens.push({ tipo: 'botons', alvo: 'letra', valor: ctx.precoLetra }); }
-      else if (ctx.pins[b.id]) { const pin = ctx.pins[b.id]; cont.set(b.id, (cont.get(b.id) || 0) + 1); itens.push({ tipo: 'botons', alvo: pin.tipo, valor: pin.price }); }
+      else if (de(ctx.pins, b.id)) { const pin = ctx.pins[b.id]; cont.set(b.id, (cont.get(b.id) || 0) + 1); itens.push({ tipo: 'botons', alvo: pin.tipo, valor: pin.price }); }
     }
     const botons = [...cont].map(([id, n]) => ({ nome: ctx.pins[id].nome, tipo: ctx.pins[id].tipo, n, price: ctx.pins[id].price }));
     const subtotal = babuche + botons.reduce((s, b) => s + b.n * b.price, 0) + letras.length * ctx.precoLetra;
@@ -52,14 +54,14 @@ export function calcularPedido(pares, ctx, extras = novosExtras()) {
   });
   const avulsos = [];
   for (const [id, n] of Object.entries(extras?.botons || {})) {
-    const pin = ctx.pins[id];
+    const pin = de(ctx.pins, id);
     if (!pin || !(n > 0)) continue;
     avulsos.push({ id, nome: pin.nome, tipo: pin.tipo, n, price: pin.price });
     for (let i = 0; i < n; i++) itens.push({ tipo: 'botons', alvo: pin.tipo, valor: pin.price });
   }
   const kits = [];
   for (const [id, n] of Object.entries(extras?.kits || {})) {
-    const k = ctx.kits?.[id];
+    const k = de(ctx.kits, id);
     if (k && n > 0) kits.push({ id, nome: k.nome, qtd: k.qtd, n, preco: k.preco });
   }
   const extrasSubtotal = avulsos.reduce((s, a) => s + a.n * a.price, 0) + kits.reduce((s, k) => s + k.n * k.preco, 0);
@@ -71,7 +73,7 @@ export function calcularPedido(pares, ctx, extras = novosExtras()) {
   return { linhas, avulsos, kits, extrasSubtotal, combos: melhor.usados, economia: melhor.desconto, subtotal, total: subtotal - melhor.desconto };
 }
 
-const avulsosComoBotons = (extras, ctx) => Object.entries(extras?.botons || {}).filter(([id]) => ctx.pins[id]).flatMap(([id, n]) => Array.from({ length: Math.max(0, n) }, () => ({ kind: 'pin', id })));
+const avulsosComoBotons = (extras, ctx) => Object.entries(extras?.botons || {}).filter(([id]) => de(ctx.pins, id)).flatMap(([id, n]) => Array.from({ length: Math.max(0, n) }, () => ({ kind: 'pin', id })));
 
 // combos ligados em que falta só 1 item, e levar esse item ativa mais um desconto
 export function faltaPraCombo(pares, ctx, extras = novosExtras()) {
@@ -80,7 +82,7 @@ export function faltaPraCombo(pares, ctx, extras = novosExtras()) {
     const serve = x => c.alvo === 'todos' || x === c.alvo;
     const eleg = c.tipo === 'pares'
       ? pares.filter(p => serve(p.modelo)).map(p => p.modelo)
-      : [...pares.flatMap(p => Object.values(p.botons || {})), ...avulsosComoBotons(extras, ctx)].filter(b => serve(b.kind === 'letter' ? 'letra' : ctx.pins[b.id]?.tipo));
+      : [...pares.flatMap(p => Object.values(p.botons || {})), ...avulsosComoBotons(extras, ctx)].filter(b => serve(b.kind === 'letter' ? 'letra' : de(ctx.pins, b.id)?.tipo));
     if (eleg.length % c.qtd !== c.qtd - 1) return [];
     const extra = c.tipo === 'pares' ? { modelo: eleg[0], cor: '', tamanho: '', botons: {} } : { modelo: '', cor: '', tamanho: '', botons: { 0: eleg[0] } };
     const ganho = calcularPedido([...pares, extra], ctx, extras).economia - atual;
