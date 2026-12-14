@@ -49,7 +49,8 @@ const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
     assert.equal(await s.textContent('#aviso'), 'Voltamos dia 5');
     assert.equal(await s.evaluate(() => document.documentElement.style.getPropertyValue('--pink')), '#F0808A');
     await s.click('[data-go="3"]'); assert.match(await s.evaluate(() => document.querySelector('#send')._msg), /^Oi, loja!/);
-    const abas = ctx.pages().length; await s.click('#send'); await s.waitForTimeout(400); assert.equal(ctx.pages().length, abas, 'pausado não abre o WhatsApp');
+    // só o par em branco: o botão fica desligado (aria-disabled), mas o toque ainda avisa da pausa
+    const abas = ctx.pages().length; await s.click('#send', { force: true }); await s.waitForTimeout(400); assert.equal(ctx.pages().length, abas, 'pausado não abre o WhatsApp');
     assert.match(await s.textContent('#toast'), /Voltamos/);
     if (tag === 'd') { await s.evaluate(() => scrollTo(0, 0)); await s.waitForTimeout(2500); await s.screenshot({ path: `${SHOTS}/natal.png` }); }
     assert.deepEqual(errs, []); console.log('inicio', tag, 'ok'); await ctx.close();

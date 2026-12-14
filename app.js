@@ -321,7 +321,16 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
   /* ================= pedido ================= */
   const who = $('#who');
   let refreshSend = () => {};
-  const conta = () => calcularPedido(pedido.pares, CTX, pedido.extras);
+  // pares que entram na conta: os de verdade; com o pedido ainda vazio, o par sendo montado (mostra o preço da babuche)
+  const contam = (o = pedido) => { const r = paresDeVerdade(o.pares); return r.length || contarExtras(o.extras) ? r : o.pares; };
+  const temAlgo = (o = pedido) => paresDeVerdade(o.pares).length + contarExtras(o.extras) > 0;
+  const conta = (o = pedido) => calcularPedido(contam(o), CTX, o.extras);
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+  // "1 par · 3 botons · 1 kit" (sem os zeros)
+  function rotulo(o = pedido, nomeAvulsos = 'botons') {
+    const n = paresDeVerdade(o.pares).length, b = contarExtras({ botons: o.extras?.botons }), k = contarExtras({ kits: o.extras?.kits });
+    return [n && plural(n, 'par', 'pares'), b && plural(b, nomeAvulsos === 'botons' ? 'boton' : 'boton avulso', nomeAvulsos), k && plural(k, 'kit', 'kits')].filter(Boolean).join(' · ');
+  }
   // seção Botons e barra do pedido (preenchidas mais abaixo)
   let syncBotons = () => {};
   // botons do par juntando os iguais: "2x Stitch, Hello Kitty, letras ANA"
@@ -345,9 +354,9 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
       if (total !== shown) G.fromTo(out, { scale: 1.15, rotation: -3 }, { scale: 1, rotation: 0, duration: .5, ease: 'back.out(3)' });
     } else out.textContent = brl(total);
     shown = total;
-    const n = pedido.pares.length, p = par();
+    const n = pedido.pares.length, p = par(), reais = paresDeVerdade(pedido.pares).length;
     const eco = (c.economia ? ` · economia ${brlS(c.economia)}` : '') + (taxa ? ' · com entrega' : '');
-    $('#detail').textContent = n > 1 ? `${n} pares${eco}` : p ? (nBotons(p) ? `${modeloAtual().nome} ${corAtual().nome.toLowerCase()} + ${nBotons(p)} ${nBotons(p) === 1 ? 'boton' : 'botons'}${eco}` : `${modeloAtual().nome} sem personalização`) : 'Nenhum par ainda';
+    $('#detail').textContent = !reais && contarExtras(pedido.extras) ? rotulo(pedido, 'botons avulsos') + eco : reais > 1 ? `${reais} pares${eco}` : p ? (nBotons(p) ? `${modeloAtual().nome} ${corAtual().nome.toLowerCase()} + ${nBotons(p)} ${nBotons(p) === 1 ? 'boton' : 'botons'}${eco}` : `${modeloAtual().nome} sem personalização`) : 'Nenhum par ainda';
     if (p) $('#stageCount').textContent = `${n > 1 ? `Par ${pedido.atual + 1} · ` : ''}${nBotons(p)} de ${maxBotons(modeloAtual())} botons`;
     $('#escolhidos').hidden = !p || !nBotons(p);
     save(); refreshSend(); syncContinuar(); syncBotons();
@@ -409,6 +418,8 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
     if (!ped) return false;
     restoring = true;
     pedido = limpar(ped, CATC);
+    // pedido só de botons vindo sem par: o montador sempre tem um par aberto
+    if (!pedido.pares.length && contarExtras(pedido.extras)) { pedido.pares.push(novoPar(MODELOS[0].id, MODELOS[0].cores?.[0]?.nome ?? '')); pedido.atual = 0; }
     if (w) { for (const f of ['nome', 'bairro', 'obs']) if (w[f]) who[f].value = w[f]; if (w.receber) who.receber.value = w.receber; if (w.zona && [...who.zona.options].some(o => o.value === w.zona)) who.zona.value = w.zona; $$('[name=pagar]', who).forEach(i => (i.checked = i.value === w.pagar)); }
     restoring = false;
     return pedido.pares.length > 0;
@@ -422,17 +433,21 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
     const lugar = zona && zona !== FORA ? zona : who.bairro.value.trim();
     const receber = who.receber.value === 'entrega' ? `Entrega${lugar ? ` em ${lugar}` : ''} (${taxa == null ? 'combinar valor' : taxa ? brl(taxa) : 'grátis'})` : 'Retirar na loja';
     const L = [LOJA.saudacao.trim() || SAUDACAO, '', `*Nome:* ${who.nome.value.trim()}`, ''];
-    pedido.pares.forEach((p, i) => {
+    const pares = contam();
+    pares.forEach((p, i) => {
       const m = MOD[p.modelo], l = c.linhas[i], bs = resumo(p);
       L.push(`*Par ${i + 1}:* ${m?.nome}${m?.marca ? ` (${m.marca})` : ''} · ${p.cor} · Nº ${sizeTxt(p.tamanho)}`);
       L.push(`Botons: ${bs.length ? bs.join(', ') : 'sem botons'}`);
       L.push(`Valor: ${brl(l.subtotal)} (babuche ${brl(l.babuche)}${l.botons.map(b => ` + ${b.n}x ${b.nome} ${brl(b.n * b.price)}`).join('')}${l.letras.length ? ` + ${l.letras.length}x letra ${brl(l.letras.length * l.precoLetra)}` : ''})`, '');
     });
+    if (c.avulsos.length) L.push(`*Botons avulsos:* ${c.avulsos.map(a => `${a.n}x ${a.nome} (${brlS(a.n * a.price)})`).join(', ')}`);
+    if (c.kits.length) L.push(`*Kits:* ${c.kits.map(k => `${k.n}x ${k.nome}, ${plural(k.qtd, 'boton', 'botons')} (${brlS(k.n * k.preco)})`).join('; ')}`);
+    if (c.avulsos.length || c.kits.length) L.push('');
     if (c.combos.length) { L.push('*Combos:*', ...c.combos.map(k => `• ${k.nome}${k.vezes > 1 ? ` (${k.vezes}x)` : ''}: −${brl(k.desconto)}`), ''); }
     L.push(`*Total:* ${brl(c.total + (taxa || 0))}${taxa ? ' com a entrega' : ''}${c.economia ? ` (economia de ${brl(c.economia)})` : ''}`, `*Receber:* ${receber}`);
     if (pagarCom()) L.push(`*Pagamento:* ${pagarCom()}`);
     if (who.obs.value.trim()) L.push(`*Recado:* ${who.obs.value.trim()}`);
-    L.push('', 'Pode montar e me mandar a foto pra eu aprovar 😊');
+    if (paresDeVerdade(pares).length) L.push('', 'Pode montar e me mandar a foto pra eu aprovar 😊');
     return L.join('\n');
   }
 
@@ -440,11 +455,12 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
   // confere o que falta antes de enviar; leva a pessoa até o campo
   function conferir() {
     if (PAUSA) { toast(PAUSA); return false; }
-    if (!pedido.pares.length) { toast('Monte um par pra enviar.'); return false; }
-    const sem = pedido.pares.findIndex(p => !p.tamanho);
+    if (!temAlgo()) { toast('Escolha uma babuche ou botons pra enviar.'); return false; }
+    // par com botons e sem número continua barrando (par em branco não entra)
+    const pares = paresDeVerdade(pedido.pares), sem = pares.findIndex(p => !p.tamanho);
     if (sem >= 0) {
-      pedido.atual = sem; trocarPar(); go(2);
-      toast(pedido.pares.length > 1 ? `Escolha o número do par ${sem + 1}.` : 'Escolha o número da babuche.');
+      pedido.atual = pedido.pares.indexOf(pares[sem]); trocarPar(); go(2);
+      toast(pares.length > 1 ? `Escolha o número do par ${sem + 1}.` : 'Escolha o número da babuche.');
       return false;
     }
     if (who.receber.value === 'entrega' && ENT.bairros.length && !zonaAtual()) { toast('Escolha o bairro da entrega.'); who.zona.focus(); return false; }
@@ -474,19 +490,28 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
     const chave = codificar(pedido);
     if (step === 3 && chave !== listaFeita) {
     listaFeita = chave;
-    lista.innerHTML = pedido.pares.map((p, i) => {
-      const m = MOD[p.modelo], cor = m?.cores?.find(x => x.nome === p.cor);
-      return `<li class="pedido__par${i === pedido.atual ? ' is-atual' : ''}">
+    // c.linhas segue contam(); i é o índice do par em pedido.pares (Editar, Repetir e Remover usam ele)
+    lista.innerHTML = contam().map((p, k) => {
+      const i = pedido.pares.indexOf(p), m = MOD[p.modelo], cor = m?.cores?.find(x => x.nome === p.cor);
+      return `<li class="pedido__par${i === pedido.atual ? ' is-atual' : ''}" data-par="${i}">
         <span class="pedido__foto"><span class="pedido__cor" style="background:${esc(cor?.hex || '#ddd')}"></span></span>
-        <div class="pedido__info"><b>Par ${i + 1}: ${esc(m?.nome)} ${esc(p.cor.toLowerCase())}</b>
+        <div class="pedido__info"><b>Par ${k + 1}: ${esc(m?.nome)} ${esc(p.cor.toLowerCase())}</b>
           <small>${p.tamanho ? `Nº ${esc(sizeTxt(p.tamanho))}` : '<em>Falta o número</em>'} · ${nBotons(p) ? esc(`${nBotons(p)} ${nBotons(p) === 1 ? 'boton' : 'botons'}`) : 'sem botons'}</small></div>
-        <b class="pedido__valor">${brl(c.linhas[i].subtotal)}</b>
+        <b class="pedido__valor">${brl(c.linhas[k].subtotal)}</b>
         <div class="pedido__acoes">
           <button type="button" data-editar="${i}">Editar</button>
           <button type="button" data-repetir="${i}">Repetir</button>
-          <button type="button" data-remover="${i}" aria-label="Remover par ${i + 1}">Remover</button>
+          <button type="button" data-remover="${i}" aria-label="Remover par ${k + 1}">Remover</button>
         </div></li>`;
-    }).join('') || '<li class="pedido__vazio">Nenhum par no pedido.</li>';
+    }).join('') + [...c.avulsos.map(a => ({ ...a, tipo: 'botons', foto: INFO[a.id]?.url, sub: `Boton avulso · ${brlS(a.price)} cada`, valor: a.n * a.price })),
+      ...c.kits.map(k => ({ ...k, tipo: 'kits', foto: fotoUrl(KIT[k.id]?.foto), sub: `Kit com ${plural(k.qtd, 'boton', 'botons')} · ${brlS(k.preco)} cada`, valor: k.n * k.preco }))].map(x => `<li class="pedido__par pedido__extra pedido__extra--${x.tipo}" data-extra="${x.tipo}:${esc(x.id)}">
+        <span class="pedido__foto"><img class="pedido__mini pedido__mini--extra" src="${esc(x.foto)}" alt="" loading="lazy"></span>
+        <div class="pedido__info"><b>${x.n}x ${esc(x.nome)}</b><small>${esc(x.sub)}</small></div>
+        <b class="pedido__valor">${brl(x.valor)}</b>
+        <div class="pedido__acoes">
+          <span class="pedido__qtd" role="group" aria-label="Quantidade de ${esc(x.nome)}"><button type="button" data-ex-menos aria-label="Tirar um ${esc(x.nome)}">−</button><output aria-live="polite">${x.n}</output><button type="button" data-ex-mais aria-label="Mais um ${esc(x.nome)}"${x.n >= 99 ? ' disabled' : ''}>+</button></span>
+          <button type="button" data-ex-remover aria-label="Remover ${esc(x.nome)}">Remover</button>
+        </div></li>`).join('') || '<li class="pedido__vazio">Nada no pedido ainda.</li>';
     $$('[data-editar]', lista).forEach(b => b.addEventListener('click', () => { pedido.atual = +b.dataset.editar; trocarPar(); go(0); }));
     $$('[data-repetir]', lista).forEach(b => b.addEventListener('click', () => { const o = pedido.pares[+b.dataset.repetir]; pedido.pares.push({ ...structuredClone(o), tamanho: '' }); pedido.atual = pedido.pares.length - 1; trocarPar(); go(2); }));
     $$('[data-remover]', lista).forEach(b => b.addEventListener('click', () => {
@@ -498,18 +523,18 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
       if (pedido.pares.length) trocarPar();
       else { $('#escolhidos').innerHTML = ''; update(); } // sem pares: a lista fica vazia
     }));
-    $$('.pedido__foto', lista).forEach((n, i) => { const s = miniatura(pedido.pares[i]); if (s) n.replaceChildren(s); });
+    $$('[data-par] .pedido__foto', lista).forEach(n => { const s = miniatura(pedido.pares[+n.closest('[data-par]').dataset.par]); if (s) n.replaceChildren(s); });
     }
     $('#combosAplicados').innerHTML = c.combos.length
       ? c.combos.map(k => `<p class="combo"><span>${esc(k.nome)}${k.vezes > 1 ? ` (${k.vezes}x)` : ''}</span><b>−${brl(k.desconto)}</b></p>`).join('') + `<p class="combo combo--eco">Você economizou ${brl(c.economia)}</p>`
       : '';
-    const vazio = !pedido.pares.length;
-    $('#quaseCombo').innerHTML = faltaPraCombo(pedido.pares, CTX, pedido.extras).slice(0, 2).map(q => `<p>${q.combo.tipo === 'pares' ? 'Falta só 1 par' : 'Falta só 1 boton'} pra ativar: <b>${esc(descreverCombo(q.combo, MODELOS))}</b></p>`).join('');
+    const vazio = !temAlgo();
+    $('#quaseCombo').innerHTML = faltaPraCombo(contam(), CTX, pedido.extras).slice(0, 2).map(q => `<p>${q.combo.tipo === 'pares' ? 'Falta só 1 par' : 'Falta só 1 boton'} pra ativar: <b>${esc(descreverCombo(q.combo, MODELOS))}</b></p>`).join('');
     const taxa = taxaEntrega(c.total), ent = who.receber.value === 'entrega';
-    $('#recap').hidden = vazio;
-    $('#recap').innerHTML = `<dl><div><dt>${pedido.pares.length === 1 ? '1 par' : `${pedido.pares.length} pares`}</dt><dd>${brl(c.subtotal)}</dd></div>${c.economia ? `<div><dt>Combos</dt><dd>−${brl(c.economia)}</dd></div>` : ''}<div><dt>${ent ? 'Entrega' : 'Retirada'}</dt><dd>${!ent ? 'Grátis, na loja' : taxa == null ? (ENT.bairros.length && !zonaAtual() ? 'Escolha o bairro' : 'A combinar') : taxa ? brl(taxa) : 'Grátis'}</dd></div></dl><p class="recap__total"><span>Total${ent && taxa == null ? ' sem a entrega' : ''}</span><b>${brl(c.total + (taxa || 0))}</b></p>`;
+    $('#recap').hidden = !contam().length && vazio;
+    $('#recap').innerHTML = `<dl><div><dt>${vazio ? plural(contam().length, 'par', 'pares') : rotulo()}</dt><dd>${brl(c.subtotal)}</dd></div>${c.economia ? `<div><dt>Combos</dt><dd>−${brl(c.economia)}</dd></div>` : ''}<div><dt>${ent ? 'Entrega' : 'Retirada'}</dt><dd>${!ent ? 'Grátis, na loja' : taxa == null ? (ENT.bairros.length && !zonaAtual() ? 'Escolha o bairro' : 'A combinar') : taxa ? brl(taxa) : 'Grátis'}</dd></div></dl><p class="recap__total"><span>Total${ent && taxa == null ? ' sem a entrega' : ''}</span><b>${brl(c.total + (taxa || 0))}</b></p>`;
     sendBtn.setAttribute('aria-disabled', String(vazio));
-    sendBtn.lastChild.textContent = vazio ? ' Monte um par pra enviar' : SEND_TXT;
+    sendBtn.lastChild.textContent = vazio ? ' Escolha uma babuche ou botons' : SEND_TXT;
     const msg = message();
     if (WPP_NUM) {
       sendBtn.href = `https://wa.me/${WPP_NUM}?text=${encodeURIComponent(msg)}`;
@@ -520,17 +545,31 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
     }
     sendBtn._msg = msg;
   };
+  // − + e Remover dos avulsos e kits na lista (a lista é refeita: o foco volta pro mesmo botão)
+  $('#pedido').addEventListener('click', e => {
+    const b = e.target.closest('[data-ex-mais], [data-ex-menos], [data-ex-remover]'), li = b?.closest('[data-extra]');
+    if (!b || !li || b.disabled) return;
+    const [tipo, ...resto] = li.dataset.extra.split(':'), id = resto.join(':'), qual = ['data-ex-mais', 'data-ex-menos', 'data-ex-remover'].find(a => b.hasAttribute(a));
+    mudarExtra(tipo, id, qual === 'data-ex-mais' ? 1 : qual === 'data-ex-menos' ? -1 : -99);
+    const nova = $$('#pedido [data-extra]').find(x => x.dataset.extra === li.dataset.extra);
+    (nova ? $(`[${qual}]`, nova) : $('#pedido button, #outroPar'))?.focus({ preventScroll: true });
+  });
   sendBtn.addEventListener('click', e => {
     if (!conferir()) { e.preventDefault(); return; }
     if (WPP_NUM) toast('Abrindo o WhatsApp da loja…');
     else navigator.clipboard?.writeText(sendBtn._msg).then(() => toast('Pedido copiado! Cole na conversa e envie.'), () => {});
   });
   $('#outroPar').addEventListener('click', () => {
-    const base = par() || { modelo: MODELOS[0].id, cor: MODELOS[0].cores?.[0]?.nome ?? '' };
-    pedido.pares.push(novoPar(base.modelo, base.cor));
-    pedido.atual = pedido.pares.length - 1;
+    // o par em branco que já existe (pedido só de botons) é o par novo
+    const branco = pedido.pares.findIndex(p => !paresDeVerdade([p]).length);
+    if (branco >= 0 && temAlgo()) pedido.atual = branco;
+    else {
+      const base = par() || { modelo: MODELOS[0].id, cor: MODELOS[0].cores?.[0]?.nome ?? '' };
+      pedido.pares.push(novoPar(base.modelo, base.cor));
+      pedido.atual = pedido.pares.length - 1;
+    }
     trocarPar(); go(0);
-    toast(`Par ${pedido.pares.length}: escolha o modelo e a cor.`);
+    toast(`Par ${temAlgo() ? paresDeVerdade(pedido.pares).length + 1 : pedido.pares.length}: escolha o modelo e a cor.`);
   });
   // mostra no palco o par atual
   function trocarPar() { montar(); renderModelos(); renderSwatches(); renderSizes(); paintBabu(); update(); }
@@ -667,14 +706,15 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
   let monteNaTela = false;
   function barraPedido() {
     // par em branco (sem número e sem botons) não conta nem soma
-    const reais = paresDeVerdade(pedido.pares), n = contarExtras(pedido.extras) + reais.length;
+    // conta o pedido guardado também (quem volta com um pedido só de botons vê a barra)
+    const o = guardado || pedido, n = contarExtras(o.extras) + paresDeVerdade(o.pares).length;
     const on = n > 0 && !monteNaTela;
-    if (on) { $('#barraN').textContent = `${n} ${n === 1 ? 'item' : 'itens'}`; $('#barraTotal').textContent = brl(calcularPedido(reais, CTX, pedido.extras).total); }
+    if (on) { $('#barraN').textContent = `${n} ${n === 1 ? 'item' : 'itens'}`; $('#barraTotal').textContent = brl(conta(o).total); }
     barra.hidden = !on;
     document.body.classList.toggle('tem-barra', on);
   }
   new IntersectionObserver(es => es.forEach(e => { monteNaTela = e.isIntersecting; barraPedido(); })).observe($('#monte'));
-  barra.addEventListener('click', () => go(3));
+  barra.addEventListener('click', () => { if (guardado) { pedido = guardado; guardado = null; trocarPar(); } go(3); });
   const botSec = $('#botons');
   if (botSec) {
     const ROTULO = { emb: 'Emborrachado', '3d': '3D', ouro: 'Dourado' };
@@ -702,7 +742,7 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
       });
       abrirAba('kits');
       const ex = extrasVistos().kits;
-      $('#botKitLista').innerHTML = KITS.map(k => `<li class="botc botc--kit" data-kit="${esc(k.id)}"><span class="botc__foto"><img src="${esc(fotoUrl(k.foto))}" alt="Foto do ${esc(k.nome)}" loading="lazy" decoding="async"></span><span class="botc__txt"><b class="botc__nome">${esc(k.nome)}</b><small>${k.qtd} ${k.qtd === 1 ? 'boton' : 'botons'}</small>${k.descricao ? `<span class="botc__desc">${esc(k.descricao)}</span>` : ''}</span><span class="botc__preco">${brlS(k.preco)}</span><span class="botc__acao">${acaoKit(k, ex[k.id] || 0)}</span></li>`).join('');
+      $('#botKitLista').innerHTML = KITS.map(k => `<li class="botc botc--kit${ex[k.id] ? ' is-on' : ''}" data-kit="${esc(k.id)}"><span class="botc__foto"><img src="${esc(fotoUrl(k.foto))}" alt="Foto do ${esc(k.nome)}" loading="lazy" decoding="async"></span><span class="botc__txt"><b class="botc__nome">${esc(k.nome)}</b><small>${k.qtd} ${k.qtd === 1 ? 'boton' : 'botons'}</small>${k.descricao ? `<span class="botc__desc">${esc(k.descricao)}</span>` : ''}</span><span class="botc__preco">${brlS(k.preco)}</span><span class="botc__acao">${acaoKit(k, ex[k.id] || 0)}</span></li>`).join('');
     } else {
       abas.remove();
       pAvulsos.removeAttribute('role'); pKits.remove();
@@ -724,7 +764,7 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
       const achados = filtrarBotons(AVULSOS, filtroBot), ex = extrasVistos().botons;
       lista.innerHTML = achados.slice(0, filtroBot.limite).map(p => {
         const i = INFO[p.id], n = ex[p.id] || 0;
-        return `<li class="botc" data-bot="${esc(p.id)}" data-tipo="${esc(p.tipo)}"><span class="botc__foto botc__foto--pin"><img src="${esc(i.url)}" alt="" loading="lazy" decoding="async"></span><span class="botc__txt"><b class="botc__nome">${esc(i.nome)}</b><small>${ROTULO[p.tipo] || ''}</small></span><span class="botc__preco">${brlS(i.price)}</span><span class="botc__acao">${passo(i.nome, n)}</span></li>`;
+        return `<li class="botc${n ? ' is-on' : ''}" data-bot="${esc(p.id)}" data-tipo="${esc(p.tipo)}"><span class="botc__foto botc__foto--pin"><img src="${esc(i.url)}" alt="" loading="lazy" decoding="async"></span><span class="botc__txt"><b class="botc__nome">${esc(i.nome)}</b><small>${ROTULO[p.tipo] || ''}</small></span><span class="botc__preco">${brlS(i.price)}</span><span class="botc__acao">${passo(i.nome, n)}</span></li>`;
       }).join('');
       $('#botVazio').hidden = achados.length > 0;
       const resta = achados.length - filtroBot.limite;
