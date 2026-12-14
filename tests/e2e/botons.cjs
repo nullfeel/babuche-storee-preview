@@ -13,6 +13,7 @@ async function prepara(p, combos = []) {
     cat.pins.push({ ...base, id: 'uni-1', nome: 'Unicórnio', ordem: 900 }, { ...base, id: 'uni-2', nome: 'Unicórnio arco-íris', ordem: 901 });
     cat.loja = { ...(cat.loja || {}), kitsBotons: [] };
     cat.combos.forEach(c => (c.ativo = combos.includes(c.id)));
+    cat.loja.entrega = { retirar: true, entregar: true, bairros: [{ nome: 'Jardim Amanda', taxa: 8 }], gratisAcima: null };
     await new Promise((res, rej) => { const q = indexedDB.open('babuche-demo', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => { const t = q.result.transaction('kv', 'readwrite'); t.objectStore('kv').put(cat, 'catalogo'); t.oncomplete = res; t.onerror = rej; }; });
   }, combos);
 }
@@ -39,6 +40,8 @@ async function soBotons(p, tag) {
   await p.click('.wiz__steps [data-go="3"]'); await p.waitForTimeout(500);
   assert.equal(await p.getAttribute('#send', 'aria-disabled'), 'true');
   assert.match(await txt(p, '#send'), /Escolha uma babuche ou botons/);
+  assert.equal(await p.isVisible('#pedido'), false, 'sem "Par 1 · Falta o número" no pedido vazio');
+  assert.equal(await p.isVisible('#recap'), false, 'sem resumo no pedido vazio');
 
   // 1 kit + 2 avulsos diferentes, sem tocar no montador
   await ver(p, '#botons');
@@ -66,6 +69,13 @@ async function soBotons(p, tag) {
   await p.waitForTimeout(600);
   assert.equal(await txt(p, '#total'), naBarra, 'barra do montador = resumo');
   assert.notEqual(await p.getAttribute('#send', 'aria-disabled'), 'true', 'só botons pode enviar');
+  // entrega: a barra do pedido soma a taxa como o resumo e o montador
+  await p.click('.opt:has([value=entrega])'); await p.selectOption('[name=zona]', 'Jardim Amanda'); await p.waitForTimeout(700);
+  assert.equal(await txt(p, '.recap__total b'), 'R$ 58,00');
+  assert.equal(await txt(p, '#total'), 'R$ 58,00');
+  await ver(p, '#visite');
+  assert.equal(await txt(p, '#barraTotal'), 'R$ 58,00', 'barra com a entrega');
+  await p.click('.opt:has([value=retirar])'); await p.waitForTimeout(300);
   await p.locator('#pedido').scrollIntoViewIfNeeded();
   await p.screenshot({ path: `${SHOTS}/bot-${tag}-pedido.png` });
 
@@ -95,6 +105,7 @@ async function soBotons(p, tag) {
   await p.click('.wiz__steps [data-go="3"]'); await p.waitForTimeout(700);
   assert.equal(await p.locator('#pedido .pedido__par:not(.pedido__extra)').count(), 1);
   assert.match(await txt(p, '#recap dt'), /^1 par · 2 botons · 1 kit$/);
+  assert.match(await txt(p, '#detail'), /^1 par · 2 botons avulsos · 1 kit/, 'barra do montador diz o que soma');
   msg = await msgDe(p);
   assert.match(msg, /\*Par 1:\*/); assert.match(msg, /\*Botons avulsos:\*/); assert.match(msg, /\*Kits:\*/); assert.match(msg, /Pode montar/);
   assert.equal(await txt(p, '#total'), await txt(p, '.recap__total b'));

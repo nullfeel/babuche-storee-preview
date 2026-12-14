@@ -63,8 +63,10 @@ async function linkV1(p) {
 async function variosPares(p) {
   await prepara(p, []);
   await p.goto(URL0 + '?r=' + Date.now() + '#monte'); await p.waitForSelector('#modelos [data-modelo]');
-  for (let k = 0; k < 2; k++) { await p.click('[data-go="3"]'); await p.click('#outroPar'); }
-  await p.click('[data-go="3"]');
+  // par em branco não entra no pedido: cada par ganha um boton (e fica sem número)
+  const comBoton = async () => { await p.click('[data-go="1"]'); await p.click('#tray .pinbtn >> nth=0'); await p.click('[data-go="3"]'); };
+  for (let k = 0; k < 2; k++) { await comBoton(); await p.click('#outroPar'); }
+  await comBoton();
   assert.equal(await p.locator('#pedido .pedido__par').count(), 3);
   assert.match(await p.evaluate(() => document.querySelector('#send')._msg), /Nº não escolhido/);
   // editando o par 3, remove o par 1: continua no mesmo par (agora o 2º da lista)

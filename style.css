@@ -821,7 +821,7 @@ img.pedido__mini { width: 96px; aspect-ratio: 1; object-fit: cover; }
   #botons .bot__grade .botc__txt small { font-size: 9px; letter-spacing: .04em; }
   #botons .bot__grade .botc__preco { padding: 2px 2px 6px; font-size: 16px; }
   #botons .bot__grade .botc__qtd { border-width: 2px; }
-  #botons .bot__grade .botc__qtd button { width: 30px; height: 34px; font-size: 20px; }
+  #botons .bot__grade .botc__qtd button { width: 30px; height: 42px; font-size: 20px; }
   #botons .bot__grade .botc__qtd .qtd { min-width: 18px; font-size: 17px; }
 }
 
@@ -830,9 +830,10 @@ img.pedido__mini { width: 96px; aspect-ratio: 1; object-fit: cover; }
 img.pedido__mini--extra { width: 72px; background: var(--cream); }
 .pedido__extra--botons img.pedido__mini--extra { object-fit: contain; padding: 4px; }
 .pedido__qtd { display: inline-flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; background: var(--cream); overflow: hidden; }
-.pedido__acoes .pedido__qtd button { min-height: 34px; width: 40px; padding: 0; border: 0; border-radius: 0; background: none; font: 900 20px/1 var(--text); touch-action: manipulation; }
+.pedido__acoes .pedido__qtd button { min-height: 44px; width: 40px; padding: 0; border: 0; border-radius: 0; background: none; font: 900 20px/1 var(--text); touch-action: manipulation; }
 .pedido__acoes .pedido__qtd button:hover { background: var(--pink-l); }
 .pedido__acoes .pedido__qtd button:disabled { opacity: .3; cursor: default; background: none; }
 .pedido__qtd output { min-width: 26px; text-align: center; font: 400 18px/1 var(--display); font-variant-numeric: tabular-nums; }
 .pedido__acoes [data-ex-remover] { margin-left: auto; }
 @media (max-width: 560px) { .pedido__extra .pedido__foto { width: auto; } img.pedido__mini--extra { width: 64px; } }
+.pedido[hidden] { display: none; }

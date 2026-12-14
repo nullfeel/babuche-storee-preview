@@ -356,7 +356,9 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
     shown = total;
     const n = pedido.pares.length, p = par(), reais = paresDeVerdade(pedido.pares).length;
     const eco = (c.economia ? ` · economia ${brlS(c.economia)}` : '') + (taxa ? ' · com entrega' : '');
-    $('#detail').textContent = !reais && contarExtras(pedido.extras) ? rotulo(pedido, 'botons avulsos') + eco : reais > 1 ? `${reais} pares${eco}` : p ? (nBotons(p) ? `${modeloAtual().nome} ${corAtual().nome.toLowerCase()} + ${nBotons(p)} ${nBotons(p) === 1 ? 'boton' : 'botons'}${eco}` : `${modeloAtual().nome} sem personalização`) : 'Nenhum par ainda';
+    // mais de um tipo de item (ou editando um par em branco com outro par de verdade): o rótulo do que o total soma
+    const varios = reais > 1 || (reais && (contarExtras(pedido.extras) || !paresDeVerdade([p || {}]).length)) || (!reais && contarExtras(pedido.extras));
+    $('#detail').textContent = varios ? rotulo(pedido, 'botons avulsos') + eco : p ? (nBotons(p) ? `${modeloAtual().nome} ${corAtual().nome.toLowerCase()} + ${nBotons(p)} ${nBotons(p) === 1 ? 'boton' : 'botons'}${eco}` : `${modeloAtual().nome} sem personalização`) : 'Nenhum par ainda';
     if (p) $('#stageCount').textContent = `${n > 1 ? `Par ${pedido.atual + 1} · ` : ''}${nBotons(p)} de ${maxBotons(modeloAtual())} botons`;
     $('#escolhidos').hidden = !p || !nBotons(p);
     save(); refreshSend(); syncContinuar(); syncBotons();
@@ -408,6 +410,8 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
   let restoring = false;
   // o site abre sempre vazio; a montagem anterior fica guardada até a pessoa continuar ou começar outra
   let guardado = null;
+  // volta a montagem guardada para o pedido ativo
+  function retomar() { if (!guardado) return false; pedido = guardado; guardado = null; trocarPar(); return true; }
   const vazio = () => pedido.pares.length === 1 && !par().tamanho && !nBotons(par()) && contarExtras(pedido.extras) === 0;
   function save() {
     if (restoring) return;
@@ -531,7 +535,8 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
     const vazio = !temAlgo();
     $('#quaseCombo').innerHTML = faltaPraCombo(contam(), CTX, pedido.extras).slice(0, 2).map(q => `<p>${q.combo.tipo === 'pares' ? 'Falta só 1 par' : 'Falta só 1 boton'} pra ativar: <b>${esc(descreverCombo(q.combo, MODELOS))}</b></p>`).join('');
     const taxa = taxaEntrega(c.total), ent = who.receber.value === 'entrega';
-    $('#recap').hidden = !contam().length && vazio;
+    // nada no pedido: só o botão desligado (o par em branco não vira "Par 1 · Falta o número")
+    $('#recap').hidden = vazio; lista.hidden = vazio;
     $('#recap').innerHTML = `<dl><div><dt>${vazio ? plural(contam().length, 'par', 'pares') : rotulo()}</dt><dd>${brl(c.subtotal)}</dd></div>${c.economia ? `<div><dt>Combos</dt><dd>−${brl(c.economia)}</dd></div>` : ''}<div><dt>${ent ? 'Entrega' : 'Retirada'}</dt><dd>${!ent ? 'Grátis, na loja' : taxa == null ? (ENT.bairros.length && !zonaAtual() ? 'Escolha o bairro' : 'A combinar') : taxa ? brl(taxa) : 'Grátis'}</dd></div></dl><p class="recap__total"><span>Total${ent && taxa == null ? ' sem a entrega' : ''}</span><b>${brl(c.total + (taxa || 0))}</b></p>`;
     sendBtn.setAttribute('aria-disabled', String(vazio));
     sendBtn.lastChild.textContent = vazio ? ' Escolha uma babuche ou botons' : SEND_TXT;
@@ -606,7 +611,7 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
   function toast(t) { const n = $('#toast'); n.textContent = t; n.classList.add('is-on'); clearTimeout(tt); tt = setTimeout(() => n.classList.remove('is-on'), 3400); }
 
   function syncContinuar() { $('#continuar').hidden = !guardado || step !== 0; }
-  $('#continuar').addEventListener('click', () => { if (!guardado) return; pedido = guardado; guardado = null; trocarPar(); });
+  $('#continuar').addEventListener('click', () => retomar());
 
   /* começo: pedido do link > babuche lisa */
   if (TABS.length) renderTray(TABS[0]);
@@ -695,7 +700,7 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
   /* ================= Botons: kits prontos e botons avulsos ================= */
   // tudo entra no mesmo pedido; com um pedido guardado, ele volta antes do item novo entrar
   function mudarExtra(tipo, id, delta) {
-    if (guardado) { pedido = guardado; guardado = null; trocarPar(); toast('Juntamos com o pedido que você tinha começado.'); }
+    if (retomar()) toast('Juntamos com o pedido que você tinha começado.');
     pedido.extras ||= novosExtras();
     const m = pedido.extras[tipo], n = Math.min(99, Math.max(0, (m[id] || 0) + delta));
     if (n) m[id] = n; else delete m[id];
@@ -709,12 +714,12 @@ import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } 
     // conta o pedido guardado também (quem volta com um pedido só de botons vê a barra)
     const o = guardado || pedido, n = contarExtras(o.extras) + paresDeVerdade(o.pares).length;
     const on = n > 0 && !monteNaTela;
-    if (on) { $('#barraN').textContent = `${n} ${n === 1 ? 'item' : 'itens'}`; $('#barraTotal').textContent = brl(conta(o).total); }
+    if (on) { $('#barraN').textContent = `${n} ${n === 1 ? 'item' : 'itens'}`; const t = conta(o).total; $('#barraTotal').textContent = brl(t + (taxaEntrega(t) || 0)); }
     barra.hidden = !on;
     document.body.classList.toggle('tem-barra', on);
   }
   new IntersectionObserver(es => es.forEach(e => { monteNaTela = e.isIntersecting; barraPedido(); })).observe($('#monte'));
-  barra.addEventListener('click', () => { if (guardado) { pedido = guardado; guardado = null; trocarPar(); } go(3); });
+  barra.addEventListener('click', () => { retomar(); go(3); });
   const botSec = $('#botons');
   if (botSec) {
     const ROTULO = { emb: 'Emborrachado', '3d': '3D', ouro: 'Dourado' };
