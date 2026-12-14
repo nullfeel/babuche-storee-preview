@@ -34,7 +34,7 @@ test('ordemFuros alterna os lados e começa pelo centro', () => {
 test('codificar/decodificar ida e volta', () => {
   const p1 = { ...novoPar('tradicional', 'Rosa'), tamanho: '37/38', botons: { 0: { kind: 'pin', id: 'pooh' }, 1: { kind: 'letter', char: 'M' }, 2: { kind: 'pin', id: 'pooh' } } };
   const p2 = { ...novoPar('tradicional', 'Branco'), tamanho: '25/26' };
-  const ped = { pares: [p1, p2], atual: 1 };
+  const ped = { pares: [p1, p2], atual: 1, extras: { botons: {}, kits: {} } };
   assert.deepEqual(decodificar(codificar(ped), cat()), ped);
 });
 
@@ -93,4 +93,30 @@ test('limpar tira o número que o modelo não tem mais', () => {
   const ped = { pares: ['25/26', '39/40', '?', ''].map(tamanho => ({ ...novoPar('tradicional', 'Rosa'), tamanho })), atual: 0 };
   assert.deepEqual(limpar(ped, c).pares.map(p => p.tamanho), ['', '39/40', '?', '']);
   assert.equal(limpar(ped, cat()).pares[0].tamanho, '25/26'); // modelo sem grades: não mexe
+});
+
+test('v4 guarda e devolve avulsos e kits', () => {
+  const ped = { pares: [], atual: 0, extras: { botons: { 'hello-kitty': 3 }, kits: { k1: 1 } } };
+  assert.deepEqual(decodificar(codificar(ped), cat()).extras, ped.extras);
+});
+test('pedido sem extras vira link v4 com extras vazios', () => {
+  const d = decodificar(codificar({ pares: [novoPar('tradicional', 'Rosa')], atual: 0 }), cat());
+  assert.deepEqual(d.extras, { botons: {}, kits: {} });
+  assert.equal(d.pares.length, 1);
+});
+test('link v3 antigo abre com extras vazios', () => {
+  const d = decodificar(b64({ v: 3, a: 0, i: [['tradicional', 'Rosa', '35/36', ['hello-kitty']]] }), cat());
+  assert.deepEqual(d.extras, { botons: {}, kits: {} });
+  assert.equal(d.pares.length, 1);
+});
+test('limpar tira boton escondido e kit que saiu', () => {
+  const r = limpar({ pares: [], extras: { botons: { 'hello-kitty': 2, sumiu: 1 }, kits: { k1: 1, velho: 2 } } }, { ...cat(), kits: { k1: {} } });
+  assert.deepEqual(r.extras, { botons: { 'hello-kitty': 2 }, kits: { k1: 1 } });
+});
+test('limpar corta quantidade estranha', () => {
+  const r = limpar({ pares: [], extras: { botons: { 'hello-kitty': 500 }, kits: { k1: 0 } } }, { ...cat(), kits: { k1: {} } });
+  assert.deepEqual(r.extras, { botons: { 'hello-kitty': 99 }, kits: {} });
+});
+test('limpar sem extras devolve extras vazios', () => {
+  assert.deepEqual(limpar({ pares: [] }, cat()).extras, { botons: {}, kits: {} });
 });

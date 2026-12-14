@@ -1,4 +1,4 @@
-// Pares do pedido: botons em lista (a loja monta do jeito dela), link do pedido (v3; abre ainda os v2 e v1 antigos) e limpeza contra o catálogo.
+// Pares do pedido: botons em lista (a loja monta do jeito dela), link do pedido (v4; abre ainda os v3, v2 e v1 antigos) e limpeza contra o catálogo.
 import { GRADES } from './preco.js';
 import { maxBotons } from './catalogo.js';
 
@@ -42,7 +42,8 @@ const valorDe = b => (b.kind === 'letter' ? '#' + b.char : b.id);
 // links v2 guardavam o furo de cada boton (pelo id do furo, ou pela posição)
 const furosDe = (cat, modelo) => cat?.modelos?.find(m => m.id === modelo)?.furos || [];
 export function codificar(pedido) {
-  return enc({ v: 3, a: pedido.atual, i: pedido.pares.map(p => [p.modelo, p.cor, p.tamanho, listaDe(p.botons).map(valorDe)]) });
+  const ex = o => Object.entries(o || {});
+  return enc({ v: 4, a: pedido.atual, i: pedido.pares.map(p => [p.modelo, p.cor, p.tamanho, listaDe(p.botons).map(valorDe)]), b: ex(pedido.extras?.botons), k: ex(pedido.extras?.kits) });
 }
 
 // link antigo: um par repetido q vezes, no modelo Tradicional, cor pelo índice das 8 cores de antes
@@ -63,14 +64,16 @@ function deV1(d, cat) {
   return { pares: [...Array(q).keys()].map(i => ({ modelo: m.id, cor, tamanho: s[i] || '', botons: comLista(listaDe(botons)) })), atual: 0 };
 }
 
+const mapaDe = l => Object.fromEntries((Array.isArray(l) ? l : []).filter(e => Array.isArray(e) && e.length === 2));
+
 export function decodificar(texto, cat) {
   let d;
   try { d = dec(texto); } catch { return null; }
   if (d && Array.isArray(d.p)) return deV1(d, cat);
-  if (!d || ![2, 3].includes(d.v) || !Array.isArray(d.i)) return null;
+  if (!d || ![2, 3, 4].includes(d.v) || !Array.isArray(d.i)) return null;
   return {
     pares: d.i.map(([modelo, cor, tamanho, bs]) => {
-      if (d.v === 3) return { modelo, cor, tamanho: tamanho || '', botons: comLista((bs || []).map(itemDe)) };
+      if (d.v >= 3) return { modelo, cor, tamanho: tamanho || '', botons: comLista((bs || []).map(itemDe)) };
       // v2: cada boton num furo; vira lista na ordem dos furos
       const furos = furosDe(cat, modelo);
       const idx = f => (typeof f === 'string' ? furos.findIndex(x => x.id === f) : f);
@@ -78,6 +81,7 @@ export function decodificar(texto, cat) {
       return { modelo, cor, tamanho: tamanho || '', botons: comLista(listaDe(porFuro)) };
     }),
     atual: d.a || 0,
+    extras: { botons: mapaDe(d.b), kits: mapaDe(d.k) },
   };
 }
 
@@ -95,5 +99,9 @@ export function limpar(pedido, cat) {
     const m = [...modelos.values()][0];
     if (m) pares.push(novoPar(m.id, m.cores?.[0]?.nome ?? ''));
   }
-  return { pares, atual: Math.max(0, Math.min(pares.length - 1, pedido?.atual || 0)) };
+  // quantidades inteiras de 1 a 99; o que saiu do catálogo ou da loja cai fora
+  const qtds = (o, existe) => Object.fromEntries(Object.entries(o || {}).filter(([id]) => existe(id))
+    .map(([id, n]) => [id, Math.min(99, Math.floor(+n))]).filter(([, n]) => n >= 1));
+  const extras = { botons: qtds(pedido?.extras?.botons, id => cat.pins[id]), kits: qtds(pedido?.extras?.kits, id => cat.kits?.[id]) };
+  return { pares, atual: Math.max(0, Math.min(pares.length - 1, pedido?.atual || 0)), extras };
 }

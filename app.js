@@ -3,7 +3,6 @@ import { calcularPedido, GRADES, definirGrades, descreverCombo, faltaPraCombo } 
 import { completarLoja, frete, TEXTOS, linkInsta, linkMapa, linkWpp, numeroWpp, PALETAS, SAUDACAO } from './loja.js';
 import { novoPar, codificar, decodificar, limpar, listaDe, comLista } from './carrinho.js';
 import { montarPalco } from './palco-foto.js';
-import { parDoKit } from './kits.js';
 import { fotoDe, itensCatalogo, marcasDe, maxBotons } from './catalogo.js';
 import { assarBoton, botonPronto, FOLGA, assarTinta, tintaPronta } from './assar.js';
 
@@ -593,26 +592,6 @@ import { assarBoton, botonPronto, FOLGA, assarTinta, tintaPronta } from './assar
   trocarPar();
   syncReceber(); refreshSend(); go(0, false);
   $('#sharedX').addEventListener('click', () => { $('#shared').hidden = true; history.replaceState(null, '', location.pathname + '#monte'); });
-
-  /* kits prontos da loja: põem modelo, cor e botons no par que está aberto */
-  const KITS = LOJA.kits.filter(k => k.ativo).map(k => ({ nome: k.nome, par: parDoKit(k, MODELOS, INFO) })).filter(k => k.par);
-  if (KITS.length) {
-    $('#kits').hidden = false;
-    $('#kits .kits').innerHTML = KITS.map((k, i) => `<li><button type="button" data-kit="${i}"><span class="kits__foto"></span><b>${esc(k.nome)}</b><span class="modelo__preco">${brlS(calcularPedido([k.par], { ...CTX, combos: [] }).total)}</span></button></li>`).join('');
-    $$('#kits [data-kit]').forEach((b, i) => {
-      const s = miniatura(KITS[i].par); if (s) $('.kits__foto', b).append(s);
-      b.addEventListener('click', () => {
-        const p = par(), k = KITS[i].par;
-        if (nBotons(p) && !KITS.some(x => JSON.stringify(p.botons) === JSON.stringify(x.par.botons)) && !confirm('Trocar os botons deste par pelos do kit?')) return;
-        const cabe = (MOD[k.modelo].grades || []).some(g => GRADES[g]?.includes(p.tamanho)) && !MOD[k.modelo].esgotados?.includes(p.tamanho);
-        Object.assign(p, { modelo: k.modelo, cor: k.cor, botons: comLista(listaDe(structuredClone(k.botons)).slice(0, maxBotons(MOD[k.modelo]))), tamanho: p.tamanho === '?' || cabe ? p.tamanho : '' });
-        trocarPar();
-        toast(`${KITS[i].nome} escolhido! Mude o que quiser.`);
-        const r = $('.stage').getBoundingClientRect();
-        if (r.top < 60) scrollTo({ top: r.top + scrollY - 90, behavior: reduce ? 'auto' : 'smooth' });
-      });
-    });
-  }
 
   /* avaliações de clientes */
   const AVAS = LOJA.avaliacoes.filter(a => a.ativo);
