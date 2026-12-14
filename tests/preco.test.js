@@ -4,7 +4,7 @@ import { calcularPedido, precoBabuche } from '../preco.js';
 
 const ctx = (combos = []) => ({
   modelos: { tradicional: { id: 'tradicional', preco: 55, precoInfantil: 45 }, plataforma: { id: 'plataforma', preco: 70 } },
-  pins: { a: { nome: 'A', tipo: 'emb', price: 5 }, b: { nome: 'B', tipo: '3d', price: 20 } },
+  pins: { emb1: { nome: 'Emb 1', tipo: 'emb', price: 5 }, a: { nome: 'A', tipo: 'emb', price: 5 }, b: { nome: 'B', tipo: '3d', price: 20 } },
   precoLetra: 5,
   combos,
 });
@@ -124,4 +124,40 @@ test('descreve o combo em uma frase', async () => {
   assert.equal(descreverCombo({ tipo: 'pares', alvo: 'todos', qtd: 2, preco: 99.9 }, mods), '2 pares de qualquer modelo por R$ 99,90');
   assert.equal(descreverCombo({ tipo: 'botons', alvo: 'emb', qtd: 3, preco: 10 }, mods), '3 emborrachados por R$ 10');
   assert.equal(descreverCombo({ tipo: 'botons', alvo: 'letra', qtd: 4, preco: 15 }, mods), '4 letras por R$ 15');
+});
+
+// avulsos e kits (extras do pedido)
+const ctxCombo = ctx([{ id: 'c', nome: 'emb', tipo: 'botons', alvo: 'emb', qtd: 3, preco: 10, ativo: true }]);
+test('avulsos somam e entram no combo de botons', () => {
+  const c = ctx([{ id: 'c', nome: 'emb', tipo: 'botons', alvo: 'emb', qtd: 3, preco: 10, ativo: true }]);
+  const r = calcularPedido([], c, { botons: { emb1: 3 }, kits: {} });
+  assert.equal(r.subtotal, 15); assert.equal(r.total, 10);
+  assert.deepEqual(r.avulsos, [{ id: 'emb1', nome: 'Emb 1', tipo: 'emb', n: 3, price: 5 }]);
+  assert.equal(r.extrasSubtotal, 15);
+});
+test('combo junta boton do par com avulsos', () => {
+  const p = { modelo: 'tradicional', tamanho: '35/36', botons: { 0: { kind: 'pin', id: 'emb1' } } };
+  const r = calcularPedido([p], ctxCombo, { botons: { emb1: 2 }, kits: {} });
+  assert.equal(r.economia, 5);
+});
+test('kit tem preço fixo e fica fora do combo', () => {
+  const c = { ...ctxCombo, kits: { k1: { nome: 'Natal', qtd: 6, preco: 25 } } };
+  const r = calcularPedido([], c, { botons: {}, kits: { k1: 2 } });
+  assert.equal(r.total, 50); assert.equal(r.economia, 0);
+  assert.deepEqual(r.kits, [{ id: 'k1', nome: 'Natal', qtd: 6, n: 2, preco: 25 }]);
+  assert.equal(r.extrasSubtotal, 50);
+});
+test('avulso e kit inexistentes ou zerados são ignorados', () => {
+  const r = calcularPedido([], { ...ctxCombo, kits: {} }, { botons: { sumiu: 2, emb1: 0 }, kits: { k9: 1 } });
+  assert.equal(r.total, 0); assert.deepEqual(r.avulsos, []); assert.deepEqual(r.kits, []);
+});
+test('sem extras o resultado é o de antes', () => {
+  const ps = [par('tradicional', '39/40', 'a', 'b', '#M')];
+  assert.deepEqual(calcularPedido(ps, ctxCombo), calcularPedido(ps, ctxCombo, { botons: {}, kits: {} }));
+  assert.equal(calcularPedido(ps, ctxCombo).extrasSubtotal, 0);
+});
+test('faltaPraCombo avisa com 2 avulsos', async () => {
+  const { faltaPraCombo } = await import('../preco.js');
+  assert.equal(faltaPraCombo([], ctxCombo, { botons: { emb1: 2 }, kits: {} }).length, 1);
+  assert.equal(faltaPraCombo([], ctxCombo, { botons: { emb1: 3 }, kits: {} }).length, 0);
 });

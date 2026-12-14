@@ -1,4 +1,5 @@
 // Preço do pedido: babuche de cada par + botons + letras, com os combos da loja aplicados do jeito mais barato.
+import { novosExtras } from './avulsos.js';
 export const GRADES = {
   Infantil: ['21/22', '23/24', '25/26', '27/28', '29/30', '31/32', '33/34'],
   Adulto: ['35/36', '37/38', '39/40', '41/42', '43/44'],
@@ -34,7 +35,7 @@ function aplicar(ordem, itens) {
   return { usados, desconto };
 }
 
-export function calcularPedido(pares, ctx) {
+export function calcularPedido(pares, ctx, extras = novosExtras()) {
   const itens = [];
   const linhas = pares.map(p => {
     const modelo = ctx.modelos[p.modelo];
@@ -49,25 +50,40 @@ export function calcularPedido(pares, ctx) {
     const subtotal = babuche + botons.reduce((s, b) => s + b.n * b.price, 0) + letras.length * ctx.precoLetra;
     return { babuche, botons, letras, precoLetra: ctx.precoLetra, subtotal };
   });
-  const subtotal = linhas.reduce((s, l) => s + l.subtotal, 0);
+  const avulsos = [];
+  for (const [id, n] of Object.entries(extras?.botons || {})) {
+    const pin = ctx.pins[id];
+    if (!pin || !(n > 0)) continue;
+    avulsos.push({ id, nome: pin.nome, tipo: pin.tipo, n, price: pin.price });
+    for (let i = 0; i < n; i++) itens.push({ tipo: 'botons', alvo: pin.tipo, valor: pin.price });
+  }
+  const kits = [];
+  for (const [id, n] of Object.entries(extras?.kits || {})) {
+    const k = ctx.kits?.[id];
+    if (k && n > 0) kits.push({ id, nome: k.nome, qtd: k.qtd, n, preco: k.preco });
+  }
+  const extrasSubtotal = avulsos.reduce((s, a) => s + a.n * a.price, 0) + kits.reduce((s, k) => s + k.n * k.preco, 0);
+  const subtotal = linhas.reduce((s, l) => s + l.subtotal, 0) + extrasSubtotal;
   const ativos = (ctx.combos || []).filter(c => c.ativo && c.qtd > 0);
   const ordens = ativos.length <= 6 ? permutacoes(ativos) : [ativos];
   let melhor = { usados: [], desconto: 0 };
   for (const o of ordens) { const r = aplicar(o, itens); if (r.desconto > melhor.desconto) melhor = r; }
-  return { linhas, combos: melhor.usados, economia: melhor.desconto, subtotal, total: subtotal - melhor.desconto };
+  return { linhas, avulsos, kits, extrasSubtotal, combos: melhor.usados, economia: melhor.desconto, subtotal, total: subtotal - melhor.desconto };
 }
 
+const avulsosComoBotons = (extras, ctx) => Object.entries(extras?.botons || {}).filter(([id]) => ctx.pins[id]).flatMap(([id, n]) => Array.from({ length: Math.max(0, n) }, () => ({ kind: 'pin', id })));
+
 // combos ligados em que falta só 1 item, e levar esse item ativa mais um desconto
-export function faltaPraCombo(pares, ctx) {
-  const atual = calcularPedido(pares, ctx).economia;
+export function faltaPraCombo(pares, ctx, extras = novosExtras()) {
+  const atual = calcularPedido(pares, ctx, extras).economia;
   return (ctx.combos || []).filter(c => c.ativo && c.qtd > 1).flatMap(c => {
     const serve = x => c.alvo === 'todos' || x === c.alvo;
     const eleg = c.tipo === 'pares'
       ? pares.filter(p => serve(p.modelo)).map(p => p.modelo)
-      : pares.flatMap(p => Object.values(p.botons || {})).filter(b => serve(b.kind === 'letter' ? 'letra' : ctx.pins[b.id]?.tipo));
+      : [...pares.flatMap(p => Object.values(p.botons || {})), ...avulsosComoBotons(extras, ctx)].filter(b => serve(b.kind === 'letter' ? 'letra' : ctx.pins[b.id]?.tipo));
     if (eleg.length % c.qtd !== c.qtd - 1) return [];
     const extra = c.tipo === 'pares' ? { modelo: eleg[0], cor: '', tamanho: '', botons: {} } : { modelo: '', cor: '', tamanho: '', botons: { 0: eleg[0] } };
-    const ganho = calcularPedido([...pares, extra], ctx).economia - atual;
+    const ganho = calcularPedido([...pares, extra], ctx, extras).economia - atual;
     return ganho > 0 ? [{ combo: c, ganho }] : [];
   });
 }
