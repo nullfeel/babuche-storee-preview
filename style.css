@@ -747,3 +747,67 @@ img.pedido__mini { width: 96px; aspect-ratio: 1; object-fit: cover; }
   .builder__grid.on-pins .stage__foto { max-height: 22vh; aspect-ratio: auto; height: 22vh; }
   .builder__grid.on-pins .escolhidos { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 8px; }
 }
+
+/* ================= Botons: kits prontos e avulsos (tudo escopado em #botons) ================= */
+.botons { position: relative; background: var(--sky); padding: clamp(56px, 7vw, 96px) 0 clamp(110px, 12vw, 160px); background-image: radial-gradient(circle, rgba(255, 255, 255, .35) 5px, transparent 5.5px); background-size: 44px 44px; }
+#botons .bot__abas { display: inline-flex; gap: 6px; padding: 6px; margin-bottom: clamp(18px, 3vw, 28px); background: #fff; border: var(--line) solid var(--ink); border-radius: 999px; box-shadow: 0 5px 0 var(--ink); max-width: 100%; }
+#botons .bot__abas button { min-height: 46px; padding: 0 20px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: 900 16px/1 var(--text); cursor: pointer; white-space: nowrap; transition: background .15s, transform .2s var(--pop); -webkit-tap-highlight-color: transparent; }
+#botons .bot__abas button small { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--cream); font: 900 12px/1 var(--text); }
+#botons .bot__abas [aria-selected="true"] { background: var(--pink-d); color: #fff; }
+#botons .bot__abas [aria-selected="true"] small { background: #fff; color: var(--ink); }
+#botons .bot__painel[hidden] { display: none; }
+#botons .bot__busca { display: grid; gap: 12px; margin-bottom: clamp(18px, 3vw, 26px); }
+#botons #botBusca { width: min(100%, 460px); min-height: 52px; border: 3px solid var(--ink); border-radius: 16px; padding: 0 16px; font: 800 17px var(--text); background: #fff; color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
+#botons #botBusca:focus { outline: none; box-shadow: 0 4px 0 var(--ink), 0 0 0 5px var(--pink-l); }
+#botons .bot__tipos { display: flex; flex-wrap: wrap; gap: 8px; }
+#botons .bot__tipos[hidden] { display: none; }
+#botons .bot__tipos .fchip { min-height: 42px; padding: 0 16px; font-size: 14px; }
+#botons .bot__grade, #botons .bot__kits { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(12px, 2vw, 22px); }
+#botons .bot__grade { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#botons .bot__kits { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#botons .botc { display: grid; grid-template-rows: auto 1fr auto auto; padding: 10px 10px 12px; background: #fff; border: var(--line) solid var(--ink); border-radius: 26px; box-shadow: 0 6px 0 var(--ink); min-width: 0; transition: background .15s, transform .25s var(--pop); }
+#botons .botc.is-on { background: var(--butter); }
+#botons .botc__foto { display: block; aspect-ratio: 1; border-radius: 18px; overflow: hidden; background: var(--cream); }
+#botons .botc__foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#botons .botc__txt { display: grid; align-content: start; gap: 2px; padding: 10px 4px 6px; min-width: 0; }
+#botons .botc__nome { font: 400 19px/1.1 var(--display); overflow-wrap: anywhere; }
+#botons .botc__txt small { font: 900 11px/1.2 var(--text); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+#botons .botc__desc { font-weight: 700; font-size: 14px; line-height: 1.35; color: var(--ink-2); margin-top: 2px; }
+#botons .botc__preco { padding: 0 4px 8px; font: 400 22px/1 var(--display); color: var(--pink-d); }
+#botons .botc__acao { display: flex; }
+#botons .botc__qtd { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 3px solid var(--ink); border-radius: 999px; background: var(--cream); overflow: hidden; }
+#botons .botc__qtd button { flex: none; width: 44px; height: 42px; border: 0; background: none; color: var(--ink); font: 900 24px/1 var(--text); cursor: pointer; touch-action: manipulation; transition: background .15s; -webkit-tap-highlight-color: transparent; }
+#botons .botc__qtd button:hover { background: var(--pink-l); }
+#botons .botc__qtd button:disabled { opacity: .3; cursor: default; background: none; }
+#botons .botc__qtd .qtd { min-width: 28px; text-align: center; font: 400 22px/1 var(--display); font-variant-numeric: tabular-nums; display: inline-block; }
+#botons .botc__add { width: 100%; min-height: 48px; border: 3px solid var(--ink); border-radius: 999px; background: var(--pink-d); color: #fff; font: 900 16px/1 var(--text); cursor: pointer; box-shadow: 0 4px 0 var(--ink); transition: transform .15s var(--pop), box-shadow .15s; -webkit-tap-highlight-color: transparent; }
+#botons .botc__add:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink); }
+#botons .botc__add:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+#botons .botc--kit .botc__qtd button { width: 52px; height: 44px; }
+#botons .bot__vazio { margin: 0; padding: 18px; background: #fff; border: 3px dashed var(--ink); border-radius: 18px; font-weight: 800; }
+#botons .bot__vazio[hidden], #botons .bot__mais[hidden] { display: none; }
+#botons .bot__mais { display: flex; margin: clamp(22px, 3vw, 34px) auto 0; }
+@media (max-width: 1060px) { #botons .bot__grade { grid-template-columns: repeat(4, minmax(0, 1fr)); } #botons .bot__kits { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  #botons .bot__grade, #botons .bot__kits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #botons .botc { padding: 7px 7px 10px; border-radius: 22px; }
+  #botons .botc__nome { font-size: 17px; }
+  #botons .botc__preco { font-size: 20px; }
+  #botons .botc__qtd button { width: 40px; height: 40px; }
+  #botons .bot__abas { display: flex; }
+  #botons .bot__abas button { flex: 1; padding: 0 10px; font-size: 15px; }
+}
+
+/* barra do pedido: fixa embaixo fora do montador */
+.barra-pedido { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 60; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: min(100% - 28px, 520px); min-height: 60px; padding: 8px 8px 8px 20px; background: var(--ink); color: #fff; border: var(--line) solid var(--ink); border-radius: 999px; box-shadow: 0 6px 0 rgba(58, 29, 44, .35); font: 900 16px/1.1 var(--text); cursor: pointer; text-align: left; animation: barraSobe .45s var(--pop); }
+.barra-pedido[hidden] { display: none; }
+.barra-pedido b { font: 400 22px/1 var(--display); color: var(--butter); white-space: nowrap; }
+.barra-pedido__n { white-space: nowrap; }
+.barra-pedido__n::after { content: " ·"; }
+.barra-pedido__ver { margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--pink-d); white-space: nowrap; }
+.barra-pedido__ver::after { content: "→"; margin-left: 6px; }
+.barra-pedido:focus-visible { outline: 4px solid var(--butter); outline-offset: 2px; }
+@keyframes barraSobe { from { transform: translate(-50%, 160%); } }
+.tem-barra .phonebar { display: none; }
+@media (max-width: 380px) { .barra-pedido { gap: 6px; padding-left: 14px; font-size: 14px; } .barra-pedido b { font-size: 19px; } .barra-pedido__ver { padding: 0 12px; } }
+@media (prefers-reduced-motion: reduce) { .barra-pedido { animation: none; } }

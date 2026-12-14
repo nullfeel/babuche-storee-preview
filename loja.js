@@ -8,6 +8,8 @@ export const TEXTOS = [
   { k: 'botao2', rotulo: 'Botão branco', grupo: 'Topo', padrao: 'Ver o catálogo' },
   { k: 'catTitulo', rotulo: 'Título', grupo: 'Catálogo', padrao: 'Escolha a sua babuche' },
   { k: 'catTexto', rotulo: 'Texto', grupo: 'Catálogo', longo: true, padrao: 'Cada cor com a foto de verdade. Toque na que gostar e escolha os botons: a loja monta e te manda a foto pra aprovar.' },
+  { k: 'botTitulo', rotulo: 'Título', grupo: 'Botons', padrao: 'Botons pra levar' },
+  { k: 'botTexto', rotulo: 'Texto', grupo: 'Botons', longo: true, padrao: 'Leve só os botons ou um kit pronto. Pode juntar com a babuche no mesmo pedido.' },
   { k: 'monTitulo', rotulo: 'Título', grupo: 'Montador', padrao: 'Monte a sua babuche' },
   { k: 'monTexto', rotulo: 'Texto', grupo: 'Montador', longo: true, padrao: 'Escolha o modelo e a cor, os botons e o número. O pedido vai pro WhatsApp da loja, que monta do jeito dela e te manda a foto pra aprovar.' },
   { k: 'vitTitulo', rotulo: 'Título', grupo: 'Vitrine', padrao: 'Saíram da loja esta semana' },

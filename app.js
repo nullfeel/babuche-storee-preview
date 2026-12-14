@@ -5,6 +5,7 @@ import { novoPar, codificar, decodificar, limpar, listaDe, comLista } from './ca
 import { montarPalco } from './palco-foto.js';
 import { fotoDe, itensCatalogo, marcasDe, maxBotons } from './catalogo.js';
 import { assarBoton, botonPronto, FOLGA, assarTinta, tintaPronta } from './assar.js';
+import { kitsDoSite, filtrarBotons, contarExtras, novosExtras, paresDeVerdade } from './avulsos.js';
 
 (async () => {
   const CAT = await loadCatalog();
@@ -89,9 +90,11 @@ import { assarBoton, botonPronto, FOLGA, assarTinta, tintaPronta } from './assar
   const MODELOS = CAT.modelos?.length ? CAT.modelos : [{ id: 'tradicional', nome: 'Babuche', preco: BASE, grades: ['Infantil', 'Adulto'], ativo: true, furos: [], cores: CORES_PADRAO }];
   const MOD = Object.fromEntries(MODELOS.map(m => [m.id, m]));
   const PLETRA = PRECOS.letra ?? 5;
-  const CTX = { modelos: MOD, pins: Object.fromEntries(Object.entries(INFO).map(([id, p]) => [id, { nome: p.nome, tipo: p.tipo, price: p.price }])), precoLetra: PLETRA, combos: CAT.combos || [] };
-  const CATC = { modelos: MODELOS, pins: INFO };
-  let pedido = { pares: [], atual: 0 };
+  // kits de botons prontos (ajustes.loja.kitsBotons): só os ativos e completos
+  const KITS = kitsDoSite(LOJA), KIT = Object.fromEntries(KITS.map(k => [k.id, k]));
+  const CTX = { modelos: MOD, pins: Object.fromEntries(Object.entries(INFO).map(([id, p]) => [id, { nome: p.nome, tipo: p.tipo, price: p.price }])), precoLetra: PLETRA, combos: CAT.combos || [], kits: Object.fromEntries(KITS.map(k => [k.id, { nome: k.nome, qtd: k.qtd, preco: k.preco }])) };
+  const CATC = { modelos: MODELOS, pins: INFO, kits: KIT };
+  let pedido = { pares: [], atual: 0, extras: novosExtras() };
   const par = () => pedido.pares[pedido.atual];
   const modeloAtual = () => MOD[par()?.modelo] || MODELOS[0];
   function corAtual() { const m = modeloAtual(); return m.cores?.find(c => c.nome === par()?.cor) || m.cores?.[0] || CORES_PADRAO[0]; }
@@ -318,7 +321,9 @@ import { assarBoton, botonPronto, FOLGA, assarTinta, tintaPronta } from './assar
   /* ================= pedido ================= */
   const who = $('#who');
   let refreshSend = () => {};
-  const conta = () => calcularPedido(pedido.pares, CTX);
+  const conta = () => calcularPedido(pedido.pares, CTX, pedido.extras);
+  // seção Botons e barra do pedido (preenchidas mais abaixo)
+  let syncBotons = () => {};
   // botons do par juntando os iguais: "2x Stitch, Hello Kitty, letras ANA"
   function resumo(p) {
     const l = listaDe(p.botons), cont = new Map();
@@ -345,7 +350,7 @@ import { assarBoton, botonPronto, FOLGA, assarTinta, tintaPronta } from './assar
     $('#detail').textContent = n > 1 ? `${n} pares${eco}` : p ? (nBotons(p) ? `${modeloAtual().nome} ${corAtual().nome.toLowerCase()} + ${nBotons(p)} ${nBotons(p) === 1 ? 'boton' : 'botons'}${eco}` : `${modeloAtual().nome} sem personalização`) : 'Nenhum par ainda';
     if (p) $('#stageCount').textContent = `${n > 1 ? `Par ${pedido.atual + 1} · ` : ''}${nBotons(p)} de ${maxBotons(modeloAtual())} botons`;
     $('#escolhidos').hidden = !p || !nBotons(p);
-    save(); refreshSend(); syncContinuar();
+    save(); refreshSend(); syncContinuar(); syncBotons();
   }
 
   /* passo 3: numeração (só deste par) */
@@ -394,7 +399,7 @@ import { assarBoton, botonPronto, FOLGA, assarTinta, tintaPronta } from './assar
   let restoring = false;
   // o site abre sempre vazio; a montagem anterior fica guardada até a pessoa continuar ou começar outra
   let guardado = null;
-  const vazio = () => pedido.pares.length === 1 && !par().tamanho && !nBotons(par());
+  const vazio = () => pedido.pares.length === 1 && !par().tamanho && !nBotons(par()) && contarExtras(pedido.extras) === 0;
   function save() {
     if (restoring) return;
     if (guardado && !vazio()) guardado = null;
@@ -499,7 +504,7 @@ import { assarBoton, botonPronto, FOLGA, assarTinta, tintaPronta } from './assar
       ? c.combos.map(k => `<p class="combo"><span>${esc(k.nome)}${k.vezes > 1 ? ` (${k.vezes}x)` : ''}</span><b>−${brl(k.desconto)}</b></p>`).join('') + `<p class="combo combo--eco">Você economizou ${brl(c.economia)}</p>`
       : '';
     const vazio = !pedido.pares.length;
-    $('#quaseCombo').innerHTML = faltaPraCombo(pedido.pares, CTX).slice(0, 2).map(q => `<p>${q.combo.tipo === 'pares' ? 'Falta só 1 par' : 'Falta só 1 boton'} pra ativar: <b>${esc(descreverCombo(q.combo, MODELOS))}</b></p>`).join('');
+    $('#quaseCombo').innerHTML = faltaPraCombo(pedido.pares, CTX, pedido.extras).slice(0, 2).map(q => `<p>${q.combo.tipo === 'pares' ? 'Falta só 1 par' : 'Falta só 1 boton'} pra ativar: <b>${esc(descreverCombo(q.combo, MODELOS))}</b></p>`).join('');
     const taxa = taxaEntrega(c.total), ent = who.receber.value === 'entrega';
     $('#recap').hidden = vazio;
     $('#recap').innerHTML = `<dl><div><dt>${pedido.pares.length === 1 ? '1 par' : `${pedido.pares.length} pares`}</dt><dd>${brl(c.subtotal)}</dd></div>${c.economia ? `<div><dt>Combos</dt><dd>−${brl(c.economia)}</dd></div>` : ''}<div><dt>${ent ? 'Entrega' : 'Retirada'}</dt><dd>${!ent ? 'Grátis, na loja' : taxa == null ? (ENT.bairros.length && !zonaAtual() ? 'Escolha o bairro' : 'A combinar') : taxa ? brl(taxa) : 'Grátis'}</dd></div></dl><p class="recap__total"><span>Total${ent && taxa == null ? ' sem a entrega' : ''}</span><b>${brl(c.total + (taxa || 0))}</b></p>`;
@@ -582,12 +587,12 @@ import { assarBoton, botonPronto, FOLGA, assarTinta, tintaPronta } from './assar
         if (v1) started = restore(decodificar(btoa(unescape(encodeURIComponent(JSON.stringify(v1)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), CATC), v1.who);
       }
     } catch { /* nada guardado */ }
-    if (started && pedido.pares.some(p => p.tamanho || nBotons(p))) guardado = pedido;
+    if (started && (pedido.pares.some(p => p.tamanho || nBotons(p)) || contarExtras(pedido.extras))) guardado = pedido;
     started = false;
   }
   if (!started) {
     const m = MODELOS[0];
-    pedido = { pares: [novoPar(m.id, m.cores?.[0]?.nome ?? '')], atual: 0 };
+    pedido = { pares: [novoPar(m.id, m.cores?.[0]?.nome ?? '')], atual: 0, extras: novosExtras() };
   }
   trocarPar();
   syncReceber(); refreshSend(); go(0, false);
@@ -647,6 +652,126 @@ import { assarBoton, botonPronto, FOLGA, assarTinta, tintaPronta } from './assar
       toast(`${it.nome} ${it.cor.toLowerCase()} escolhida! Agora os botons.`);
     }));
   }
+
+  /* ================= Botons: kits prontos e botons avulsos ================= */
+  // tudo entra no mesmo pedido; com um pedido guardado, ele volta antes do item novo entrar
+  function mudarExtra(tipo, id, delta) {
+    if (guardado) { pedido = guardado; guardado = null; trocarPar(); toast('Juntamos com o pedido que você tinha começado.'); }
+    pedido.extras ||= novosExtras();
+    const m = pedido.extras[tipo], n = Math.min(99, Math.max(0, (m[id] || 0) + delta));
+    if (n) m[id] = n; else delete m[id];
+    update();
+  }
+  // barra fixa: o pedido aparece em qualquer parte da página, menos dentro do montador
+  const barra = $('#barraPedido');
+  let monteNaTela = false;
+  function barraPedido() {
+    // par em branco (sem número e sem botons) não conta nem soma
+    const reais = paresDeVerdade(pedido.pares), n = contarExtras(pedido.extras) + reais.length;
+    const on = n > 0 && !monteNaTela;
+    if (on) { $('#barraN').textContent = `${n} ${n === 1 ? 'item' : 'itens'}`; $('#barraTotal').textContent = brl(calcularPedido(reais, CTX, pedido.extras).total); }
+    barra.hidden = !on;
+    document.body.classList.toggle('tem-barra', on);
+  }
+  new IntersectionObserver(es => es.forEach(e => { monteNaTela = e.isIntersecting; barraPedido(); })).observe($('#monte'));
+  barra.addEventListener('click', () => go(3));
+  const botSec = $('#botons');
+  if (botSec) {
+    const ROTULO = { emb: 'Emborrachado', '3d': '3D', ouro: 'Dourado' };
+    const AVULSOS = CAT.pins.filter(p => INFO[p.id]);
+    const POR_VEZ = 12;
+    const filtroBot = { busca: '', tipo: '', limite: POR_VEZ };
+    const extrasVistos = () => (guardado || pedido).extras || novosExtras();
+    const passo = (nome, n) => `<span class="botc__qtd" role="group" aria-label="Quantidade de ${esc(nome)}"><button type="button" data-menos aria-label="Tirar um ${esc(nome)}"${n ? '' : ' disabled'}>−</button><output class="qtd" aria-live="polite">${n}</output><button type="button" data-mais aria-label="Mais um ${esc(nome)}"${n >= 99 ? ' disabled' : ''}>+</button></span>`;
+    const acaoKit = (k, n) => (n ? passo(k.nome, n) : `<button type="button" class="botc__add" data-mais aria-label="Adicionar ${esc(k.nome)}">Adicionar</button>`);
+
+    // abas: Kits só existe com kit, e aí abre primeiro
+    const abas = $('.bot__abas', botSec), pKits = $('#botKits'), pAvulsos = $('#botAvulsos');
+    function abrirAba(qual) {
+      $$('[data-aba]', abas).forEach(b => { b.setAttribute('aria-selected', String(b.dataset.aba === qual)); b.tabIndex = b.dataset.aba === qual ? 0 : -1; });
+      pKits.hidden = qual !== 'kits'; pAvulsos.hidden = qual !== 'avulsos';
+    }
+    if (KITS.length) {
+      abas.hidden = false;
+      abas.innerHTML = `<button type="button" role="tab" id="abaKits" data-aba="kits" aria-controls="botKits">Kits prontos <small>${KITS.length}</small></button><button type="button" role="tab" id="abaAvulsos" data-aba="avulsos" aria-controls="botAvulsos">Avulsos <small>${AVULSOS.length}</small></button>`;
+      pKits.setAttribute('aria-labelledby', 'abaKits'); pAvulsos.setAttribute('aria-labelledby', 'abaAvulsos');
+      $$('[data-aba]', abas).forEach(b => b.addEventListener('click', () => abrirAba(b.dataset.aba)));
+      abas.addEventListener('keydown', e => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const prox = $('[data-aba]:not([aria-selected="true"])', abas); abrirAba(prox.dataset.aba); prox.focus();
+      });
+      abrirAba('kits');
+      const ex = extrasVistos().kits;
+      $('#botKitLista').innerHTML = KITS.map(k => `<li class="botc botc--kit" data-kit="${esc(k.id)}"><span class="botc__foto"><img src="${esc(fotoUrl(k.foto))}" alt="Foto do ${esc(k.nome)}" loading="lazy" decoding="async"></span><span class="botc__txt"><b class="botc__nome">${esc(k.nome)}</b><small>${k.qtd} ${k.qtd === 1 ? 'boton' : 'botons'}</small>${k.descricao ? `<span class="botc__desc">${esc(k.descricao)}</span>` : ''}</span><span class="botc__preco">${brlS(k.preco)}</span><span class="botc__acao">${acaoKit(k, ex[k.id] || 0)}</span></li>`).join('');
+    } else {
+      abas.remove();
+      pAvulsos.removeAttribute('role'); pKits.remove();
+    }
+
+    // avulsos: busca, tipo e 12 por vez (só os mostrados vão para a página)
+    const tipos = Object.keys(ROTULO).filter(t => AVULSOS.some(p => p.tipo === t));
+    if (tipos.length > 1) {
+      const box = $('#botTipos');
+      box.hidden = false;
+      box.innerHTML = ['', ...tipos].map(t => `<button type="button" class="fchip" data-bt="${t}" aria-pressed="${t === ''}">${t ? ROTULO[t] : 'Todos'}</button>`).join('');
+      $$('[data-bt]', box).forEach(b => b.addEventListener('click', () => {
+        $$('[data-bt]', box).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        filtroBot.tipo = b.dataset.bt; filtroBot.limite = POR_VEZ; renderAvulsos();
+      }));
+    }
+    const lista = $('#botLista'), mais = $('#botMais');
+    function renderAvulsos() {
+      const achados = filtrarBotons(AVULSOS, filtroBot), ex = extrasVistos().botons;
+      lista.innerHTML = achados.slice(0, filtroBot.limite).map(p => {
+        const i = INFO[p.id], n = ex[p.id] || 0;
+        return `<li class="botc" data-bot="${esc(p.id)}" data-tipo="${esc(p.tipo)}"><span class="botc__foto botc__foto--pin"><img src="${esc(i.url)}" alt="" loading="lazy" decoding="async"></span><span class="botc__txt"><b class="botc__nome">${esc(i.nome)}</b><small>${ROTULO[p.tipo] || ''}</small></span><span class="botc__preco">${brlS(i.price)}</span><span class="botc__acao">${passo(i.nome, n)}</span></li>`;
+      }).join('');
+      $('#botVazio').hidden = achados.length > 0;
+      const resta = achados.length - filtroBot.limite;
+      mais.hidden = resta <= 0;
+      mais.textContent = `Ver mais (${Math.max(0, resta)})`;
+    }
+    $('#botBusca').addEventListener('input', e => { filtroBot.busca = e.target.value; filtroBot.limite = POR_VEZ; renderAvulsos(); });
+    mais.addEventListener('click', () => {
+      const primeiro = lista.children.length;
+      filtroBot.limite += POR_VEZ; renderAvulsos(); window.ScrollTrigger?.refresh();
+      lista.children[primeiro]?.querySelector('[data-mais]')?.focus({ preventScroll: true });
+    });
+    renderAvulsos();
+
+    // − e + (os dois tipos de cartão)
+    botSec.addEventListener('click', e => {
+      const b = e.target.closest('[data-mais], [data-menos]'), c = b?.closest('[data-bot], [data-kit]');
+      if (!b || !c || b.disabled) return;
+      const tipo = c.dataset.kit ? 'kits' : 'botons', id = c.dataset.kit || c.dataset.bot;
+      mudarExtra(tipo, id, b.hasAttribute('data-mais') ? 1 : -1);
+      if (G) G.fromTo($('.qtd', c) || b, { scale: 1.35 }, { scale: 1, duration: .35, ease: 'back.out(3)' });
+    });
+    // quantidades na tela seguem o pedido (sem refazer a lista)
+    syncBotons = () => {
+      const ex = extrasVistos();
+      $$('[data-bot]', lista).forEach(c => {
+        const n = ex.botons[c.dataset.bot] || 0;
+        $('.qtd', c).textContent = n; $('[data-menos]', c).disabled = !n; $('[data-mais]', c).disabled = n >= 99;
+        c.classList.toggle('is-on', n > 0);
+      });
+      $$('[data-kit]', botSec).forEach(c => {
+        const k = KIT[c.dataset.kit], n = ex.kits[k.id] || 0, acao = $('.botc__acao', c), tinha = !!$('.qtd', acao);
+        c.classList.toggle('is-on', n > 0);
+        if (tinha !== n > 0) {
+          const foco = acao.contains(document.activeElement);
+          acao.innerHTML = acaoKit(k, n);
+          if (foco) $(n ? '[data-mais]' : '.botc__add', acao)?.focus({ preventScroll: true });
+          return;
+        }
+        if (n) { $('.qtd', acao).textContent = n; $('[data-mais]', acao).disabled = n >= 99; }
+      });
+    };
+  }
+
+  const syncCartoes = syncBotons;
+  syncBotons = () => { syncCartoes(); barraPedido(); };
+  syncBotons();
 
   /* preços em todo o site */
   $$('[data-preco]').forEach(n => { const v = n.dataset.preco === 'babuche' ? Math.min(...MODELOS.map(precoMin)) : PRECOS[n.dataset.preco]; if (v != null && isFinite(v)) n.textContent = brlS(v); });
