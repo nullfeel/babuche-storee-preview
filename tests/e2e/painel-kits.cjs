@@ -1,4 +1,4 @@
-// e2e: aba Loja em blocos, preço sem campo falso, kits e avaliações chegando no site. node tests/e2e/painel-kits.cjs
+// e2e: kits de botons no painel (foto, nome, quantidade, preço) chegando no site. node tests/e2e/painel-kits.cjs
 const { chromium } = require(process.env.HOME + '/SuaVez/automacao/node_modules/playwright-core');
 const assert = require('assert/strict');
 const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
@@ -10,52 +10,60 @@ const SHOTS = process.env.SHOTS || '/tmp', U = 'http://localhost:8765/';
     const shot = (q, n) => q.screenshot({ path: `${SHOTS}/k-${tag}-${n}.png` });
     const cabe = async q => assert.ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('dialog[open]')].every(d => d.scrollWidth <= d.clientWidth + 1)), 'sem rolagem lateral');
     const s = await ctx.newPage(); s.on('pageerror', e => errs.push('site ' + e.message)); s.on('dialog', d => d.accept());
-    await s.goto(U); await s.waitForSelector('#swatches .swatch');
-    assert.equal(await s.locator('#avaliacoes:visible').count(), 0); assert.equal(await s.isVisible('#kits'), false);
 
     await p.goto(U + 'painel/#precos'); await p.waitForSelector('[data-bloco]'); await p.waitForTimeout(400);
     assert.deepEqual(await p.$$eval('[data-bloco]', l => l.map(x => x.dataset.bloco)), ['precos', 'modelos', 'kits', 'combos', 'avaliacoes']);
-    assert.equal(await p.locator('#priceForm [name=babuche]').count(), 0); await shot(p, 'loja'); await cabe(p);
-    await p.click('[data-bloco=precos] summary'); await p.fill('#priceForm [name=emb]', '6'); await p.click('#priceForm [type=submit]'); await p.waitForSelector('#toast.is-on');
+    assert.match(await p.textContent('[data-bloco=kits] summary'), /Kits de botons/);
+    await p.click('[data-bloco=kits] summary');
+    assert.match(await p.textContent('[data-bloco=kits] .sub'), /Foto do kit, quantos botons vêm e o preço\./);
+    assert.equal(await p.locator('#kitList .combo-row').count(), 0);
+    await shot(p, 'lista-vazia'); await cabe(p);
 
-    // kit
-    await p.click('[data-bloco=kits] summary'); await p.click('#newKit');
-    await p.click('#kitForm [type=submit]'); assert.equal(await p.locator('#kitSheet[open]').count(), 1, 'sem nome não salva');
-    await p.fill('#kitForm [name=nome]', 'Kit Laços'); await p.click('#kitForm [type=submit]'); assert.equal(await p.locator('#kitSheet[open]').count(), 1, 'sem boton não salva');
-    await p.click('#kitCores [data-cor="Preto"]');
-    const n = () => p.locator('#kitEscolhidos li').count();
-    await p.click('#kitPins button >> nth=0'); assert.equal(await n(), 1); await p.click('#kitPins button >> nth=1'); assert.equal(await n(), 2, 'vai pra lista');
-    await p.fill('#kitLetra', 'm'); await p.click('#kitPorLetra'); assert.equal(await n(), 3);
-    await p.click('#kitEscolhidos [data-tirar="0"]'); assert.equal(await n(), 2);
-    assert.match(await p.textContent('#kitPreco'), /R\$/); await p.locator('.kit-palco').scrollIntoViewIfNeeded(); await shot(p, 'kit'); await cabe(p);
+    // validações
+    await p.click('#newKit');
+    assert.equal(await p.getAttribute('#kitFotoIn', 'accept'), 'image/*'); assert.equal(await p.getAttribute('#kitForm [name=nome]', 'maxlength'), '40');
+    assert.equal(await p.getAttribute('#kitForm [name=descricao]', 'maxlength'), '60'); assert.equal(await p.isChecked('#kitForm [name=ativo]'), true);
+    assert.equal(await p.locator('#kitForm .money-field [name=preco]').count(), 1);
+    await p.click('#kitForm [type=submit]'); assert.equal((await p.textContent('#kitErr')).trim(), 'Coloque a foto do kit.');
+    await p.setInputFiles('#kitFotoIn', __dirname + '/../../img/b01.jpg'); await p.waitForSelector('#kitPrevia:not([hidden])');
+    await p.click('#kitForm [type=submit]'); assert.equal((await p.textContent('#kitErr')).trim(), 'Dê um nome pro kit.');
+    await p.fill('#kitForm [name=nome]', 'Kit Natal');
+    await p.click('#kitForm [type=submit]'); assert.equal((await p.textContent('#kitErr')).trim(), 'Quantos botons vêm no kit?');
+    await p.fill('#kitForm [name=qtd]', '6');
+    await p.click('#kitForm [type=submit]'); assert.equal((await p.textContent('#kitErr')).trim(), 'Coloque o preço do kit.');
+    await p.fill('#kitForm [name=preco]', '25'); await p.fill('#kitForm [name=descricao]', 'Hello Kitty, laço e coração');
+    await shot(p, 'folha'); await cabe(p);
     await p.click('#kitForm [type=submit]'); await p.waitForSelector('#kitSheet:not([open])', { state: 'attached' });
     assert.equal(await p.locator('#kitList .combo-row').count(), 1);
-
-    // avaliação
-    await p.click('[data-bloco=avaliacoes] summary'); await p.click('#newAva'); await p.fill('#avaForm [name=nome]', 'Cliente <b>Teste</b>'); await p.fill('#avaForm [name=texto]', 'Texto de teste da avaliação.');
-    await p.setInputFiles('#avaFoto', __dirname + '/../../img/b04.jpg'); await p.waitForSelector('#avaPrevia:not([hidden])'); await shot(p, 'ava'); await cabe(p);
-    await p.click('#avaForm [type=submit]'); await p.waitForSelector('#avaSheet:not([open])', { state: 'attached' });
-    // salvar a aba Site não apaga kit nem avaliação
-    await p.click('.tabbar [data-go="site"]'); await p.click('#siteForm [type=submit]'); await p.waitForTimeout(500);
+    const linha = await p.textContent('#kitList .combo-row'); assert.match(linha, /Kit Natal/); assert.match(linha, /6 botons · R\$ 25/);
+    assert.equal(await p.locator('#kitList .combo-row img').count(), 1);
+    await p.waitForTimeout(2500); await p.addStyleTag({ content: '.tabbar, #toast { display: none !important }' }); await p.locator('[data-bloco=kits]').screenshot({ path: `${SHOTS}/k-${tag}-lista.png` }); await cabe(p);
 
     // site
-    await s.goto(U + '?r=' + Date.now()); await s.waitForSelector('#kits li button'); await s.waitForTimeout(900);
-    assert.equal(await s.locator('#escolhidos .esc').count(), 0, 'montador continua abrindo vazio');
-    assert.equal((await s.textContent('#avaliacoes b')).trim(), 'Cliente <b>Teste</b>'); assert.equal(await s.locator('#avaliacoes img').count(), 1);
-    await s.locator('#kits').scrollIntoViewIfNeeded(); await s.waitForTimeout(700); await shot(s, 'site-kits'); await cabe(s);
-    await s.click('#kits li button'); await s.waitForTimeout(900);
-    assert.equal(await s.locator('#escolhidos .esc').count(), 2); assert.match(await s.textContent('#stageBadge'), /Preto/); await shot(s, 'site-kit');
-    await s.click('[data-go="3"]'); await s.waitForTimeout(400); assert.equal(await s.locator('#pedido .pedido__par').count(), 1);
-    await s.locator('#avaliacoes').scrollIntoViewIfNeeded(); await s.waitForTimeout(1200); await s.locator('#avaliacoes').screenshot({ path: `${SHOTS}/k-${tag}-site-ava.png` });
+    await s.goto(U + '?r=' + Date.now()); await s.waitForSelector('#swatches .swatch'); await s.waitForTimeout(600);
+    assert.equal(await s.locator('#botons [data-aba=kits]').count(), 1, 'aba de kits no site');
+    const card = s.locator('#botons [data-kit]'); assert.equal(await card.count(), 1);
+    const t = await card.textContent(); assert.match(t, /Kit Natal/); assert.match(t, /R\$\s?25/); assert.match(t, /6 botons/);
 
-    // desligar e apagar somem do site
-    await p.click('.tabbar [data-go="precos"]');
-    if (!await p.isVisible('#kitList')) await p.click('[data-bloco=kits] summary');
-    await p.locator('#kitList .switch').click(); await p.waitForTimeout(300);
-    if (!await p.isVisible('#avaList')) await p.click('[data-bloco=avaliacoes] summary');
-    await p.click('#avaList [data-edit]'); await p.click('#apagarAva'); await p.waitForTimeout(400);
-    await s.goto(U + '?r=' + Date.now()); await s.waitForSelector('#swatches .swatch'); await s.waitForTimeout(400);
-    assert.equal(await s.isVisible('#kits'), false); assert.equal(await s.locator('#avaliacoes:visible').count(), 0);
+    // editar mantém os dados
+    await p.click('#kitList [data-edit]');
+    assert.equal(await p.inputValue('#kitForm [name=nome]'), 'Kit Natal'); assert.equal(await p.inputValue('#kitForm [name=qtd]'), '6');
+    assert.equal(await p.inputValue('#kitForm [name=preco]'), '25'); assert.equal(await p.locator('#kitPrevia:not([hidden])').count(), 1);
+    await p.click('#kitSheet [data-close]');
+
+    // desligar some do site
+    await p.locator('#kitList .switch').click(); await p.waitForTimeout(400);
+    await s.goto(U + '?r=' + Date.now()); await s.waitForSelector('#swatches .swatch'); await s.waitForTimeout(500);
+    assert.equal(await s.locator('#botons [data-aba=kits]').count(), 0, 'kit desligado some');
+    await p.locator('#kitList .switch').click(); await p.waitForTimeout(400);
+    await s.goto(U + '?r=' + Date.now()); await s.waitForSelector('#swatches .swatch'); await s.waitForTimeout(500);
+    assert.equal(await s.locator('#botons [data-kit]').count(), 1, 'ligado de novo volta');
+
+    // apagar
+    await p.click('#kitList [data-edit]'); await p.click('#apagarKit'); await p.waitForSelector('#kitSheet:not([open])', { state: 'attached' });
+    assert.equal(await p.locator('#kitList .combo-row').count(), 0);
+    await s.goto(U + '?r=' + Date.now()); await s.waitForSelector('#swatches .swatch'); await s.waitForTimeout(500);
+    assert.equal(await s.locator('#botons [data-aba=kits]').count(), 0);
     assert.deepEqual(errs, []); console.log('kits', tag, 'ok'); await ctx.close();
   }
   await b.close();

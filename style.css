@@ -663,16 +663,9 @@ section { position: relative; }
 @media (pointer: coarse) { #pair.is-foto { filter: none; } }
 .spark, .cloud, .bubble, .price-sticker { will-change: transform; }
 
-/* kits prontos e avaliações */
-#kits { margin-top: 18px; }
-.kits { list-style: none; margin: 0; padding: 2px 2px 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
-.kits button { display: grid; justify-items: center; align-content: start; gap: 6px; width: 100%; height: 100%; padding: 10px 8px 12px; border: 3px solid var(--ink); border-radius: 20px; background: #fff; color: var(--ink); box-shadow: 0 4px 0 var(--ink); cursor: pointer; transition: transform .25s var(--pop); }
-.kits button:hover { transform: translateY(-2px); }
-.kits b { font: 900 14px/1.15 var(--text); overflow-wrap: anywhere; }
-.kits__foto { display: block; width: 100%; }
-.kits__foto svg { display: block; width: 100%; height: auto; }
+/* avaliações */
 .avas { padding: clamp(36px, 5vw, 64px) 0; }
-.avas[hidden], #kits[hidden] { display: none; }
+.avas[hidden] { display: none; }
 .avas h2 { text-align: center; margin-bottom: clamp(24px, 3vw, 40px); }
 .avas__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 20px; }
 .avas__list li { flex: 0 1 320px; min-width: 0; display: grid; gap: 12px; padding: 14px 14px 18px; background: #fff; border: var(--line) solid var(--ink); border-radius: 26px; box-shadow: 0 6px 0 var(--ink); overflow-wrap: anywhere; }
@@ -741,7 +734,6 @@ section { position: relative; }
 .swatch i { overflow: hidden; }
 .swatch i img { width: 100%; height: 100%; object-fit: cover; display: block; }
 img.pedido__mini { width: 96px; aspect-ratio: 1; object-fit: cover; }
-.kits__foto img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; border: 3px solid var(--ink); }
 @media (max-width: 1060px) {
   .stage__foto { max-height: 40vh; }
   .builder__grid.on-pins .stage__foto { max-height: 22vh; aspect-ratio: auto; height: 22vh; }

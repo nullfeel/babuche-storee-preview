@@ -759,7 +759,7 @@ $('#apagarCombo').addEventListener('click', async () => {
 
 iniciarSite({ S, toast, busy, fail, loadImage, toBlob, pronto: loja => { data.loja = loja; definirGrades(loja.grades); renderPosts(); atualizarFone(); } });
 const salvarLoja = async parte => { const loja = { ...data.loja, ...parte }; await S.saveAjustes(data.precos, loja); data.loja = loja; };
-iniciarKits({ S, toast, busy, fail, dados: () => data, salvarLoja });
+iniciarKits({ S, toast, busy, fail, dados: () => data, salvarLoja, prepararFoto: prepararFotoModelo });
 iniciarAvaliacoes({ S, toast, busy, fail, dados: () => data, salvarLoja, loadImage, toBlob });
 iniciarLote({ S, toast, busy, fail, load, dados: () => data });
 boot();

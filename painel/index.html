@@ -147,9 +147,9 @@
           </div>
         </details>
         <details class="cfg__box" data-bloco="kits">
-          <summary><span>Kits prontos <small id="kitN"></small></span></summary>
+          <summary><span>Kits de botons <small id="kitN"></small></span></summary>
           <div class="cfg__in">
-            <p class="sub">A cliente escolhe um kit e só troca o que quiser.</p>
+            <p class="sub">Foto do kit, quantos botons vêm e o preço.</p><p class="hint" id="kitNoSite"></p>
             <button class="btn btn--pink" type="button" id="newKit"><span aria-hidden="true">+</span> Novo</button>
             <ul class="combo-list" id="kitList"></ul>
           </div>
@@ -495,18 +495,18 @@
   <button type="button" data-lote="preco">Preço</button>
   <button type="button" data-lote="apagar">Apagar</button>
 </div>
-<!-- ===== Kit ===== -->
+<!-- ===== Kit de botons ===== -->
 <dialog class="sheet" id="kitSheet" aria-labelledby="kitTitle">
   <div class="sheet__bar"><span></span><h2 id="kitTitle">Kit</h2><button type="button" class="iconbtn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <form class="step" id="kitForm" novalidate>
-    <label class="field">Nome do kit<input name="nome" maxlength="30" placeholder="Ex.: Kit Laços"></label>
-    <label class="field">Modelo<select name="modelo"></select></label>
-    <fieldset class="field"><legend>Cor</legend><div class="chips chips--pick" id="kitCores"></div></fieldset>
-    <div class="kit-palco"><img id="kitFoto" alt="Babuche do kit"><ul class="kit-esc" id="kitEscolhidos" aria-label="Botons do kit"></ul></div>
-    <p class="frase" id="kitPreco" aria-live="polite"></p>
-    <div class="kit-pins" id="kitPins" role="group" aria-label="Botons"></div>
-    <div class="kit-letra-linha"><input id="kitLetra" maxlength="1" placeholder="Letra" aria-label="Letra"><button type="button" class="btn btn--white" id="kitPorLetra">Colocar letra</button></div>
+    <img class="mprevia" id="kitPrevia" alt="Foto do kit" hidden>
+    <label class="btn btn--white btn--wide"><input type="file" accept="image/*" class="file" id="kitFotoIn"><span id="kitFotoTxt">Foto do kit</span></label>
+    <label class="field">Nome do kit<input name="nome" maxlength="40" placeholder="Ex.: Kit Natal"></label>
+    <label class="field">Quantos botons vêm<input name="qtd" type="number" inputmode="numeric" min="1" step="1" placeholder="6"></label>
+    <label class="field money-field">Preço do kit<span class="money"><i>R$</i><input name="preco" type="number" inputmode="decimal" min="0" step="0.5"></span></label>
+    <label class="field">O que vem nele <small>(opcional)</small><input name="descricao" maxlength="60" placeholder="Ex.: Hello Kitty, laço e coração"></label>
     <label class="check"><input type="checkbox" name="ativo"> Mostrar no site</label>
+    <p class="err" id="kitErr" role="alert"></p>
     <button class="btn btn--pink btn--wide" type="submit">Salvar kit</button>
     <button class="btn btn--danger btn--wide" type="button" id="apagarKit">Apagar kit</button>
   </form>
